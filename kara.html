@@ -9,6 +9,9 @@
 <title>Wave Karaoke</title>
 <link rel="icon" href="/icon.png">
 <style>
+  /* esquinas tipo Apple (corner smoothing ~60%): squircle con el radio x1.7 para que la curva ocupe lo mismo que el
+     suavizado de Figma; sin soporte (Safari/WebView viejo) queda el redondeo normal con el radio original */
+  @supports (corner-shape: squircle) { :root { --sq: 1.7; } }
   /* Pagina de los moviles del karaoke: la sirve la app de escritorio en la red local (sin dependencias). */
   :root { --bg: #0c0c12; --card: rgb(255 255 255 / .07); --line: rgb(255 255 255 / .09); --muted: rgb(255 255 255 / .56);
           --accent: #ff375f; --me: #ff375f; --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); color-scheme: dark; }
@@ -30,16 +33,16 @@
   .view.on { display: flex; }
   /* entrar */
   .center { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: calc(30px + var(--sat)) 26px calc(30px + var(--sab)); max-width: 460px; margin: 0 auto; width: 100%; }
-  .logo { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; margin-bottom: 26px;
+  .logo { width: 64px; height: 64px; border-radius: calc(18px * var(--sq, 1)); corner-shape: squircle; display: grid; place-items: center; margin-bottom: 26px;
           background: linear-gradient(135deg, #ff375f, #bf5af2); box-shadow: 0 16px 40px rgb(255 55 95 / .35); }
   .logo svg { width: 34px; height: 34px; }
   h1 { font-size: 2.15rem; letter-spacing: -.03em; margin: 0 0 8px; line-height: 1.05; }
   .sub { color: var(--muted); margin: 0 0 28px; font-size: 1.02rem; }
-  .field { width: 100%; height: 56px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); padding: 0 18px;
+  .field { width: 100%; height: 56px; border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; border: 1px solid var(--line); background: var(--card); padding: 0 18px;
            font-size: 1.1rem; outline: none; transition: border-color .2s, background .2s; }
   .field:focus { border-color: rgb(255 255 255 / .3); background: rgb(255 255 255 / .1); }
   .field.code { text-align: center; letter-spacing: .4em; text-transform: uppercase; font-weight: 800; font-size: 1.5rem; }
-  .btn { width: 100%; height: 56px; border-radius: 16px; margin-top: 14px; font-weight: 700; font-size: 1.08rem; color: #fff;
+  .btn { width: 100%; height: 56px; border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; margin-top: 14px; font-weight: 700; font-size: 1.08rem; color: #fff;
          background: var(--accent); box-shadow: 0 12px 30px rgb(255 55 95 / .3); transition: transform .15s, opacity .2s; }
   .btn:active { transform: scale(.97); }
   .btn:disabled { opacity: .45; }
@@ -74,15 +77,15 @@
   nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 0; font-size: .7rem;
                font-weight: 600; color: rgb(255 255 255 / .45); transition: color .2s; position: relative; }
   nav button.on { color: #fff; }
-  nav button .dot { position: absolute; top: 2px; left: calc(50% + 9px); min-width: 17px; height: 17px; border-radius: 9px; padding: 0 5px;
+  nav button .dot { position: absolute; top: 2px; left: calc(50% + 9px); min-width: 17px; height: 17px; border-radius: calc(9px * var(--sq, 1)); corner-shape: squircle; padding: 0 5px;
                     background: var(--accent); color: #fff; font-size: .66rem; font-weight: 800; display: none; place-items: center; }
   nav button .dot.on { display: grid; }
   /* ahora */
   .now { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 6px; }
-  .cov { width: min(72vw, 330px); aspect-ratio: 1; border-radius: 22px; object-fit: cover; background: var(--card);
+  .cov { width: min(72vw, 330px); aspect-ratio: 1; border-radius: calc(22px * var(--sq, 1)); corner-shape: squircle; object-fit: cover; background: var(--card);
          box-shadow: 0 30px 70px rgb(0 0 0 / .55); transition: transform .5s cubic-bezier(.22, .9, .25, 1), width .5s cubic-bezier(.22, .9, .25, 1); }
   .now.paused .cov { transform: scale(.9); }
-  .now.mine .cov { width: min(40vw, 170px); border-radius: 16px; }
+  .now.mine .cov { width: min(40vw, 170px); border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; }
   .nt { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin-top: 22px; line-height: 1.15; }
   .now.mine .nt { font-size: 1.25rem; margin-top: 16px; }
   .na { color: var(--muted); font-weight: 600; margin-top: 4px; }
@@ -94,7 +97,7 @@
   .reacts button { width: min(48px, 13vw); aspect-ratio: 1; border-radius: 50%; background: var(--card); font-size: 1.45rem; display: grid; place-items: center;
                    transition: transform .2s cubic-bezier(.2, 1.6, .4, 1), background .2s; }
   .reacts button:active { transform: scale(1.25); background: rgb(255 255 255 / .16); }
-  .banner { width: 100%; margin: 4px 0 16px; padding: 16px 18px; border-radius: 20px; font-weight: 800; font-size: 1.1rem; text-align: left;
+  .banner { width: 100%; margin: 4px 0 16px; padding: 16px 18px; border-radius: calc(20px * var(--sq, 1)); corner-shape: squircle; font-weight: 800; font-size: 1.1rem; text-align: left;
             background: linear-gradient(135deg, var(--me), color-mix(in srgb, var(--me) 55%, #000)); box-shadow: 0 14px 34px rgb(0 0 0 / .35);
             display: flex; align-items: center; gap: 12px; animation: bin .6s cubic-bezier(.2, 1.4, .4, 1); }
   .banner small { display: block; font-weight: 600; font-size: .85rem; opacity: .85; }
@@ -113,22 +116,22 @@
   .mictxt { font-weight: 700; color: rgb(255 255 255 / .85); text-align: center; }
   .mictxt small { display: block; color: var(--muted); font-weight: 500; font-size: .82rem; margin-top: 3px; }
   .ctrls { display: flex; gap: 10px; width: 100%; }
-  .ctrls button { flex: 1; height: 52px; border-radius: 16px; background: var(--card); font-weight: 700; display: flex; align-items: center;
+  .ctrls button { flex: 1; height: 52px; border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; background: var(--card); font-weight: 700; display: flex; align-items: center;
                   justify-content: center; gap: 8px; transition: background .2s, transform .15s; }
   .ctrls button:active { transform: scale(.97); background: rgb(255 255 255 / .14); }
   .ctrls button svg { width: 20px; height: 20px; }
-  .slider { width: 100%; padding: 14px 16px; border-radius: 16px; background: var(--card); display: flex; flex-direction: column; gap: 10px; }
+  .slider { width: 100%; padding: 14px 16px; border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; background: var(--card); display: flex; flex-direction: column; gap: 10px; }
   .slider label { display: flex; justify-content: space-between; font-weight: 700; font-size: .9rem; }
   .slider label span { color: var(--muted); font-weight: 600; }
   .slider input { width: 100%; accent-color: var(--me); }
-  .prep { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: var(--card); text-align: left; margin-bottom: 14px; }
+  .prep { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: calc(18px * var(--sq, 1)); corner-shape: squircle; background: var(--card); text-align: left; margin-bottom: 14px; }
   .prep .ic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--me); flex: none; }
   .prep .ic svg { width: 22px; height: 22px; }
   .prep b { display: block; }
   .prep small { color: var(--muted); font-size: .82rem; }
   .prep.ok .ic { background: #30d158; }
   .empty { text-align: center; color: var(--muted); padding: 50px 10px 20px; }
-  .empty .big { width: 84px; height: 84px; margin: 0 auto 18px; border-radius: 24px; display: grid; place-items: center; background: var(--card); color: #fff; }
+  .empty .big { width: 84px; height: 84px; margin: 0 auto 18px; border-radius: calc(24px * var(--sq, 1)); corner-shape: squircle; display: grid; place-items: center; background: var(--card); color: #fff; }
   .empty .big svg { width: 40px; height: 40px; }
   .empty b { display: block; color: #fff; font-size: 1.2rem; margin-bottom: 6px; }
   .empty .btn { width: auto; padding: 0 26px; display: inline-block; margin-top: 22px; }
@@ -136,7 +139,7 @@
   .row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .row.new { animation: rin .35s ease; }
   @keyframes rin { from { opacity: 0; transform: translateY(6px); } }
-  .row img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; background: var(--card); }
+  .row img { width: 52px; height: 52px; border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; object-fit: cover; flex: none; background: var(--card); }
   .row .m { flex: 1; min-width: 0; }
   .row .t { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .a { font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
@@ -157,13 +160,13 @@
   .ring.ok .f { stroke: #30d158; }
   .ring.err .f { stroke: #ff453a; }
   .search { position: sticky; top: 0; z-index: 2; padding: 4px 0 10px; background: linear-gradient(var(--bg) 70%, transparent); }
-  .search .field { height: 48px; border-radius: 14px; padding-left: 44px; font-size: 1rem; }
+  .search .field { height: 48px; border-radius: calc(14px * var(--sq, 1)); corner-shape: squircle; padding-left: 44px; font-size: 1rem; }
   .search svg { position: absolute; left: 14px; top: 16px; width: 20px; height: 20px; color: var(--muted); }
   .spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .15); border-top-color: #fff;
           animation: sp 1s linear infinite; margin: 30px auto; }
   @keyframes sp { to { transform: rotate(360deg); } }
   /* ranking */
-  .rk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--card); margin-bottom: 8px;
+  .rk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: calc(18px * var(--sq, 1)); corner-shape: squircle; background: var(--card); margin-bottom: 8px;
         transition: background .3s; }
   .rk.me { background: rgb(255 255 255 / .14); }
   .rk .n { width: 26px; font-weight: 800; font-size: 1.05rem; text-align: center; color: var(--muted); }
@@ -176,7 +179,7 @@
   .sheet { position: fixed; inset: 0; z-index: 8; display: flex; align-items: flex-end; background: rgb(0 0 0 / .5); opacity: 0;
            visibility: hidden; transition: opacity .25s, visibility .25s; }
   .sheet.on { opacity: 1; visibility: visible; }
-  .sheet > div { width: 100%; padding: 22px 22px calc(22px + var(--sab)); border-radius: 26px 26px 0 0; background: #1c1c22;
+  .sheet > div { width: 100%; padding: 22px 22px calc(22px + var(--sab)); border-radius: calc(26px * var(--sq, 1)) calc(26px * var(--sq, 1)) 0 0; corner-shape: squircle; background: #1c1c22;
                  transform: translateY(30px); transition: transform .35s cubic-bezier(.22, .9, .25, 1); }
   .sheet.on > div { transform: none; }
   .sheet h4 { margin: 0 0 8px; font-size: 1.3rem; }

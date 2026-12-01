@@ -1446,8 +1446,8 @@
   #ctxmenu .cm-caret { margin-left: auto; font-size: .9rem; color: var(--muted); }
   #ctxmenu .cm-danger, #ctxmenu .cm-danger > i:first-child { color: #ff6b6b; opacity: 1; }
   #ctxmenu .cm-back { color: var(--muted); font-weight: 600; }
-  .cm-sep { height: 7px; background: rgb(0 0 0 / .22); }
-  .cm-quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .cm-sep { height: 1px; margin: 4px 16px; background: rgb(255 255 255 / .08); }
+  .cm-quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid rgb(255 255 255 / .08); }
   #ctxmenu .cm-quick button { flex-direction: column; justify-content: center; gap: 6px; padding: 12px 4px 10px; font-size: .74rem; text-align: center; }
   #ctxmenu .cm-quick button > i:first-child { width: auto; font-size: 1.3rem; }
   #ctxmenu .cm-quick button > span { flex: none; max-width: 100%; }
@@ -5192,7 +5192,10 @@ function toggleLibrary(entry) {
   if (!entry || !entry.id) return;
   let list = getLibrary();
   const saving = !list.some(x => x.id === entry.id);
-  if (!saving) { list = list.filter(x => x.id !== entry.id); _libGone.set(entry.id, Date.now()); toast("Quitado de tu biblioteca"); }
+  if (!saving) {
+    list = list.filter(x => x.id !== entry.id); _libGone.set(entry.id, Date.now()); toast("Quitado de tu biblioteca");
+    if (isPinned(entry.id)) try { localStorage.setItem("wave.pins", JSON.stringify(getPins().filter(p => p.id !== entry.id))); } catch (e) {}
+  }
   else { _libGone.delete(entry.id); list.unshift({ id: entry.id, kind: entry.kind, title: entry.title || "", subtitle: entry.subtitle || "", cover: entry.cover || "", creator: entry.creator || "", ts: Date.now() }); toast("Guardado en tu biblioteca"); }
   localStorage.setItem("lightning.library", JSON.stringify(list));
   renderLibrary();
@@ -5267,6 +5270,8 @@ function getPins() {
   catch (e) { return PIN_DEF.slice(); }
 }
 const isPinned = (id) => getPins().some(p => p.id === id);
+// album/playlist/artista fijado que ya no esta en la biblioteca (quitado desde YT Music): no se pinta (vuelve si se guarda)
+const pinShown = (p) => !["albums", "playlists", "artists"].includes(p.k) || inLibrary(p.id) || !getLibrary().length;
 const pinSong = (s) => { const o = {}; ["id", "title", "artist", "cover", "duration", "explicit", "artists", "album", "wide"].forEach(k => { if (s[k] != null) o[k] = s[k]; }); return o; };
 const PIN_WORD = { song: "Fijar canción", albums: "Fijar álbum", playlists: "Fijar playlist", artists: "Fijar artista", liked: "Fijar playlist" };
 function pinOpt(p) {
@@ -5339,7 +5344,7 @@ function renderLibrary() {
   mlibRefresh();
   const sb = $("libSort"); if (sb) sb.title = t("Ordenar por") + ": " + libSortName();
   // Me gusta / Descargas son nodos fijos: replaceChildren los mueve a los fijados o a su sitio en la lista
-  const pins = getPins().map(libRow), rest = libRest().map(libRow);
+  const pins = getPins().filter(pinShown).map(libRow), rest = libRest().map(libRow);
   pins.forEach(b => markPin(b, true)); rest.forEach(b => markPin(b, false));
   $("libPins").replaceChildren(...pins);
   $("libList").replaceChildren(...rest);
@@ -6154,11 +6159,10 @@ function cmFill(m, opts, item) {
       const row = document.createElement("div"); row.className = "cm-quick";
       quick.forEach(o => { const b = cmBtn(m, o, "cmq"); b.querySelector("span").textContent = t(cmShort(o)); row.appendChild(b); });
       m.appendChild(row);
-      if (list.length) m.appendChild(cmSep());
     }
-    let g = null;
+    // una lista limpia, sin bandas: solo se ordena por grupos (fijar, reproducir, biblioteca, ir a..., quitar al final)
     list.filter(o => o !== "-").map((o, i) => [cmGroup(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
-      .forEach(([gr, , o]) => { if (g !== null && gr !== g) m.appendChild(cmSep()); g = gr; m.appendChild(cmBtn(m, o, gr === 9 ? "cm-danger" : "")); });
+      .forEach(([gr, , o]) => m.appendChild(cmBtn(m, o, gr === 9 ? "cm-danger" : "")));
   } else {
     list.forEach((o, i) => { if (o === "-") { if (i && i < list.length - 1) m.appendChild(cmSep()); } else m.appendChild(cmBtn(m, o)); });
   }
@@ -6276,7 +6280,10 @@ function openTrackMenu(s, songs, i, x, y, li, extra) {
   // en vista playlist con sesion: quitar pista de la playlist real (solo propias/colaborativas)
   if (view === "collection" && _colKind === "playlist" && _authSt.logged_in && _colId && _colEditable)
     opts.push(["ph-minus-circle", "Quitar de esta playlist", () => removeFromPl(s)]);
-  opts.push(pinOpt({ k: "song", id: s.id, title: s.title, sub: s.artist, cover: s.cover, s: pinSong(s) }));
+  // fijar: solo canciones de tu biblioteca (Me gusta, descargadas, o vistas dentro de una playlist/album guardado)
+  if (isPinned(s.id) || isLiked(s.id) || dlSongState(s.id) === "done" || view === "liked" || view === "descargas"
+      || (view === "collection" && _colId && inLibrary(_colId)))
+    opts.push(pinOpt({ k: "song", id: s.id, title: s.title, sub: s.artist, cover: s.cover, s: pinSong(s) }));
   if (extra) opts.push(...extra);
   showMenu(opts, x, y, li, { cover: s.cover, title: s.title, sub: s.artist, open: () => playFromList(songs, i) });
 }
@@ -6321,7 +6328,7 @@ function openCardMenu(it, x, y, el) {
     opts.push(["ph-users-three", "Colaboración", () => openCollabMenu(entry, x, y)]);
     opts.push(["ph-trash", "Eliminar playlist (YT Music)", () => deletePl(entry)]);
   }
-  opts.unshift(pinOpt({ k: entry.kind, id: entry.id, title: entry.title, sub: entry.subtitle, cover: entry.cover, creator: entry.creator }));
+  if (isPinned(entry.id) || inLibrary(entry.id)) opts.unshift(pinOpt({ k: entry.kind, id: entry.id, title: entry.title, sub: entry.subtitle, cover: entry.cover, creator: entry.creator }));
   showMenu(opts, x, y, el, pv);
 }
 /* carga todas las pistas de un album/playlist y las anade a la cola (antes de las recomendaciones) */
@@ -6484,7 +6491,7 @@ function openMobileLibrary(push = true) {
   showGrid(t("Biblioteca"), [], false);
   if (push) pushHist({ t: "mlib" });
   const grid = $("gridView").querySelector(".cardgrid");
-  getPins().forEach(p => { const c = mlibCard(p); markPin(c, true); grid.appendChild(c); });   // fijados primero
+  getPins().filter(pinShown).forEach(p => { const c = mlibCard(p); markPin(c, true); grid.appendChild(c); });   // fijados primero
   if (!DJ_OFF) grid.appendChild(djLibCard());
   libRest().forEach(e => grid.appendChild(mlibCard(e)));   // mismo criterio que renderLibrary
   const sb = document.createElement("button"); sb.className = "mlibsort";

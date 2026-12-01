@@ -1180,6 +1180,7 @@
     body.lyr-full .lside { position: relative; z-index: 2; }
     body.lyr-full #lyricsPanel.nolyr .lside { transform: translateX(28vw); }
     body.lyr-full #lyricsPanel.nolyr #lbody { pointer-events: none; }
+    body.lyr-full.lyr-q #lyricsPanel.nolyr .lside { transform: none; }
     body.lyr-full #lyricsPanel.nolyr #lbody .lempty { position: fixed; left: 0; right: 0; bottom: 26px; padding: 0; text-align: center;
       font-size: .82rem; color: rgb(255 255 255 / .42); pointer-events: none; animation: lnoIn .6s ease .45s both; }
     @keyframes lnoIn { from { opacity: 0; transform: translateY(8px); } }
@@ -1187,11 +1188,17 @@
     body.lyr-full #lbody.lyrin #ltrack { animation: lyrIn .7s cubic-bezier(.22, .9, .25, 1) .3s both; }
     @keyframes lyrIn { from { opacity: 0; transform: translateX(40px); } }
     /* cola en pantalla completa: en el sitio de la letra (como en el movil), con aleatorio/repetir/temporizador/historial */
-    body.lyr-full #lbody { transition: opacity .3s ease, transform .45s cubic-bezier(.22, .9, .25, 1); }
-    body.lyr-full.lyr-q #lbody { opacity: 0; transform: translateY(14px); pointer-events: none; }
+    body.lyr-full #lbody { transition: opacity .5s ease .08s, transform .75s cubic-bezier(.32, .72, 0, 1) .08s, filter .5s ease .08s; }
+    body.lyr-full.lyr-q #lbody { opacity: 0; transform: translateY(-18px) scale(.985); filter: blur(10px); pointer-events: none;
+      transition: opacity .24s ease, transform .32s cubic-bezier(.5, 0, .75, 0), filter .24s ease; }
     body.lyr-full #queue { z-index: 8; left: 42%; right: 6vw; top: 64px; bottom: 22px; width: auto !important; border: 0; border-radius: 0;
-      background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; transform: translateY(14px); filter: none; }
-    body.lyr-full #queue.show { transform: none; transition: transform .5s cubic-bezier(.22, .8, .24, 1) .12s, opacity .35s ease .12s, visibility 0s; }
+      background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+      transform: none; filter: none; opacity: 1; transition: visibility 0s; }
+    body.lyr-full #queue.qin > .npq-ctrls, body.lyr-full #queue.qin #qlist :is(.qitem, .qsec, .lempty) {
+      animation: qIn .7s cubic-bezier(.32, .72, 0, 1) calc(.06s + var(--qi, 14) * 32ms) both; }
+    @keyframes qIn { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } 60% { filter: none; } }
+    body.lyr-full #queue.qout > .npq-ctrls, body.lyr-full #queue.qout #qlist { animation: qOut .22s cubic-bezier(.4, 0, 1, 1) both; }
+    @keyframes qOut { to { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
     body.lyr-full #queue .lhead, body.lyr-full #queue .resizer { display: none; }
     body.lyr-full #queue > .npq-ctrls, body.lyr-full #queue > #qlist { width: min(560px, 100%); margin-inline: auto; }
     body.lyr-full .npq-ctrls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 8px 14px; flex: none; }
@@ -5277,6 +5284,9 @@ function applyAccent(cover) {
       const c = document.createElement("canvas"); c.width = c.height = N;
       const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, N, N);
       const data = ctx.getImageData(0, 0, N, N).data;
+      let ml = 0;   // luz media (para el corazon del doble toque: blanco o negro segun el fondo)
+      for (let i = 0; i < data.length; i += 4) ml += .2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2];
+      COVER_LUM = ml / (data.length / 4) / 255;
       const buckets = new Map();   // bucket = (R5,G5,B5) cuantizado, score pondera saturacion y vibrancia
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
@@ -8259,13 +8269,23 @@ $("queueBtn").onclick = () => {
   togglePanel($("queue"), $("queueBtn"), () => { qMode = "queue"; renderQueue(); });
 };
 // letra a pantalla completa (PC): la cola ocupa el sitio de la letra, sin cerrar la pantalla completa
-function lyrQ(on) {
-  const b = document.body;
+function lyrQ(on, now) {
+  const b = document.body, q = $("queue");
   if (on && !b.classList.contains("lyr-full")) on = false;
   if (on === b.classList.contains("lyr-q")) return;
-  b.classList.toggle("lyr-q", on);
-  $("queue").classList.toggle("show", on); $("queueBtn").classList.toggle("on", on);
-  if (on) { qMode = "queue"; renderQueue(); }
+  clearTimeout(lyrQ._t);
+  b.classList.toggle("lyr-q", on); $("queueBtn").classList.toggle("on", on);
+  q.classList.remove("qin", "qout");
+  if (on) {   // entra fila a fila (solo al abrir: si la cola se redibuja despues no se repite)
+    qMode = "queue"; renderQueue();
+    q.classList.add("show", "qin");
+    requestAnimationFrame(() => {
+      q.querySelectorAll("#qlist :is(.qitem, .qsec, .lempty)").forEach((el, i) => el.style.setProperty("--qi", Math.min(i + 1, 14)));
+      q.querySelector(".npq-ctrls").style.setProperty("--qi", 0);
+    });
+    lyrQ._t = setTimeout(() => q.classList.remove("qin"), 1400);
+  } else if (now) q.classList.remove("show");
+  else { q.classList.add("qout"); lyrQ._t = setTimeout(() => q.classList.remove("show", "qout"), 230); }
 }
 
 /* topbar (volver + busqueda) se oculta: scroll abajo -> ya; quieto 3s -> oculta; arriba/scroll-up -> reaparece */
@@ -9219,7 +9239,7 @@ function lyrFull(on) {
     cancelAnimationFrame(LTILT.raf); Object.assign(LTILT, { x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
     const s = document.querySelector(".lside"); s.style.removeProperty("--lrx"); s.style.removeProperty("--lry");
   }
-  if (!on) lyrQ(false);
+  if (!on) lyrQ(false, true);
   document.body.classList.toggle("lyr-full", on);
   // la barra de abajo desaparece: sus controles (los mismos, ya conectados) pasan bajo la portada
   if (on && player.parentNode !== $("lctl")) $("lctl").appendChild(player);
@@ -9892,9 +9912,6 @@ $("npqShuf").onclick = () => setShuffle(!shuffle);   // su estado lo pinta syncS
 $("npqRep").onclick = () => setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off");
 $("npqSleep").onclick = () => openSleepSheet();
 $("npqHist").onclick = () => $("histBtn").click();
-/* doble toque en la vista Reproduciendo = me gusta (como TikTok). El corazon es de puntos y cae como una gota:
-   aparece con un rebote donde se toco y levanta ondas con forma de corazon que recorren un campo de puntos
-   invisible; cada punto se enciende y se aparta un poco al pasar la onda (como el agua) */
 /* play/pausa: al pulsar, el icono se deshace en una rejilla de puntos con la forma del icono nuevo (se encienden
    desde el centro hacia fuera) y enseguida vuelve a ser el icono normal */
 const dotFx = (() => {
@@ -9932,62 +9949,52 @@ const dotFx = (() => {
 })();
 // en captura: antes de que el propio boton cambie el icono (se lee el estado de antes del toque)
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("#toggle, #npToggle"); if (b) dotFx(b); }, true);
+/* doble toque en la vista Reproduciendo = me gusta (como TikTok). Un corazon liso (el mismo dibujo que el icono de
+   me gusta) cae como una gota sobre un lago: llega desde un poco mas grande, se aplasta al tocar el agua, rebota
+   y levanta ondas con su forma que se abren y se apagan. Blanco sobre fondos oscuros y negro sobre claros
+   (segun la luz de la portada, que es el fondo difuminado) */
+let COVER_LUM = 0;   // luz media de la portada actual (0-1, la calcula applyAccent)
 const NPH = (() => {
   const cv = document.createElement("canvas"); cv.className = "np-heart"; cv.setAttribute("aria-hidden", "true"); npv.appendChild(cv);
-  const g = cv.getContext("2d"), fx = [], RED = "255,255,255";
+  const g = cv.getContext("2d"), fx = [];
+  // corazon de Phosphor (relleno), caja 16..240 x 40..231 en 256
+  const HEART = new Path2D("M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z");
+  const RINGS = [170, 330, 520], LIFE = 1700;
   let raf = 0, W = 0, H = 0;
-  // forma polar del corazon: radio por angulo (1 = el contorno de un corazon de tamano unidad)
-  const R = new Float32Array(360);
-  for (let i = 0; i < 4000; i++) {
-    const t = i / 4000 * Math.PI * 2, x = 16 * Math.sin(t) ** 3;
-    const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2.5);
-    const k = (Math.round(Math.atan2(y, x) / (Math.PI * 2) * 360) + 360) % 360;
-    R[k] = Math.max(R[k], Math.hypot(x, y) / 15);
-  }
-  for (let k = 0; k < 360; k++) if (!R[k]) R[k] = (R[(k + 359) % 360] + R[(k + 1) % 360]) / 2 || 1;
-  const hd = (dx, dy) => Math.hypot(dx, dy) / R[(Math.round(Math.atan2(dy, dx) / (Math.PI * 2) * 360) + 360) % 360];
-  const PITCH = 15, WAVES = [0, 140, 300], SPEED = 7.5, LIFE = 1500;   // ondas en "tamanos de corazon" por segundo
-  const ease = (x) => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;   // sale con rebote (easeOutBack)
+  const outCubic = (x) => 1 - (1 - x) ** 3;
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  // dibuja el corazon centrado en (x, y), de ancho w px, con escala propia en x / y (aplastado al caer)
+  const heart = (x, y, w, sx, sy, fn) => {
+    const k = w / 224;
+    g.save(); g.translate(x, y); g.scale(k * sx, k * sy); g.translate(-128, -135.5); fn(k); g.restore();
+  };
   function frame(now) {
     g.clearRect(0, 0, W, H);
     for (let i = fx.length - 1; i >= 0; i--) {
       const e = fx[i], t = now - e.t0;
       if (t > LIFE) { fx.splice(i, 1); continue; }
-      const S = e.size;   // px por "tamano de corazon"
-      // campo de puntos: cada onda es un anillo con forma de corazon que se expande y se apaga
-      if (!e.calm) {
-        const x0 = e.x % PITCH, y0 = e.y % PITCH;
-        for (let py = y0; py < H; py += PITCH) for (let px = x0; px < W; px += PITCH) {
-          const dx = px - e.x, dy = py - e.y, d = hd(dx, dy) / S;   // distancia en tamanos de corazon
-          let I = 0;
-          for (const w0 of WAVES) {
-            const tw = (t - w0) / 1000; if (tw <= 0) continue;
-            const rho = .9 + tw * SPEED, k = (d - rho) / .55;
-            I += Math.exp(-k * k) * Math.max(0, 1 - tw / 1.2) ** 1.4;
-          }
-          if (I < .04) continue;
-          I = Math.min(1, I);
-          const m = Math.hypot(dx, dy) || 1, push = I * 4;
-          g.fillStyle = `rgba(${RED},${(I * .38).toFixed(3)})`;
-          g.beginPath(); g.arc(px + dx / m * push, py + dy / m * push, .7 + I * 1.7, 0, 6.2832); g.fill();
-        }
+      const S = e.size, ink = e.dark ? "20,20,24" : "255,255,255";
+      // ondas: anillos con la forma del corazon que se abren como en el agua (rapido al principio, luego despacio)
+      if (!e.calm) for (const r0 of RINGS) {
+        const p = (t - r0) / 1150; if (p <= 0 || p >= 1) continue;
+        const sc = 1 + outCubic(p) * 3.2, a = (1 - p) ** 1.6 * (r0 === RINGS[0] ? .5 : .34);
+        heart(e.x, e.y, S * sc, 1, 1, (k) => {
+          g.lineWidth = (3.2 * (1 - p) + .8) / (k * sc); g.strokeStyle = `rgba(${ink},${a.toFixed(3)})`; g.stroke(HEART);
+        });
       }
-      // corazon central de puntos: rebote al aparecer, quieto un momento, luego sube y se desvanece
-      const pop = t < 260 ? ease(t / 260) : 1, out = t > 650 ? Math.min(1, (t - 650) / 450) : 0;
-      const hs = S * pop * (1 + out * .15), lift = out * out * 46, a = 1 - out;
-      if (a > 0 && hs > 1) {
-        const P = 7.5, n = Math.ceil(hs * 1.2 / P);
-        g.fillStyle = `rgba(${RED},${(a * .62).toFixed(3)})`;
-        g.shadowColor = `rgba(${RED},${(a * .3).toFixed(3)})`; g.shadowBlur = 14;
-        g.beginPath();
-        for (let iy = -n; iy <= n; iy++) for (let ix = -n; ix <= n; ix++) {
-          const px = ix * P, py = iy * P, d = hd(px, py) * 15 / hs;
-          if (d > 15.2) continue;
-          const r = 2.7 * Math.min(1, (15.2 - d) / 2.2 + .35);   // los del borde algo mas pequenos
-          g.moveTo(e.x + px + r, e.y + py - lift); g.arc(e.x + px, e.y + py - lift, r, 0, 6.2832);
-        }
-        g.fill(); g.shadowBlur = 0;
+      // la gota: cae (llega grande y transparente), se aplasta al tocar el agua y rebota; luego sube y se va
+      let sc, sx = 1, sy = 1, a;
+      if (t < 170) { const p = t / 170; sc = 1.45 - .45 * p * p; a = p; }
+      else {
+        const p = (t - 170) / 520, d = Math.exp(-5 * p) * Math.cos(p * 13);   // muelle amortiguado
+        sc = 1; sx = 1 + .14 * d; sy = 1 - .16 * d; a = 1;
       }
+      const out = clamp((t - 820) / 520);
+      sc *= 1 + out * .12; a *= 1 - out;
+      if (a > 0) heart(e.x, e.y - out * out * 40, S * sc, sx, sy, () => {
+        g.shadowColor = e.dark ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.28)"; g.shadowBlur = 18;
+        g.fillStyle = `rgba(${ink},${(a * (e.dark ? .72 : .82)).toFixed(3)})`; g.fill(HEART);
+      });
     }
     raf = fx.length ? requestAnimationFrame(frame) : 0;
     if (!raf) g.clearRect(0, 0, W, H);
@@ -9997,7 +10004,8 @@ const NPH = (() => {
       const r = npv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1);
       if (W !== r.width || H !== r.height) { W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      fx.push({ x: x - r.left, y: y - r.top, t0: performance.now(), size: Math.min(W, H) * .17,
+      // el fondo es la portada difuminada a la mitad de luz: con portadas muy claras queda claro -> corazon negro
+      fx.push({ x: x - r.left, y: y - r.top, t0: performance.now(), size: Math.min(W, H) * .2, dark: COVER_LUM > .66,
                 calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
       if (!raf) raf = requestAnimationFrame(frame);
     }

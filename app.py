@@ -2914,6 +2914,47 @@ def audio_fetch(vid, on_start=None, on_chunk=None):
     return fp
 
 
+# Descargas offline en dos fases: si el servidor no tiene la cancion, la baja en segundo plano y la peticion responde
+# 202 ("aun no") a los ~25 s: la app vuelve a preguntar. Antes la respuesta esperaba a tener el archivo entero y las
+# largas o lentas de bajar pasaban de los 100 s de Cloudflare (524): fallaban SIEMPRE, por mas que se reintentara
+_dl_pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
+_dl_bg = {}   # id -> {"t", "done", "err": None | "bot" | "fail"}
+_dl_bg_lock = threading.Lock()
+
+
+def _dl_bg_start(vid):
+    with _dl_bg_lock:
+        st = _dl_bg.get(vid)
+        if st and (not st["done"] or (st["err"] and time.time() - st["t"] < 60)):
+            return st   # en marcha, o fallo hace nada (no se reintenta en bucle)
+        st = _dl_bg[vid] = {"t": time.time(), "done": False, "err": None}
+        for k in [k for k, v in _dl_bg.items() if v["done"] and time.time() - v["t"] > 3600]:
+            _dl_bg.pop(k, None)
+
+    def job():
+        try:
+            with _id_lock("dl", vid):
+                fp = _audio_path(vid)
+                if os.path.isfile(fp) and not _mp4_ok(fp):
+                    os.remove(fp)
+                if not os.path.isfile(fp):
+                    if time.time() < _BOT["until"]:
+                        raise _BotBlocked()
+                    try:
+                        audio_url(vid)
+                    except _Restricted:
+                        if time.time() < _BOT["until"]:
+                            raise _BotBlocked()
+                    audio_fetch(vid)
+        except _BotBlocked:
+            st["err"] = "bot"
+        except Exception:
+            st["err"] = "fail"
+        st["done"] = True
+    _dl_pool.submit(job)
+    return st
+
+
 def audio_only(vid):
     """Solo la pista de audio, sin el video que trae el itag 18 (~25 % del archivo de media; en los videoclips mas
     de la mitad): para las descargas del modo offline, que no lo usan. Remux sin recodificar (~0.3 s en el movil).
@@ -5326,6 +5367,28 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(400); self.end_headers(); return
             if parse_qs(u.query).get("a", [""])[0] == "1":   # descarga offline: solo el audio
                 cached = os.path.isfile(_audio_path(vid))
+                if not cached:   # se baja en segundo plano; esta peticion espera como mucho ~25 s
+                    st = _dl_bg_start(vid)
+                    end = time.time() + 25
+                    while not st["done"] and time.time() < end:
+                        time.sleep(0.25)
+                    if not st["done"]:
+                        self.send_response(202)
+                        self.send_header("Retry-After", "3")
+                        self.send_header("X-Pending", "1")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                    if st["err"] == "bot" or (not os.path.isfile(_audio_path(vid)) and time.time() < _BOT["until"]):
+                        self.send_response(429)
+                        self.send_header("Retry-After", str(max(60, int(_BOT["until"] - time.time()))))
+                        self.send_header("X-Blocked", "bot")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                    if not os.path.isfile(_audio_path(vid)):
+                        self.send_response(502); self.send_header("Content-Length", "0"); self.end_headers()
+                        return
                 try:
                     data = audio_only(vid)
                 except _BotBlocked:

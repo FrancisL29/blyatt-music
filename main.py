@@ -201,6 +201,60 @@ public class Frame : NativeWindow {
     }
     base.WndProc(ref m);
   }
+}
+// Si la ventana no se ve (en la bandeja, minimizada o tapada del todo por otras), WebView2 no lo sabe: con la ventana
+// oculta en la bandeja o detras de otras la pagina seguia a 60 fps (fondo WebGL de la letra, barra...) gastando CPU y
+// GPU todo el dia. Se comprueba cada 250 ms (aqui, sin el GIL) y solo se avisa a Python cuando cambia.
+// Tapada = lo que queda de su rectangulo tras restar el de cada ventana visible que tiene encima (como el calculo de
+// oclusion de Chrome): no cuentan las ocultas, minimizadas, "cloaked" (otro escritorio virtual, apps UWP
+// suspendidas), las transparentes al raton ni las semitransparentes.
+public class VisWatch {
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint key, out byte alpha, out uint flags);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Frame.RECT r);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out Frame.RECT v, int size);
+  [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
+  [DllImport("gdi32.dll")] static extern int CombineRgn(IntPtr d, IntPtr a, IntPtr b, int mode);
+  [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+  public event Action<bool> Changed;
+  public bool Shown = true;
+  IntPtr h; Timer t;
+  public VisWatch(IntPtr hwnd) { h = hwnd; t = new Timer(); t.Interval = 250; t.Tick += (s, e) => Check(); t.Start(); }
+  static Frame.RECT Bounds(IntPtr w) {   // lo que se ve (sin los bordes invisibles de redimension)
+    Frame.RECT r; if (DwmGetWindowAttribute(w, 9, out r, 16) != 0) GetWindowRect(w, out r); return r;
+  }
+  public static bool Occluded(IntPtr h) {
+    Frame.RECT r = Bounds(h);
+    int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vr = vx + GetSystemMetrics(78), vb = vy + GetSystemMetrics(79);
+    IntPtr rgn = CreateRectRgn(Math.Max(r.L, vx), Math.Max(r.T, vy), Math.Min(r.R, vr), Math.Min(r.B, vb));   // solo lo que cae en pantalla
+    try {
+      for (IntPtr w = GetWindow(h, 3); w != IntPtr.Zero; w = GetWindow(w, 3)) {   // GW_HWNDPREV: las que tiene encima
+        if (!IsWindowVisible(w) || IsIconic(w)) continue;
+        int cl; if (DwmGetWindowAttribute(w, 14, out cl, 4) == 0 && cl != 0) continue;   // DWMWA_CLOAKED
+        int ex = GetWindowLong(w, -20);
+        if ((ex & 0x20) != 0) continue;   // WS_EX_TRANSPARENT
+        if ((ex & 0x80000) != 0) {        // WS_EX_LAYERED: solo si es opaca del todo
+          uint key, fl; byte a;
+          if (!GetLayeredWindowAttributes(w, out key, out a, out fl) || (fl & 1) != 0 || ((fl & 2) != 0 && a < 255)) continue;
+        }
+        Frame.RECT b = Bounds(w);
+        IntPtr wr = CreateRectRgn(b.L, b.T, b.R, b.B);
+        int res = CombineRgn(rgn, rgn, wr, 4);   // RGN_DIFF
+        DeleteObject(wr);
+        if (res == 1) return true;   // NULLREGION: no queda nada a la vista
+      }
+      return false;
+    } finally { DeleteObject(rgn); }
+  }
+  void Check() {
+    bool s = IsWindowVisible(h) && !IsIconic(h) && !Occluded(h);
+    if (s != Shown) { Shown = s; Action<bool> c = Changed; if (c != null) c(s); }
+  }
 }}
 """
 _frame = []   # la NativeWindow debe vivir mientras exista la ventana
@@ -230,6 +284,27 @@ def _frame_type():
     return Frame
 
 
+_vis = []   # el vigilante debe vivir mientras exista la ventana
+
+
+def _watch_visibility(edge):
+    """En el hilo de WinForms. La pagina deja de dibujar (document.hidden, sin rAF ni animaciones) mientras la
+    ventana no se ve; el audio sigue sonando igual que con la ventana minimizada."""
+    from System.Reflection import BindingFlags
+    ctrl = edge.webview.GetType().GetField("_coreWebView2Controller", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(edge.webview)
+    _frame_type()
+    from BlyattNative import VisWatch
+
+    def changed(shown):
+        try:
+            ctrl.IsVisible = bool(shown)
+        except Exception:
+            pass
+    w = VisWatch(main_win.native.Handle)
+    w.Changed += changed
+    _vis.append(w)
+
+
 def _strip_caption(native):
     """En el hilo de WinForms. Si algo falla queda la barra de Windows (y la pagina no pinta la suya)."""
     try:
@@ -257,6 +332,10 @@ def _nonclient_regions():
         except Exception as e:
             print("regiones de arrastre de WebView2 no disponibles:", e)
         if main:
+            try:
+                _watch_visibility(self)
+            except Exception as e:
+                print("vigilante de visibilidad no disponible:", e)
             try:
                 _make_tray()
                 _apply_settings(app.settings())

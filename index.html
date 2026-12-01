@@ -779,6 +779,12 @@
             -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
             animation: mixShine 2.2s linear infinite; animation-play-state: paused; }
   /* ---------- descargas / modo offline ---------- */
+  /* portadas cargando: brillo que pasa (se quita al cargar: .ok lo pone el JS) */
+  main img[src]:not([src='']):not(.ok), #libList img[src]:not([src='']):not(.ok) {
+    background: #17171d linear-gradient(100deg, rgb(255 255 255 / 0) 35%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / 0) 65%) 100% 0 / 300% 100% no-repeat;
+    animation: imgShim 1.3s linear infinite; }
+  @keyframes imgShim { to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { main img[src]:not([src='']):not(.ok), #libList img[src]:not([src='']):not(.ok) { animation: none; } }
   .dlic { color: #1ed760; font-size: .95em; margin-right: 5px; vertical-align: -1px; }
   body.off-on .swq-row:not(.isdl) { opacity: .36; }
   body.off-on .swq-row:not(.isdl) .play-hint { display: none; }
@@ -2895,7 +2901,8 @@ const EN = {
   "Descargando…": "Downloading…",
   "Descargada · toca para quitarla": "Downloaded · tap to remove",
   "Quitar descarga": "Remove download",
-  "Cancelar descarga": "Cancel download",
+  "Cancelar descarga": "Cancel download", "Quitar de la cola": "Remove from queue",
+  "Quitada de la cola de descargas": "Removed from the download queue",
   "Reanudar descarga": "Resume download", "Reanudar": "Resume", "En pausa": "Paused",
   "Descarga en pausa": "Download paused", "Descarga en pausa · toca para reanudar": "Download paused · tap to resume",
   "Descargando… · toca para cancelar": "Downloading… · tap to cancel",
@@ -3170,24 +3177,40 @@ function setLang(l) {
    siempre. Ahora: 1) por el proxy (mismo origen), 2) la original otra vez al rato, 3) el proxy otra vez mas tarde.
    Y al volver la conexion o la app al frente se reintentan las que sigan rotas */
 const IMG_OK_HOST = /(^|\.)(ytimg\.com|ggpht\.com|googleusercontent\.com)$/;
+// mientras se reintenta: una animacion de carga; si no hay forma: una portada de reserva (nunca el icono roto)
+const IMG_WAIT = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">'
+  + '<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/>'
+  + '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" fill="#17171d"/>'
+  + '<rect x="-100" width="100" height="100" fill="url(#g)"><animate attributeName="x" from="-100" to="100" dur="1.3s" repeatCount="indefinite"/></rect></svg>');
+const IMG_PH = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+  + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26262f"/><stop offset="1" stop-color="#15151b"/></linearGradient></defs>'
+  + '<rect width="100" height="100" fill="url(#g)"/><g fill="#fff" fill-opacity=".28"><path d="M44 30v31.5a8 8 0 1 0 4 6.9V40l16-4v19.5a8 8 0 1 0 4 6.9V24z"/></g></svg>');
 function imgRetry(img) {
   const cur = img.getAttribute("src") || "";
-  if (!cur || cur.startsWith("data:") || cur.startsWith("blob:")) return;
-  // la misma <img> puede haber pasado a otra portada (barra, vista...): entonces se empieza de cero
-  const o = img.dataset.orig;
-  const mine = o && (cur === o || cur.startsWith("/img?u=" + encodeURIComponent(o)) || cur.startsWith(o + "?r=") || cur.startsWith(o + "&r="));
-  if (!mine) { img.dataset.retry = "0"; img.dataset.orig = cur.startsWith("/img?u=") ? decodeURIComponent(cur.slice(7).split("&r=")[0]) : cur; }
+  if (!cur || cur.startsWith("blob:")) return;
+  if (cur.startsWith("data:") && !img.dataset.orig) return;
+  if (!cur.startsWith("data:")) {
+    // la misma <img> puede haber pasado a otra portada (barra, vista...): entonces se empieza de cero
+    const o = img.dataset.orig;
+    const mine = o && (cur === o || cur.startsWith("/img?u=" + encodeURIComponent(o)) || cur.startsWith(o + "?r=") || cur.startsWith(o + "&r="));
+    if (!mine) { img.dataset.retry = "0"; img.dataset.orig = cur.startsWith("/img?u=") ? decodeURIComponent(cur.slice(7).split("&r=")[0]) : cur; }
+  }
   const raw = img.dataset.orig;
   let host = "";
   try { host = new URL(raw, location.origin).hostname; } catch (e) {}
   const n = +(img.dataset.retry || 0);
-  if (n >= 3 || !IMG_OK_HOST.test(host)) return;
-  img.dataset.retry = n + 1;
+  if (n >= 5 || !IMG_OK_HOST.test(host)) { img.dataset.ph = "1"; img.src = IMG_PH; return; }
+  img.dataset.retry = n + 1; delete img.dataset.ph;
+  img.src = IMG_WAIT;
   const prox = "/img?u=" + encodeURIComponent(raw);
   setTimeout(() => {
-    img.src = n === 0 ? prox : n === 1 ? raw + (raw.includes("?") ? "&" : "?") + "r=" + Date.now() : prox + "&r=" + Date.now();
-  }, [0, 1500, 5000][n]);
+    if (img.getAttribute("src") !== IMG_WAIT || img.dataset.orig !== raw) return;   // entretanto le pusieron otra portada
+    img.src = n % 2 === 0 ? prox + (n ? "&r=" + Date.now() : "") : raw + (raw.includes("?") ? "&" : "?") + "r=" + Date.now();
+  }, [0, 1500, 5000, 12000, 30000][n]);
 }
+// animacion de carga (CSS) solo hasta que la portada llega: luego nada se anima detras
+document.addEventListener("load", (e) => { if (e.target instanceof HTMLImageElement) e.target.classList.add("ok"); }, true);
+document.querySelectorAll("img").forEach(im => { if (im.complete && im.naturalWidth) im.classList.add("ok"); });
 document.addEventListener("error", (e) => {
   const im = e.target;
   if (!(im instanceof HTMLImageElement) || !im.getAttribute("src")) return;
@@ -3199,6 +3222,7 @@ function imgRescue(root, fresh) {   // rotas (aunque el fallo no avisara) o atas
   const now = Date.now();
   (root || document).querySelectorAll("img").forEach(img => {
     const src = img.getAttribute("src");
+    if (fresh && img.dataset.ph && img.dataset.orig && src === IMG_PH) { img.dataset.retry = "0"; imgRetry(img); return; }   // otra ronda
     if (!src || src.startsWith("data:") || src.startsWith("blob:")) return;
     const broken = img.complete && !img.naturalWidth;
     if (!img.complete) { if (!img.dataset.seen) img.dataset.seen = now; }
@@ -3537,13 +3561,24 @@ async function _dlOne(job) {
   let ao = false;
   const audioP = (async () => {
     try {
-      return await _tfetch("/stream?id=" + encodeURIComponent(s.id) + "&a=1", 150000, sig, async (r) => {
-        if (r.status === 429 && r.headers.get("X-Blocked") === "bot") { const e = new Error("yt"); e.yt = +r.headers.get("Retry-After") || 900; throw e; }
-        if (!r.ok) throw new Error("stream " + r.status);
-        ao = r.headers.get("X-Audio-Only") === "1";
-        job.yt = r.headers.get("X-Cached") === "0";
-        return await r.arrayBuffer();
-      });
+      // el servidor la baja en segundo plano y contesta 202 mientras tanto: se vuelve a preguntar (hasta 20 min; las
+      // muy largas tardan). Asi ninguna espera pasa de los 100 s que aguanta Cloudflare
+      const t0 = Date.now();
+      let fromYt = false;
+      for (;;) {
+        const got = await _tfetch("/stream?id=" + encodeURIComponent(s.id) + "&a=1", 150000, sig, async (r) => {
+          if (r.status === 202) return null;
+          if (r.status === 429 && r.headers.get("X-Blocked") === "bot") { const e = new Error("yt"); e.yt = +r.headers.get("Retry-After") || 900; throw e; }
+          if (!r.ok) throw new Error("stream " + r.status);
+          ao = r.headers.get("X-Audio-Only") === "1";
+          job.yt = fromYt || r.headers.get("X-Cached") === "0";
+          return await r.arrayBuffer();
+        });
+        if (got) return got;
+        fromYt = true;
+        if (Date.now() - t0 > 20 * 60000) throw new Error("tarda demasiado");
+        await new Promise((ok, no) => { const tm = setTimeout(ok, 3000); sig.addEventListener("abort", () => { clearTimeout(tm); no(new Error("cancelada")); }, { once: true }); });
+      }
     } catch (e) {
       if (sig.aborted || !AUDIO_CACHE) throw e;
       const h = await (await caches.open(AUDIO_CACHE)).match("/stream?id=" + s.id).catch(() => null);
@@ -10457,13 +10492,20 @@ function dlPaint(force) {   // vista Descargas (cabecera, estado, almacenamiento
              : t("Descargando") + " " + Math.min(tot, OFFL.done + 1) + " " + t("de") + " " + tot)
       : failed.length + " " + t(failed.length === 1 ? "canción no se pudo descargar" : "canciones no se pudieron descargar");
     const names = [...OFFL.cur.values()].map(j => j.it.title).filter(Boolean);
-    $("dlQS").textContent = names.length ? names.join(" · ") : pend.length ? pend.length + " " + t("pendientes") : "";
+    $("dlQS").textContent = names.length ? names.join(" · ") : pend.length ? pend.length + " " + t("pendientes")
+      : failed.map(z => z.title + (z.artist ? " – " + z.artist : "")).join(" · ");
     $("dlQB").style.width = tot ? Math.round(OFFL.done / tot * 100) + "%" : "0%";
     const x = $("dlQX");
     x.textContent = t(pend.length ? "Cancelar" : "Reintentar");
+    const retry = () => { failed.forEach(z => { delete z.fail; }); OFFL.total = failed.length; OFFL.done = 0; OFFL.err = ""; offSave(); dlPump(); offRefresh(); };
     x.onclick = () => {
       if (pend.length) { dlCancel(m.q.map(z => z.id)); return; }
-      failed.forEach(z => { delete z.fail; }); OFFL.total = failed.length; OFFL.done = 0; OFFL.err = ""; offSave(); dlPump(); offRefresh();
+      // las que no se pueden bajar (quitadas de YouTube, bloqueadas en tu pais...): reintentar o quitarlas de la cola
+      const r = x.getBoundingClientRect();
+      showMenu([["ph-arrow-clockwise", "Reintentar", retry],
+        ["ph-x-circle", failed.length === 1 ? "Quitar de la cola" : "Quitar de la cola (" + failed.length + ")", () => {
+          failed.forEach(z => _dlSkip(z.id)); dlRemove(failed.map(z => z.id)); toast("Quitada de la cola de descargas");
+        }]], r.left, r.bottom + 6, x);
     };
   }
   // almacenamiento del dispositivo

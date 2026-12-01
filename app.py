@@ -3329,6 +3329,37 @@ def _cx_snap(h, dev, now, take_cmds=False):
             "cmds": cmds, "lib": h.get("lib")}
 
 
+_prefs_lock = threading.Lock()
+
+
+def _cx_prefs(acct, d):
+    """Organizacion de la biblioteca por cuenta, guardada en el hub: el PC y el movil ven las mismas carpetas,
+    fijados y orden. Sin "data" (GET) devuelve lo guardado; con "data" (POST) gana el cambio mas reciente (ts)."""
+    f = os.path.join(AUTH_DIR, "prefs", acct + ".json")
+    with _prefs_lock:
+        try:
+            with open(f, encoding="utf8") as fh:
+                cur = json.load(fh)
+        except (OSError, ValueError):
+            cur = {"ts": 0, "data": None}
+        data, ts = d.get("data"), d.get("ts")
+        if data is None:
+            return cur
+        if not isinstance(data, dict) or not isinstance(ts, (int, float)) or isinstance(ts, bool):
+            return {"error": "?"}
+        if not all(isinstance(k, str) and len(k) < 40 and isinstance(v, str) for k, v in data.items()) \
+                or len(json.dumps(data)) > 256 * 1024:
+            return {"error": "?"}
+        if ts >= (cur.get("ts") or 0):
+            cur = {"ts": ts, "data": data}
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            tmp = f + ".tmp"
+            with open(tmp, "w", encoding="utf8") as fh:
+                json.dump(cur, fh)
+            os.replace(tmp, f)
+        return cur
+
+
 def connect_api(path, qs, d):
     if path == "/connect/time":   # para medir la latencia (ida y vuelta) y compensar la posicion remota
         return {"t": time.time()}
@@ -3352,6 +3383,8 @@ def connect_api(path, qs, d):
     acct = _cx_key()
     if not acct:
         return {"error": "no_account"}
+    if path == "/connect/prefs":   # organizacion de la biblioteca de la cuenta (carpetas, fijados, orden)
+        return _cx_prefs(acct, d)
     g = lambda k: (qs.get(k) or [""])[0]
     dev = str(d.get("dev") or g("dev"))
     if not re.fullmatch(r"[\w-]{6,40}", dev):

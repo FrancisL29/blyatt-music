@@ -719,6 +719,7 @@
   .lib-item[data-folder].drg-over { background: color-mix(in srgb, var(--accent) 24%, transparent); }
   .ccard[data-folder].drg-over .fld-art { box-shadow: 0 0 0 3px var(--accent), 0 14px 32px rgb(0 0 0 / .5); }
   .drg-src { opacity: .25; transition: opacity .2s; }
+  .drg-gap { opacity: 0; transition: opacity .15s; }
   .drg-ghost { position: fixed !important; z-index: 60; margin: 0; pointer-events: none; box-sizing: border-box; transform: scale(1);
                transition: transform .3s cubic-bezier(.2,.9,.3,1.25); will-change: left, top, transform; }
   .drg-ghost.up { transform: scale(1.06); }
@@ -5229,7 +5230,7 @@ function toggleLibrary(entry) {
   const saving = !list.some(x => x.id === entry.id);
   if (!saving) {
     list = list.filter(x => x.id !== entry.id); _libGone.set(entry.id, Date.now()); toast("Quitado de tu biblioteca");
-    if (isPinned(entry.id)) try { localStorage.setItem("wave.pins", JSON.stringify(getPins().filter(p => p.id !== entry.id))); } catch (e) {}
+    if (isPinned(entry.id)) try { localStorage.setItem("wave.pins", JSON.stringify(getPins().filter(p => p.id !== entry.id))); prefsTouch(); } catch (e) {}
   }
   else { _libGone.delete(entry.id); list.unshift({ id: entry.id, kind: entry.kind, title: entry.title || "", subtitle: entry.subtitle || "", cover: entry.cover || "", creator: entry.creator || "", ts: Date.now() }); toast("Guardado en tu biblioteca"); }
   localStorage.setItem("lightning.library", JSON.stringify(list));
@@ -5278,6 +5279,7 @@ function libSortMenu(btn) {
   const r = btn.getBoundingClientRect(), k = libSortKey();
   showMenu(LIB_SORTS.map(([id, label]) => [id === k ? "ph-check" : "", label, () => {
     try { localStorage.setItem("lightning.libSort", id); } catch (e) {}
+    prefsTouch();
     renderLibrary(); if (document.body.dataset.mv === "lib") openMobileLibrary(false);
   }]), r.left, r.bottom + 6);
 }
@@ -5298,11 +5300,67 @@ function libResync() {
 }
 // quitadas aqui hace poco: YouTube tarda en reflejarlo y la sincronizacion las volvia a meter
 const _libGone = new Map();
+/* organizacion de la biblioteca por cuenta: carpetas, fijados y orden se guardan en el servidor (por cuenta de
+   Google, como Dispositivos) y se ven igual en el PC y en el movil. Gana el cambio mas reciente */
+const PREF_KEYS = { folders: "wave.folders", pins: "wave.pins", sort: "lightning.libSort" };
+let _prefT = 0;
+function prefsTouch() {   // cambio local: se sube enseguida
+  try { localStorage.setItem("wave.prefsTs", String(Date.now())); } catch (e) {}
+  clearTimeout(_prefT); _prefT = setTimeout(prefsPush, 800);
+}
+const prefsOn = () => !!(_authSt && (_authSt.logged_in || _authSt.stale));
+async function prefsPush() {
+  const ts = +localStorage.getItem("wave.prefsTs") || 0;
+  if (!prefsOn() || !ts) return;
+  const data = {};
+  for (const [k, ls] of Object.entries(PREF_KEYS)) { const v = localStorage.getItem(ls); if (v != null) data[k] = v; }
+  try {
+    const r = await (await fetch("/connect/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ts, data }) })).json();
+    if (r && !r.error && r.ts > ts) prefsApply(r);   // otro dispositivo cambio algo despues
+  } catch (e) {}
+}
+async function prefsPull() {
+  if (!prefsOn()) return;
+  try {
+    const r = await (await fetch("/connect/prefs", { cache: "no-store" })).json();
+    if (!r || r.error) return;
+    const ts = +localStorage.getItem("wave.prefsTs") || 0;
+    if (!ts) {   // primera vez en este dispositivo: se junta lo de aqui con lo de la cuenta (sin perder nada) y se sube
+      const loc = (k, d) => { try { return JSON.parse(localStorage.getItem(PREF_KEYS[k]) || d); } catch (e) { return JSON.parse(d); } };
+      const srv = (k, d) => { try { return JSON.parse((r.data && r.data[k]) || d); } catch (e) { return JSON.parse(d); } };
+      const uni = (a, b) => [...a, ...b.filter(x => x && !a.some(y => y.id === x.id))];
+      const hasLoc = Object.values(PREF_KEYS).some(k => localStorage.getItem(k) != null);
+      if (!r.data && !hasLoc) return;
+      const data = {};
+      const fo = uni(srv("folders", "[]"), loc("folders", "[]"));
+      if (fo.length) data.folders = JSON.stringify(fo);
+      if (r.data && r.data.pins != null || localStorage.getItem(PREF_KEYS.pins) != null)
+        data.pins = JSON.stringify(uni(r.data && r.data.pins != null ? srv("pins", "[]") : PIN_DEF, localStorage.getItem(PREF_KEYS.pins) != null ? loc("pins", "[]") : []));
+      const so = (r.data && r.data.sort) || localStorage.getItem(PREF_KEYS.sort); if (so) data.sort = so;
+      prefsApply({ ts: Date.now(), data }); prefsPush();
+      return;
+    }
+    if (r.data && r.ts > ts) prefsApply(r);
+    else if (ts > (r.ts || 0)) prefsPush();   // cambios de aqui que aun no estaban arriba (sin red, primera vez)
+  } catch (e) {}
+}
+function prefsApply(r) {
+  if (DRG.s) return;   // no se repinta en mitad de un arrastre: la siguiente consulta lo trae
+  let ch = false;
+  for (const [k, ls] of Object.entries(PREF_KEYS)) {
+    const v = typeof r.data[k] === "string" ? r.data[k] : null;
+    if (localStorage.getItem(ls) !== v) { if (v == null) localStorage.removeItem(ls); else localStorage.setItem(ls, v); ch = true; }
+  }
+  try { localStorage.setItem("wave.prefsTs", String(r.ts)); } catch (e) {}
+  if (ch) { renderLibrary(); folderRefresh(); }
+}
+setInterval(() => { if (!document.hidden) prefsPull(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) prefsPull(); });
 /* ---------- carpetas de la biblioteca (como Apple Music) ----------
    Guardan albumes, playlists y artistas de la biblioteca; lo que esta en una carpeta no sale suelto en la lista.
    Se crean desde "+", se llenan con "Añadir a carpeta" (menu del elemento) o arrastrando el elemento sobre ella */
 const getFolders = () => { try { const l = JSON.parse(localStorage.getItem("wave.folders") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
-const setFolders = (l) => { try { localStorage.setItem("wave.folders", JSON.stringify(l)); } catch (e) {} };
+const setFolders = (l) => { try { localStorage.setItem("wave.folders", JSON.stringify(l)); } catch (e) {} prefsTouch(); };
 const folderById = (fid) => getFolders().find(f => f.id === fid);
 const folderOf = (id) => getFolders().find(f => f.items.includes(id));
 const folderItems = (f) => { const lib = getLibrary(); return f.items.map(id => lib.find(e => e.id === id)).filter(Boolean); };
@@ -5335,7 +5393,7 @@ async function deleteFolder(fid) {
   const ok = await askModal({ title: "Eliminar carpeta", icon: "ph-trash", message: "Lo que contiene vuelve a tu biblioteca.", okLabel: "Eliminar", danger: true });
   if (!ok) return;
   setFolders(getFolders().filter(x => x.id !== fid));
-  if (isPinned(fid)) try { localStorage.setItem("wave.pins", JSON.stringify(getPins().filter(p => p.id !== fid))); } catch (e) {}
+  if (isPinned(fid)) try { localStorage.setItem("wave.pins", JSON.stringify(getPins().filter(p => p.id !== fid))); prefsTouch(); } catch (e) {}
   renderLibrary();
   if (_folderOpen === fid) { if (_mqMobile.matches) openMobileLibrary(false); else setView("home"); }
 }
@@ -5403,45 +5461,95 @@ function folderRefresh() {
   const st = _main.scrollTop; openFolder(_folderOpen, false); _main.scrollTop = st;
 }
 
-/* arrastrar a una carpeta (como iOS): en el movil, mantener pulsado abre el menu y al mover el dedo el menu se
-   cierra y el elemento se levanta; en el PC, arrastrar con el raton. Al soltarlo sobre una carpeta entra en ella */
+/* arrastrar (como iOS): en el movil, mantener pulsado abre el menu y al mover el dedo el menu se desvanece y la
+   vista previa se convierte en el elemento levantado, que sigue al dedo; en el PC, arrastrar con el raton.
+   - Biblioteca: soltarlo sobre una carpeta lo mete en ella.
+   - Dentro de una carpeta: los demas se apartan y se reordena a tu gusto.
+   - Cerca del borde de arriba/abajo la lista se desplaza sola; con otro dedo se puede desplazar a mano */
 const DRG = { p: null, s: null, eat: 0 };
 function drgItem(target) {
   const host = target && target.closest && target.closest("#libList .lib-item, #libPins .lib-item, #gridView .ccard");
   if (!host || host.dataset.folder || !host.dataset.lib || !inLibrary(host.dataset.lib)) return null;
-  if (host.classList.contains("ccard") && document.body.dataset.mv !== "lib") return null;   // solo en la biblioteca
+  if (host.classList.contains("ccard") && !["lib", "folder"].includes(document.body.dataset.mv)) return null;
   return host;
 }
-function drgStart(host, x, y) {
-  closeMenu(true);
+// el menu del toque largo se va con un fundido; su vista previa no vuelve a la tarjeta: pasa a ser lo arrastrado
+function cmDragOut() {
+  const pv = $("ctxpv");
+  pv.getAnimations().forEach(a => a.cancel()); pv.classList.remove("show");
+  document.querySelectorAll(".cm-lift").forEach(x => x.classList.remove("cm-lift"));
+  CM.from = null;
+  closeMenu();
+}
+function drgStart(host, x, y, tid) {
+  const pv = $("ctxpv"), pr = $("ctxmenu").classList.contains("show") && pv.classList.contains("show") ? pv.getBoundingClientRect() : null;
+  if (pr) cmDragOut(); else closeMenu(true);
   const r = host.getBoundingClientRect(), gh = host.cloneNode(true);
+  const ox = Math.max(0, Math.min(r.width, x - r.left)), oy = Math.max(0, Math.min(r.height, y - r.top));
   gh.removeAttribute("id"); gh.classList.remove("active", "menuopen", "cm-lift"); gh.classList.add("drg-ghost");
-  Object.assign(gh.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", visibility: "visible" });
+  Object.assign(gh.style, { left: (x - ox) + "px", top: (y - oy) + "px", width: r.width + "px", height: r.height + "px", visibility: "visible" });
   document.body.appendChild(gh);
-  requestAnimationFrame(() => gh.classList.add("up"));
-  host.classList.add("drg-src"); document.body.classList.add("drg-on");
-  DRG.s = { host, id: host.dataset.lib, gh, r, ox: x - r.left, oy: y - r.top, over: null };
+  if (pr) {   // de la vista previa del menu al tamano del elemento, bajo el dedo
+    const gl = x - ox + r.width / 2, gt = y - oy + r.height / 2;
+    gh.animate([{ transform: `translate(${pr.left + pr.width / 2 - gl}px, ${pr.top + pr.height / 2 - gt}px) scale(${pr.width / r.width})`, opacity: .9 },
+                { transform: "scale(1.06)", opacity: 1 }], Object.assign({}, CM_SPRING, { fill: "forwards" }));
+  } else requestAnimationFrame(() => gh.classList.add("up"));
+  const reorder = document.body.dataset.mv === "folder" && host.classList.contains("ccard");
+  host.classList.add(reorder ? "drg-gap" : "drg-src"); document.body.classList.add("drg-on");
+  DRG.s = { host, id: host.dataset.lib, gh, ox, oy, x, y, tid, over: null, reorder, vel: 0, f2: null,
+            sc: host.closest(".lib-scroll") || _main };
+  DRG.s.raf = requestAnimationFrame(drgLoop);
   if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
 }
 function drgMove(x, y) {
-  const s = DRG.s;
+  const s = DRG.s; s.x = x; s.y = y;
   s.gh.style.left = (x - s.ox) + "px"; s.gh.style.top = (y - s.oy) + "px";
-  const el = document.elementFromPoint(x, y), f = el && el.closest && el.closest("[data-folder]");
-  const over = f && !f.classList.contains("drg-ghost") ? f : null;
+  drgHit();
+}
+function drgHit() {
+  const s = DRG.s, el = document.elementFromPoint(s.x, s.y);
+  if (s.reorder) {   // dentro de la carpeta: el hueco se mueve a donde esta el dedo y los demas se apartan
+    const c = el && el.closest && el.closest("#gridView .ccard[data-lib]");
+    if (!c || c === s.host || Date.now() - (s.swapAt || 0) < 160) return;
+    const cards = [...s.host.parentNode.children].filter(x => x.classList.contains("ccard"));
+    const i = cards.indexOf(s.host), j = cards.indexOf(c);
+    if (i < 0 || j < 0) return;
+    const before = new Map(cards.map(x => [x, x.getBoundingClientRect()]));
+    s.host.parentNode.insertBefore(s.host, i < j ? c.nextSibling : c);
+    cards.forEach(x => {
+      if (x === s.host) return;
+      const a = before.get(x), b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (dx || dy) x.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 320, easing: CM_SPRING.easing });
+    });
+    s.swapAt = Date.now(); s.moved = true;
+    if (navigator.vibrate) try { navigator.vibrate(5); } catch (e) {}
+    return;
+  }
+  const f = el && el.closest && el.closest("[data-folder]"), over = f && !f.classList.contains("drg-ghost") ? f : null;
   if (over !== s.over) {
     if (s.over) s.over.classList.remove("drg-over");
     if (over) { over.classList.add("drg-over"); if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {} }
     s.over = over;
   }
-  // cerca del borde, la lista se desplaza sola
-  const sc = s.host.closest(".lib-scroll") || _main, sr = sc.getBoundingClientRect();
-  if (y < sr.top + 48) sc.scrollTop -= 10; else if (y > sr.bottom - 48) sc.scrollTop += 10;
+}
+// cada cuadro: desplazamiento automatico cerca de los bordes (mas rapido cuanto mas cerca) + inercia del segundo dedo
+function drgLoop() {
+  const s = DRG.s; if (!s) return;
+  const sc = s.sc, sr = sc.getBoundingClientRect(), tb = sc.querySelector(":scope > .topbar");
+  const nav = $("mnav"), navTop = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight;
+  const top = Math.max(sr.top, 0, tb ? tb.getBoundingClientRect().bottom : 0) + 56, bot = Math.min(sr.bottom, innerHeight, navTop) - 56;
+  let v = 0;
+  if (s.y < top) v = -Math.min(22, 3 + (top - s.y) / 3); else if (s.y > bot) v = Math.min(22, 3 + (s.y - bot) / 3);
+  if (s.vel) { v += s.vel; s.vel *= .93; if (Math.abs(s.vel) < .4) s.vel = 0; }
+  if (v) { const y0 = sc.scrollTop; sc.scrollTop += v; if (sc.scrollTop !== y0) drgHit(); }
+  s.raf = requestAnimationFrame(drgLoop);
 }
 function drgEnd() {
   const s = DRG.s; if (!s) return; DRG.s = null;
+  cancelAnimationFrame(s.raf);
   document.body.classList.remove("drg-on"); DRG.eat = Date.now();
   const gr = s.gh.getBoundingClientRect(), base = "scale(1.06)";
-  if (s.over) {
+  if (s.over && !s.reorder) {
     const fr = s.over.getBoundingClientRect(), fid = s.over.dataset.folder;
     s.over.classList.remove("drg-over");
     const dx = fr.left + fr.width / 2 - (gr.left + gr.width / 2), dy = fr.top + fr.height / 2 - (gr.top + gr.height / 2);
@@ -5449,13 +5557,19 @@ function drgEnd() {
                  { duration: 340, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
     setTimeout(() => {
       s.gh.remove(); moveToFolder(s.id, fid);
-      const nf = document.querySelectorAll(`[data-folder="${fid}"]`);
-      nf.forEach(n => n.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: .4 }, { transform: "scale(1)" }], { duration: 460, easing: "ease-out" }));
+      document.querySelectorAll(`[data-folder="${fid}"]`).forEach(n => n.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: .4 }, { transform: "scale(1)" }], { duration: 460, easing: "ease-out" }));
     }, 330);
-  } else {   // sin carpeta debajo: vuelve a su sitio
-    s.gh.animate([{ transform: base }, { transform: `translate(${s.r.left - gr.left}px, ${s.r.top - gr.top}px)` }],
-                 Object.assign({}, CM_SPRING, { fill: "forwards" }));
-    setTimeout(() => { s.gh.remove(); s.host.classList.remove("drg-src"); }, CM_SPRING.duration - 120);
+    return;
+  }
+  // a su sitio (en una carpeta, el hueco donde quedo)
+  const hr = s.host.getBoundingClientRect(), g0 = s.gh.getBoundingClientRect();
+  const k = { transform: `translate(${hr.left + hr.width / 2 - (g0.left + g0.width / 2)}px, ${hr.top + hr.height / 2 - (g0.top + g0.height / 2)}px) scale(${hr.width / (g0.width / 1.06)})` };
+  s.gh.animate([{ transform: base }, k], Object.assign({}, CM_SPRING, { fill: "forwards" }));
+  setTimeout(() => { s.gh.remove(); s.host.classList.remove("drg-src", "drg-gap"); }, CM_SPRING.duration - 100);
+  if (s.reorder && s.moved) {   // guarda el nuevo orden de la carpeta
+    const ids = [...s.host.parentNode.querySelectorAll(".ccard[data-lib]")].map(c => c.dataset.lib);
+    const l = getFolders(), f = l.find(x => x.id === _folderOpen);
+    if (f) { f.items = [...ids, ...f.items.filter(x => !ids.includes(x))]; setFolders(l); renderLibrary(); }
   }
 }
 // raton
@@ -5471,29 +5585,55 @@ document.addEventListener("pointermove", (e) => {
 });
 document.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") return; DRG.p = null; if (DRG.s) drgEnd(); });
 document.addEventListener("dragstart", (e) => { if (drgItem(e.target)) e.preventDefault(); });   // sin el arrastre nativo de imagenes
+document.addEventListener("scroll", () => { if (DRG.s) drgHit(); }, true);   // rueda del raton mientras se arrastra
 document.addEventListener("click", (e) => {   // soltar no es un clic
   if (DRG.eat && Date.now() - DRG.eat < 400) { e.preventDefault(); e.stopPropagation(); DRG.eat = 0; }
 }, true);
-// tactil: el arrastre empieza al mover el dedo con el menu del toque largo ya abierto
+// tactil
 document.addEventListener("touchstart", (e) => {
+  const s = DRG.s;
+  if (s) {   // segundo dedo mientras se arrastra: desplaza la lista
+    const t = [...e.changedTouches].find(x => x.identifier !== s.tid);
+    if (t && !s.f2) { s.f2 = { id: t.identifier, y: t.clientY, v: 0 }; s.vel = 0; }
+    return;
+  }
   DRG.p = null;
   if (e.touches.length !== 1) return;
   const host = drgItem(e.target); if (!host) return;
-  const t0 = e.touches[0]; DRG.p = { host, x: t0.clientX, y: t0.clientY, at: Date.now() };
+  const t0 = e.touches[0]; DRG.p = { host, x: t0.clientX, y: t0.clientY, at: Date.now(), id: t0.identifier };
 }, { passive: true });
 document.addEventListener("touchmove", (e) => {
-  const t1 = e.touches[0];
-  if (DRG.s) { if (e.cancelable) e.preventDefault(); drgMove(t1.clientX, t1.clientY); return; }
+  const s = DRG.s;
+  if (s) {
+    if (e.cancelable) e.preventDefault();
+    for (const t of e.touches) {
+      if (t.identifier === s.tid) drgMove(t.clientX, t.clientY);
+      else if (s.f2 && t.identifier === s.f2.id) {
+        const dy = t.clientY - s.f2.y; s.f2.y = t.clientY;
+        s.sc.scrollTop -= dy; s.f2.v = -dy; drgHit();
+      }
+    }
+    return;
+  }
   const p = DRG.p; if (!p) return;
+  const t1 = [...e.touches].find(x => x.identifier === p.id); if (!t1) return;
   const d = Math.hypot(t1.clientX - p.x, t1.clientY - p.y);
   if (Date.now() - p.at < 420) { if (d > 10) DRG.p = null; return; }   // antes del toque largo: es scroll
   if (d > 10 && $("ctxmenu").classList.contains("show")) {
     if (e.cancelable) e.preventDefault();
-    DRG.p = null; drgStart(p.host, p.x, p.y); drgMove(t1.clientX, t1.clientY);
+    DRG.p = null; drgStart(p.host, p.x, p.y, p.id); drgMove(t1.clientX, t1.clientY);
   }
 }, { passive: false });
-document.addEventListener("touchend", () => { DRG.p = null; if (DRG.s) drgEnd(); }, { passive: true });
-document.addEventListener("touchcancel", () => { DRG.p = null; if (DRG.s) drgEnd(); }, { passive: true });
+const drgTouchEnd = (e) => {
+  const s = DRG.s;
+  if (!s) { DRG.p = null; return; }
+  for (const t of e.changedTouches) {
+    if (t.identifier === s.tid) { drgEnd(); return; }
+    if (s.f2 && t.identifier === s.f2.id) { s.vel = Math.max(-40, Math.min(40, s.f2.v * 1.2)); s.f2 = null; }
+  }
+};
+document.addEventListener("touchend", drgTouchEnd, { passive: true });
+document.addEventListener("touchcancel", drgTouchEnd, { passive: true });
 /* fijados (como Apple Music): arriba de la biblioteca en el orden en que se fijaron; el orden elegido no los mueve.
    Canciones, albumes, playlists y artistas. Me gusta y Descargas vienen fijados y se pueden soltar: pasan a la lista
    y se ordenan como el resto */
@@ -5515,6 +5655,7 @@ function togglePin(p) {
   let l = getPins(); const on = l.some(x => x.id === p.id);
   l = on ? l.filter(x => x.id !== p.id) : [...l, p];
   try { localStorage.setItem("wave.pins", JSON.stringify(l)); } catch (e) {}
+  prefsTouch();
   toast(on ? "Ya no está fijado" : "Fijado en tu biblioteca");
   renderLibrary();
 }
@@ -6765,7 +6906,8 @@ function mlibCard(p) {
 const MNAV_ORD = ["home", "buscar", "lib"];
 function tabIn(dir) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  [..._main.children].filter(el => el.offsetParent !== null && getComputedStyle(el).position !== "fixed").forEach((el, i) =>
+  [...[..._main.children].filter(el => !el.classList.contains("topbar")), $("tabs")]
+    .filter(el => el && el.offsetParent !== null && getComputedStyle(el).position !== "fixed").forEach((el, i) =>
     el.animate([{ opacity: 0, transform: `translate3d(${dir * 26}px, ${dir ? 0 : 10}px, 0)` }, { opacity: 1, transform: "none" }],
                { duration: 420, delay: i ? 30 : 0, easing: CM_SPRING.easing, fill: "backwards" }));
 }
@@ -7075,6 +7217,7 @@ async function refreshAuth() {
   window.bootReady && bootReady("auth");
   if (ok) syncGate(false);
   else if (IS_APP) setTimeout(refreshAuth, 3000);   // sin red al abrir: reintenta, la pantalla sigue en "comprobando"
+  if (_authSt.logged_in || _authSt.stale) prefsPull();   // carpetas / fijados / orden de la cuenta
   if (_authSt.logged_in) {
     cxStart();
     if (!getLibrary().length && !getLiked().length) firstSync();   // cuenta recien conectada

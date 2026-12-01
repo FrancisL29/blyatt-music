@@ -6577,7 +6577,8 @@ async function refreshAuth() {
     if (!getLibrary().length && !getLiked().length) firstSync();   // cuenta recien conectada
     else syncYtLibrary();
   }
-  else if (_authSt.stale && Date.now() - (refreshAuth._silent || 0) > 6e5) {   // cookies rotadas: refresco silencioso desde el perfil WebView2
+  else if (_authSt.stale) cxStart();   // sesion de YouTube caducada: Dispositivos sigue (el servidor recuerda la cuenta)
+  if (!_authSt.logged_in && _authSt.stale && Date.now() - (refreshAuth._silent || 0) > 6e5) {   // cookies rotadas: refresco silencioso desde el perfil WebView2
     refreshAuth._silent = Date.now();
     try {
       const r = await jget("/auth/weblogin?silent=1");
@@ -11060,7 +11061,8 @@ async function cxStart() {
   CX.running = true; CX.enabled = true;
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   while (CX.running) {
-    if (!_authSt.logged_in) { CX.enabled = false; CX.remote = false; syncCxUI(); await wait(5000); continue; }
+    // sesion caducada (stale): Dispositivos sigue (el servidor recuerda la cuenta); solo sin sesion ninguna se para
+    if (!_authSt.logged_in && !_authSt.stale) { CX.enabled = false; CX.remote = false; syncCxUI(); await wait(5000); continue; }
     CX.enabled = true;
     try {
       const q = `dev=${CX.dev}&ver=${CX.ver}&name=${encodeURIComponent(CX.name)}&type=${CX.type}&xf=1`;

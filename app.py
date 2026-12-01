@@ -3187,13 +3187,42 @@ def _cx_key():
     if not os.path.isfile(f):
         return None
     try:
-        info = cached(_sk("acct"), 3600, _account_info) or {}
+        info = _acct_cached()
     except Exception:
         info = {}
+    kf = f + ".cx"   # ultima identidad conocida de esta sesion
     if not info.get("name"):
-        return None
+        # la sesion de YouTube caduco (o YouTube no respondio): la cuenta sigue siendo la misma. Antes Dispositivos
+        # devolvia "no_account" y este equipo desaparecia del grupo sin avisar (el movil no veia la PC sonando)
+        try:
+            with open(kf, encoding="utf8") as fh:
+                k = fh.read().strip()
+            return k if re.fullmatch(r"[0-9a-f]{40}", k) else None
+        except OSError:
+            return None
     photo = re.sub(r"=[^/]*$", "", info.get("photo") or "")   # sin el sufijo de tamano
-    return hashlib.sha1(("%s|%s" % (info["name"], photo)).encode()).hexdigest()
+    k = hashlib.sha1(("%s|%s" % (info["name"], photo)).encode()).hexdigest()
+    try:
+        with open(kf, encoding="utf8") as fh:
+            same = fh.read().strip() == k
+    except OSError:
+        same = False
+    if not same:
+        try:
+            with open(kf, "w", encoding="utf8") as fh:
+                fh.write(k)
+        except OSError:
+            pass
+    return k
+
+
+def _acct_cached():
+    """Nombre y foto de la cuenta (1 h). Un fallo (sesion caducada, YouTube sin responder) no se guarda una hora:
+    se vuelve a intentar en la siguiente consulta"""
+    v = cached(_sk("acct"), 3600, _account_info) or {}
+    if not v.get("name"):
+        _CACHE.pop(_sk("acct"), None)
+    return v
 
 
 def _cx_bump(h):
@@ -3679,9 +3708,11 @@ def session_keepalive():
     El perfil de WebView2 rota las cookies solo, como un navegador; las de browser.json no. Cada 20 min se
     comprueba la sesion y, si YouTube dice que murio, se recogen cookies frescas del perfil en una ventana
     oculta. Ademas se refrescan cada 6 h aunque sigan vivas, para no llegar a perderla."""
-    last_fix = time.time()
+    last_fix = time.time() - 3600
+    first = True
     while True:
-        time.sleep(20 * 60)
+        time.sleep(90 if first else 20 * 60)   # la primera, al poco de abrir: una sesion caducada se arregla ya
+        first = False
         try:
             if not (WEBLOGIN and os.path.exists(BROWSER_FILE)):
                 continue
@@ -3713,7 +3744,7 @@ def auth_status():
           # propia del dispositivo (o escritorio, donde el global ES del usuario); false = compartida de la casa
           "own": (not SERVER_MODE) or f != BROWSER_FILE}
     if alive:
-        st.update(cached(_sk("acct"), 3600, _account_info))
+        st.update(_acct_cached())
     return st
 
 
@@ -3772,10 +3803,11 @@ def auth_logout():
     _purge_session(f)
     if not SERVER_MODE and WEBLOGOUT:
         WEBLOGOUT()
-    try:
-        os.remove(f)
-    except OSError:
-        pass
+    for x in (f, f + ".cx"):   # la sesion y su cuenta recordada (Dispositivos)
+        try:
+            os.remove(x)
+        except OSError:
+            pass
     return {"ok": True}
 
 

@@ -47,7 +47,8 @@
   body.perf { --grain: none; }
   body.perf #bg, body.perf #abg, body.perf #hbg, body.perf .lbg, body.perf .np-bg canvas, body.perf #boot,
   body.perf #lyricsPanel::after, body.perf .hero-bg { display: none !important; }
-  body.perf aside, body.perf #player, body.perf .sidepanel, body.perf #ctxmenu, body.perf .topbar form { background: #111116 !important; }
+  body.perf aside, body.perf #player, body.perf .sidepanel, body.perf #ctxmenu, body.perf #ctxpv, body.perf .topbar form { background: #111116 !important; }
+  body.perf #ctxbk { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(0 0 0 / .6); }
   /* app en segundo plano (movil): ninguna animacion CSS sigue corriendo donde nadie la ve */
   body.app-hidden *, body.app-hidden *::before, body.app-hidden *::after { animation-play-state: paused !important; }
   /* secciones de Inicio y del artista fuera de la pantalla: el navegador no las pinta hasta acercarse (mismo aspecto,
@@ -687,15 +688,21 @@
             animation: mixShine 2.2s linear infinite; animation-play-state: paused; }
   /* ---------- descargas / modo offline ---------- */
   /* portadas cargando: brillo que pasa (se quita al cargar: .ok lo pone el JS) */
-  main img[src]:not([src='']):not(.ok), #libList img[src]:not([src='']):not(.ok) {
+  main img[src]:not([src='']):not(.ok), #libList img[src]:not([src='']):not(.ok), #libPins img[src]:not([src='']):not(.ok) {
     background: #17171d linear-gradient(100deg, rgb(255 255 255 / 0) 35%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / 0) 65%) 100% 0 / 300% 100% no-repeat;
     animation: imgShim 1.3s linear infinite; }
   @keyframes imgShim { to { background-position: 0 0; } }
-  @media (prefers-reduced-motion: reduce) { main img[src]:not([src='']):not(.ok), #libList img[src]:not([src='']):not(.ok) { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { main img[src]:not([src='']):not(.ok), #libList img[src]:not([src='']):not(.ok), #libPins img[src]:not([src='']):not(.ok) { animation: none; } }
   .dlic { color: #1ed760; font-size: .95em; margin-right: 5px; vertical-align: -1px; }
   body.off-on .swq-row:not(.isdl) { opacity: .36; }
   body.off-on .swq-row:not(.isdl) .play-hint { display: none; }
-  body.off-on #libList .lib-item:not(.isdl) { opacity: .4; }
+  body.off-on :is(#libList, #libPins) .lib-item:not(.isdl):not(#likedLib):not(#dlLib) { opacity: .4; }
+  #libPins:not(:empty) { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid rgb(255 255 255 / .06); }
+  .pinic { color: var(--muted); font-size: .85em; margin-right: 4px; vertical-align: -1px; }
+  #ctxpv .pvart { width: 62px; height: 62px; flex: none; display: grid; place-items: center; font-size: 1.7rem; color: #fff;
+                  border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; background: linear-gradient(135deg, #0f9f6e, #2e7dff); }
+  #ctxpv .pvart.liked { background: linear-gradient(135deg, #4f46e5, #a855f7); }
+  #ctxpv.big .pvart { width: 100%; height: auto; aspect-ratio: 1; font-size: 4rem; border-radius: calc(10px * var(--sq, 1)); }
   .dl-cov { background: linear-gradient(140deg, #0f9f6e, #2e7dff); color: #fff; font-size: 1.05rem; }
   .dlbtn { position: relative; }
   .savebtn.dlbtn.on { color: #1ed760; border-color: rgb(30 215 96 / .45); }
@@ -1400,19 +1407,51 @@
            display: grid; place-items: center; opacity: 0; transition: opacity .15s, color .15s; }
   .ctrack:hover .cdots, .ctrack.menuopen .cdots { opacity: 1; }
   .cdots:hover { color: var(--text); }
-  /* menu contextual de cancion */
-  #ctxmenu, #ctxsub { position: fixed; z-index: 20; min-width: 190px; padding: 6px; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle; display: none;
-             border: 1px solid rgb(255 255 255 / .12);
-             background: var(--grain), linear-gradient(150deg, rgb(28 28 36 / .98), rgb(16 16 22 / .98));
-             backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
-             box-shadow: 0 18px 50px rgb(0 0 0 / .6); }
-  #ctxsub { z-index: 21; min-width: 150px; }
-  #ctxmenu.show, #ctxsub.show { display: block; }
-  #ctxmenu button, #ctxsub button { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none;
-                    color: var(--text); cursor: pointer; font-size: .9rem; padding: 9px 12px; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; text-align: left; }
-  #ctxmenu button:hover, #ctxsub button:hover { background: rgb(255 255 255 / .07); }
-  #ctxmenu button i, #ctxsub button i { font-size: 1.15rem; color: var(--muted); }
-  #ctxmenu button .subcaret { margin-left: auto; font-size: .9rem; }
+  /* menus estilo Apple Music: vidrio, grupos separados por una banda, fila de acciones rapidas y, en los de un
+     elemento, su vista previa encima con el fondo difuminado */
+  #ctxbk { position: fixed; inset: 0; z-index: 19; background: rgb(0 0 0 / .34); opacity: 0; pointer-events: none;
+           backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); transition: opacity .3s ease; }
+  #ctxbk.on { opacity: 1; pointer-events: auto; }
+  #ctxpv { position: fixed; z-index: 20; display: none; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; box-sizing: border-box;
+           border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; cursor: pointer; transform-origin: 0 0;
+           background: rgb(44 44 50 / .78); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+           box-shadow: 0 18px 50px rgb(0 0 0 / .4), inset 0 0 0 .5px rgb(255 255 255 / .12); will-change: transform; }
+  #ctxpv.show { display: flex; }
+  #ctxpv img { width: 62px; height: 62px; aspect-ratio: 1; flex: none; object-fit: cover; background: #1a1a20; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; }
+  #ctxpv.round img { border-radius: 50%; corner-shape: round; }
+  #ctxpv .pvm { flex: 1; min-width: 0; }
+  #ctxpv .pvt { font-weight: 650; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #ctxpv .pva { color: var(--muted); font-size: .84rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #ctxpv > .ph-caret-right { color: var(--muted); font-size: 1.1rem; }
+  #ctxpv.big { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 10px 14px; }
+  #ctxpv.big img { width: 100%; height: auto; aspect-ratio: 1; border-radius: calc(10px * var(--sq, 1)); }
+  #ctxpv.big .pvm { padding: 0 6px; }
+  #ctxpv.big .pvt { font-size: 1.05rem; }
+  .cm-lift { visibility: hidden; }
+  #ctxmenu, #ctxsub { position: fixed; z-index: 20; width: max-content; min-width: 240px; max-width: min(330px, 100vw - 24px); box-sizing: border-box; padding: 0; display: none;
+             border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
+             background: var(--grain), rgb(40 40 46 / .76);
+             backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+             box-shadow: 0 22px 60px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(255 255 255 / .12); will-change: transform; }
+  #ctxmenu::-webkit-scrollbar { display: none; }
+  #ctxsub { z-index: 21; }
+  #ctxmenu.show, #ctxmenu.closing, #ctxsub.show { display: block; }
+  #ctxmenu.closing { pointer-events: none; }
+  #ctxmenu button, #ctxsub button { display: flex; align-items: center; gap: 14px; width: 100%; border: none; background: none;
+                    color: var(--text); cursor: pointer; font: inherit; font-size: .95rem; padding: 11px 16px; text-align: left;
+                    transition: background .12s; }
+  #ctxmenu button:hover, #ctxmenu button:active, #ctxsub button:hover { background: rgb(255 255 255 / .08); }
+  #ctxmenu button > i:first-child { flex: none; width: 1.2rem; font-size: 1.2rem; color: var(--text); opacity: .85; text-align: center; }
+  #ctxmenu button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ctxmenu .cm-caret { margin-left: auto; font-size: .9rem; color: var(--muted); }
+  #ctxmenu .cm-danger, #ctxmenu .cm-danger > i:first-child { color: #ff6b6b; opacity: 1; }
+  #ctxmenu .cm-back { color: var(--muted); font-weight: 600; }
+  .cm-sep { height: 7px; background: rgb(0 0 0 / .22); }
+  .cm-quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  #ctxmenu .cm-quick button { flex-direction: column; justify-content: center; gap: 6px; padding: 12px 4px 10px; font-size: .74rem; text-align: center; }
+  #ctxmenu .cm-quick button > i:first-child { width: auto; font-size: 1.3rem; }
+  #ctxmenu .cm-quick button > span { flex: none; max-width: 100%; }
+  #ctxmenu .cm-quick button + button { box-shadow: inset .5px 0 0 rgb(255 255 255 / .1); }
 
   /* ---------- vista "Reproduciendo" a pantalla completa (solo movil; se abre desde el mini player) ---------- */
   #npv { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; isolation: isolate;
@@ -2178,9 +2217,10 @@
     <button class="libadd" id="plNew" aria-label="Nueva playlist" title="Nueva playlist"><i class="ph ph-plus"></i></button>
   </div>
   <div class="lib-scroll">
-    <button class="nav-item lib-item" data-view="liked">
+    <div id="libPins"></div>
+    <button class="nav-item lib-item" data-view="liked" id="likedLib">
       <span class="lib-cov liked-cov"><i class="ph-fill ph-heart"></i></span>
-      <span class="lib-meta"><span class="lt2" data-i18n>Me gusta</span><span class="la2">Playlist fija</span></span>
+      <span class="lib-meta"><span class="lt2" data-i18n>Me gusta</span><span class="la2" data-i18n>Playlist</span></span>
     </button>
     <button class="nav-item lib-item" id="djLib">
       <span class="lib-cov dj-cov"><i class="ph-fill ph-microphone-stage"></i></span>
@@ -2356,6 +2396,8 @@
   </div>
 </div>
 <div id="toast"></div>
+<div id="ctxbk"></div>
+<div id="ctxpv"></div>
 <div id="ctxmenu"></div>
 <div id="ctxsub"></div>
 
@@ -2913,7 +2955,9 @@ const EN = {
   "Mezcla cada canción con la siguiente como un DJ: golpes alineados e intercambio de graves.": "Mixes each song into the next like a DJ: beat-matched with a bass swap.", "No se encontró en YouTube": "Not found on YouTube", "Ver otras versiones": "See other versions",
   "Otras versiones": "Other versions", "Este álbum no tiene otras versiones.": "This album has no other versions.", "Modo rendimiento": "Performance mode",
   "Modo rendimiento: activado": "Performance mode: on", "Modo rendimiento activado": "Performance mode on",
-  "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Enlace copiado": "Link copied",
+  "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Fijar canción": "Pin song", "Fijar álbum": "Pin album", "Fijar playlist": "Pin playlist",
+  "Fijar artista": "Pin artist", "Fijar": "Pin", "Dejar de fijar": "Unpin", "Ya no está fijado": "Unpinned",
+  "Fijado en tu biblioteca": "Pinned to your library", "Canción": "Song", "Enlace copiado": "Link copied",
   "No se pudo abrir el enlace": "Couldn't open the link", "Hoy": "Today", "Ayer": "Yesterday", "Antes": "Earlier",
   "Mover": "Move",
   "Añadir a Me gusta": "Add to Liked", "Quitar de Me gusta": "Remove from Liked",
@@ -5171,11 +5215,11 @@ function bumpLibrary(s) {
 }
 /* orden de la biblioteca (como Spotify). Recientes: lo ultimo que sono de ella (album, playlist, artista) arriba;
    lo nunca escuchado, por su fecha de guardado. "Me gusta" y DJ Lara van siempre fijos al principio (aparte) */
-const LIB_SORTS = [["recent", "Recientes"], ["added", "Añadidos recientemente"], ["alpha", "Alfabético"], ["creator", "Creador"]];
+const LIB_SORTS = [["recent", "Recientes"], ["alpha", "Alfabético"], ["creator", "Creador"]];   // "Añadidos recientemente" ordenaba igual
 const libSortKey = () => { try { const k = localStorage.getItem("lightning.libSort"); return LIB_SORTS.some(x => x[0] === k) ? k : "recent"; } catch (e) { return "recent"; } };
 const getLibRecent = () => { try { return JSON.parse(localStorage.getItem("lightning.libRecent") || "{}") || {}; } catch (e) { return {}; } };
 function libTouch(id) {   // empezo a sonar algo de la biblioteca: sube arriba en "Recientes"
-  if (!id || !inLibrary(id)) return;
+  if (!id || !(inLibrary(id) || id === "liked")) return;
   const m = getLibRecent(); m[id] = Date.now();
   try { localStorage.setItem("lightning.libRecent", JSON.stringify(m)); } catch (e) {}
   if (libSortKey() === "recent") { renderLibrary(); if (document.body.dataset.mv === "lib") openMobileLibrary(false); }
@@ -5187,7 +5231,6 @@ function libSorted() {
   const tie = (a, b) => pos.get(a.id) - pos.get(b.id);
   return lib.slice().sort(k === "alpha" ? (a, b) => col.compare(a.title || "", b.title || "") || tie(a, b)
     : k === "creator" ? (a, b) => col.compare(by(a), by(b)) || col.compare(a.title || "", b.title || "")
-    : k === "added" ? (a, b) => (b.ts || 0) - (a.ts || 0) || tie(a, b)
     : (a, b) => Math.max(m[b.id] || 0, b.ts || 0) - Math.max(m[a.id] || 0, a.ts || 0) || tie(a, b));
 }
 const libSortName = () => t((LIB_SORTS.find(x => x[0] === libSortKey()) || [])[1] || "");
@@ -5215,27 +5258,94 @@ function libResync() {
 }
 // quitadas aqui hace poco: YouTube tarda en reflejarlo y la sincronizacion las volvia a meter
 const _libGone = new Map();
+/* fijados (como Apple Music): arriba de la biblioteca en el orden en que se fijaron; el orden elegido no los mueve.
+   Canciones, albumes, playlists y artistas. Me gusta y Descargas vienen fijados y se pueden soltar: pasan a la lista
+   y se ordenan como el resto */
+const PIN_DEF = [{ k: "liked", id: "liked" }, { k: "descargas", id: "descargas" }];
+function getPins() {
+  try { const v = localStorage.getItem("wave.pins"), l = v == null ? PIN_DEF : JSON.parse(v); return Array.isArray(l) ? l : PIN_DEF.slice(); }
+  catch (e) { return PIN_DEF.slice(); }
+}
+const isPinned = (id) => getPins().some(p => p.id === id);
+const pinSong = (s) => { const o = {}; ["id", "title", "artist", "cover", "duration", "explicit", "artists", "album", "wide"].forEach(k => { if (s[k] != null) o[k] = s[k]; }); return o; };
+const PIN_WORD = { song: "Fijar canción", albums: "Fijar álbum", playlists: "Fijar playlist", artists: "Fijar artista", liked: "Fijar playlist" };
+function pinOpt(p) {
+  const on = isPinned(p.id);
+  return [on ? "ph-push-pin-slash" : "ph-push-pin", on ? "Dejar de fijar" : PIN_WORD[p.k] || "Fijar", () => togglePin(p)];
+}
+function togglePin(p) {
+  let l = getPins(); const on = l.some(x => x.id === p.id);
+  l = on ? l.filter(x => x.id !== p.id) : [...l, p];
+  try { localStorage.setItem("wave.pins", JSON.stringify(l)); } catch (e) {}
+  toast(on ? "Ya no está fijado" : "Fijado en tu biblioteca");
+  renderLibrary();
+}
+// lo que no esta fijado, en el orden elegido (Me gusta / Descargas sin fijar entran como uno mas)
+function libRest() {
+  const pins = new Set(getPins().map(p => p.id)), m = getLibRecent(), k = libSortKey();
+  const col = new Intl.Collator(document.documentElement.lang === "en" ? "en" : "es", { sensitivity: "base", numeric: true });
+  const l = libSorted().filter(e => !pins.has(e.id));
+  [{ id: "liked", kind: "liked", title: t("Me gusta") }, { id: "descargas", kind: "descargas", title: t("Descargas") }]
+    .filter(f => !pins.has(f.id)).forEach(f => {
+      const i = k === "creator" ? 0 : l.findIndex(e => k === "alpha" ? col.compare(f.title, e.title || "") < 0
+        : (m[f.id] || 0) >= Math.max(m[e.id] || 0, e.ts || 0));
+      l.splice(i < 0 ? l.length : i, 0, f);
+    });
+  return l;
+}
+// menu de Me gusta / Descargas (fijar, descargar Me gusta)
+function openFixedMenu(id, x, y, el) {
+  const liked = id === "liked", title = t(liked ? "Me gusta" : "Descargas");
+  const opts = [pinOpt({ k: id, id })];
+  if (liked) opts.push(...dlColOpts({ id: "liked", kind: "liked", title }, () => getLiked()));
+  showMenu(opts, x, y, el, { title, art: liked ? "liked" : "dl", big: !!(el && el.classList.contains("ccard")),
+    sub: (liked ? getLiked().length : dlCount()) + " " + t("canciones"), open: () => setView(id) });
+}
+const markPin = (b, on) => {
+  const i = b.querySelector(".pinic");
+  if (on && !i) b.querySelector(".la2, .a").insertAdjacentHTML("afterbegin", '<i class="ph-fill ph-push-pin pinic"></i>');
+  else if (!on && i) i.remove();
+};
+// fila de la barra lateral: entrada de la biblioteca o fijado (cancion, o album/playlist/artista que no se guardo)
+function libRow(p) {
+  if (p.id === "liked") return $("likedLib");
+  if (p.id === "descargas") return $("dlLib");
+  const b = document.createElement("button"); b.className = "nav-item lib-item";
+  b.innerHTML = '<img class="lib-cov" alt=""><span class="lib-meta"><span class="lt2"></span><span class="la2"></span></span>';
+  const im = b.querySelector("img");
+  if (p.k === "song") {
+    const s = p.s || { id: p.id, title: p.title, artist: p.sub, cover: p.cover };
+    im.src = s.cover || ""; b.querySelector(".lt2").textContent = s.title;
+    b.querySelector(".la2").textContent = t("Canción") + (s.artist ? " • " + s.artist : "");
+    b.onclick = () => playFromList([s], 0);
+    b.oncontextmenu = (ev) => { ev.preventDefault(); openTrackMenu(s, [s], 0, ev.clientX, ev.clientY, b); };
+    return b;
+  }
+  const e = getLibrary().find(x => x.id === p.id) || (p.k ? { id: p.id, kind: p.k, title: p.title, subtitle: p.sub, cover: p.cover, creator: p.creator || "" } : p);
+  im.src = e.ccover || e.cover || (e.kind === "playlists" ? PL_EMPTY_COVER : ""); im.classList.add(e.kind || "");
+  b.querySelector(".lt2").textContent = e.title;
+  // subtitulo = tipo (+ autor): Artista / Álbum • Artista / Playlist • Usuario
+  const owner = e.creator || "";
+  b.querySelector(".la2").textContent = e.kind === "artists" ? t("Artista")
+    : e.kind === "albums" ? t("Álbum") + (owner ? " • " + owner : "")
+    : t("Playlist") + (owner ? " • " + owner : "");
+  if (offMeta().cols[e.id]) { b.classList.add("isdl"); b.querySelector(".la2").insertAdjacentHTML("afterbegin", '<i class="ph-fill ph-arrow-circle-down dlic"></i>'); }
+  b.onclick = () => e.kind === "artists" ? openArtist(e.id, true, { title: e.title, cover: e.cover })
+    : openCollection(e.id, true, { kind: e.kind, title: e.title, subtitle: e.subtitle, cover: e.cover });
+  b.oncontextmenu = (ev) => { ev.preventDefault(); openCardMenu(e, ev.clientX, ev.clientY, b); };
+  return b;
+}
 function renderLibrary() {
   mlibRefresh();
-  const box = $("libList"); box.innerHTML = "";
   const sb = $("libSort"); if (sb) sb.title = t("Ordenar por") + ": " + libSortName();
-  libSorted().forEach(e => {
-    const b = document.createElement("button"); b.className = "nav-item lib-item";
-    b.innerHTML = '<img class="lib-cov" alt=""><span class="lib-meta"><span class="lt2"></span><span class="la2"></span></span>';
-    const im = b.querySelector("img"); im.src = e.ccover || e.cover || (e.kind === "playlists" ? PL_EMPTY_COVER : ""); im.classList.add(e.kind || "");
-    b.querySelector(".lt2").textContent = e.title;
-    // subtitulo = tipo (+ autor): Artista / Álbum • Artista / Playlist • Usuario
-    const owner = e.creator || "";
-    b.querySelector(".la2").textContent = e.kind === "artists" ? t("Artista")
-      : e.kind === "albums" ? t("Álbum") + (owner ? " • " + owner : "")
-      : t("Playlist") + (owner ? " • " + owner : "");
-    if (offMeta().cols[e.id]) { b.classList.add("isdl"); b.querySelector(".la2").insertAdjacentHTML("afterbegin", '<i class="ph-fill ph-arrow-circle-down dlic"></i>'); }
-    b.onclick = () => e.kind === "artists" ? openArtist(e.id, true, { title: e.title, cover: e.cover })
-      : openCollection(e.id, true, { kind: e.kind, title: e.title, subtitle: e.subtitle, cover: e.cover });
-    b.oncontextmenu = (ev) => { ev.preventDefault(); openCardMenu(e, ev.clientX, ev.clientY); };
-    box.appendChild(b);
-  });
+  // Me gusta / Descargas son nodos fijos: replaceChildren los mueve a los fijados o a su sitio en la lista
+  const pins = getPins().map(libRow), rest = libRest().map(libRow);
+  pins.forEach(b => markPin(b, true)); rest.forEach(b => markPin(b, false));
+  $("libPins").replaceChildren(...pins);
+  $("libList").replaceChildren(...rest);
 }
+$("likedLib").oncontextmenu = (e) => { e.preventDefault(); openFixedMenu("liked", e.clientX, e.clientY, $("likedLib")); };
+$("dlLib").oncontextmenu = (e) => { e.preventDefault(); openFixedMenu("descargas", e.clientX, e.clientY, $("dlLib")); };
 function shufBtn() {   // aleatorio en la cabecera de album/playlist/Me gusta: mismo modo que el del reproductor
   const b = document.createElement("button"); b.className = "savebtn morebtn shufbtn";
   b.setAttribute("aria-label", t("Aleatorio")); b.title = t("Aleatorio");
@@ -5980,55 +6090,168 @@ function colTrackRow(t, songs, i, hasPic) {
   dlRowMark(li, s);
   return li;
 }
-// boton del clic en curso (fase de captura, antes que su handler): si vuelve a pulsar el boton que abrio el menu,
-// showMenu lo cierra en vez de reabrirlo
+/* ---------- menus estilo Apple Music ----------
+   showMenu(opts, x, y, li, pv)
+   opts: [icono, etiqueta, fn] o [icono, etiqueta, null, sub[]] (sub: se abre dentro del mismo menu, con "atras").
+         "-" = separador (solo en menus de boton).
+   pv:   menu de un elemento (cancion/album/playlist/artista): { cover, title, sub, round, big, open }. Sale una vista
+         previa del elemento encima del menu, el fondo se difumina, descargar / me gusta / compartir van en una fila
+         de botones arriba y el resto se agrupa (reproducir, biblioteca, ir a..., quitar/eliminar en rojo al final).
+   Volver a pulsar el boton que abrio el menu lo cierra (boton del clic en curso, visto en fase de captura) */
 let _clickBtn = null;
 document.addEventListener("click", (e) => {
   _clickBtn = (e.target.closest && e.target.closest("button, [role=button], .iconbtn")) || e.target;
   setTimeout(() => { _clickBtn = null; });
 }, true);
-function closeMenu() {
-  const m = $("ctxmenu"); m.classList.remove("show"); $("ctxsub").classList.remove("show"); m._op = null;
-  document.querySelectorAll(".menuopen").forEach(x => x.classList.remove("menuopen"));
+// muelle (amortiguado, ~4 % de rebote) como curva linear(): la usan la vista previa y el menu
+const CM_SPRING = (() => {
+  const z = .74, w = 15, wd = w * Math.sqrt(1 - z * z), D = .56, n = 48, p = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n * D;
+    p.push((1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t))).toFixed(4));
+  }
+  p[n] = "1";
+  return { easing: CSS.supports("transition-timing-function", "linear(0, 1)") ? "linear(" + p.join(", ") + ")" : "cubic-bezier(.2,.9,.3,1.05)", duration: D * 1000 };
+})();
+const CM = { tok: 0, from: null, root: null };
+const cmIc = (o) => String(o[0] || "");
+function cmKind(o) {
+  const ic = cmIc(o), l = String(o[1] || "");
+  if (/heart/.test(ic)) return "like";
+  if (/ph-export/.test(ic)) return "share";
+  if (/arrow-circle-down|download/.test(ic) || /descarga/i.test(l) && /x-circle|pause-circle|arrow-clockwise/.test(ic)) return "dl";
+  return "";
 }
-// opts: [icono, etiqueta, fn] o [icono, etiqueta, null, sub[]] (sub = mismas tuplas -> submenu en hover)
-function showMenu(opts, x, y, li) {
+function cmShort(o) {
+  const k = cmKind(o);
+  return k === "like" ? "Me gusta" : k === "share" ? "Compartir" : o[1];
+}
+function cmGroup(o) {
+  const ic = cmIc(o), l = String(o[1] || "");
+  if (/push-pin/.test(ic)) return 0;
+  if (/ph-trash|minus-circle/.test(ic) || /^(Quitar de |Eliminar)/.test(l)) return 9;
+  if (/ph-play(\s|$)|ph-shuffle|ph-list-plus|ph-queue|ph-radio/.test(ic)) return 1;
+  if (/^(Ir a|Ver )/.test(l)) return 3;
+  if (/ph-playlist|plus-circle|check-circle|ph-books|ph-plus\b/.test(ic)) return 2;
+  return 4;
+}
+function cmSep() { const d = document.createElement("div"); d.className = "cm-sep"; return d; }
+function cmBtn(m, o, cls) {
+  const [ic, label, fn, sub] = o;
+  const b = document.createElement("button"); if (cls) b.className = cls;
+  b.innerHTML = `<i class="ph ${ic || "cm-noic"}"></i><span></span>` + (sub ? '<i class="ph ph-caret-right cm-caret"></i>' : "");
+  b.querySelector("span").textContent = t(label);
+  b.onclick = (e) => { e.stopPropagation(); if (sub) { cmDrill(m, o); return; } closeMenu(); fn(); };
+  return b;
+}
+function cmFill(m, opts, item) {
+  m.innerHTML = "";
+  let list = opts.filter(Boolean);
+  if (item) {
+    const quick = ["dl", "like", "share"].map(k => list.find(o => o !== "-" && cmKind(o) === k)).filter(Boolean);
+    if (quick.length >= 2) {
+      list = list.filter(o => !quick.includes(o));
+      const row = document.createElement("div"); row.className = "cm-quick";
+      quick.forEach(o => { const b = cmBtn(m, o, "cmq"); b.querySelector("span").textContent = t(cmShort(o)); row.appendChild(b); });
+      m.appendChild(row);
+      if (list.length) m.appendChild(cmSep());
+    }
+    let g = null;
+    list.filter(o => o !== "-").map((o, i) => [cmGroup(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .forEach(([gr, , o]) => { if (g !== null && gr !== g) m.appendChild(cmSep()); g = gr; m.appendChild(cmBtn(m, o, gr === 9 ? "cm-danger" : "")); });
+  } else {
+    list.forEach((o, i) => { if (o === "-") { if (i && i < list.length - 1) m.appendChild(cmSep()); } else m.appendChild(cmBtn(m, o)); });
+  }
+}
+// submenu: sustituye el contenido del menu (como iOS), con una fila para volver
+function cmDrill(m, o) {
+  const [, label, , sub] = o, root = CM.root;
+  m.innerHTML = "";
+  const back = document.createElement("button"); back.className = "cm-back";
+  back.innerHTML = '<i class="ph ph-caret-left"></i><span></span>'; back.querySelector("span").textContent = t(label);
+  back.onclick = (e) => { e.stopPropagation(); cmFill(m, root.opts, root.item); m.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" }); };
+  m.appendChild(back); m.appendChild(cmSep());
+  sub.forEach(x => m.appendChild(cmBtn(m, x)));
+  m.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+}
+function closeMenu(instant) {
+  const m = $("ctxmenu"), pv = $("ctxpv"), bk = $("ctxbk");
+  $("ctxsub").classList.remove("show"); m._op = null;
+  document.querySelectorAll(".menuopen").forEach(x => x.classList.remove("menuopen"));
+  const was = m.classList.contains("show"), from = CM.from, hadPv = pv.classList.contains("show");
+  m.classList.remove("show"); bk.classList.remove("on");
+  const tok = ++CM.tok;
+  const done = () => {
+    if (tok !== CM.tok) return;
+    m.classList.remove("closing"); pv.classList.remove("show");
+    m.getAnimations().forEach(a => a.cancel()); pv.getAnimations().forEach(a => a.cancel());
+    document.querySelectorAll(".cm-lift").forEach(x => x.classList.remove("cm-lift"));
+  };
+  if (instant === true || !was) { done(); return; }
+  m.classList.add("closing");
+  m.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.9)" }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+  if (hadPv) {
+    const r = pv.getBoundingClientRect();
+    const k = from && from.big ? [{ transform: "none" }, { transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) scale(${from.width / r.width})` }]
+      : [{ transform: "none", opacity: 1 }, { transform: "scale(.94)", opacity: 0 }];
+    pv.animate(k, { duration: 230, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" });
+  }
+  setTimeout(done, hadPv ? 240 : 160);
+}
+function cmPreview(pv) {
+  const el = $("ctxpv");
+  el.className = "show" + (pv.big ? " big" : "") + (pv.round ? " round" : "");
+  el.innerHTML = (pv.art ? `<span class="pvart ${pv.art}"><i class="ph-fill ${pv.art === "liked" ? "ph-heart" : "ph-arrow-circle-down"}"></i></span>` : '<img alt="">') +
+    '<div class="pvm"><div class="pvt"></div><div class="pva"></div></div>' + (pv.big ? "" : '<i class="ph ph-caret-right"></i>');
+  const im = el.querySelector("img"); if (im) im.src = pv.cover || PL_EMPTY_COVER;
+  el.querySelector(".pvt").textContent = pv.title || "";
+  el.querySelector(".pva").textContent = pv.sub || "";
+  el.onclick = (e) => { e.stopPropagation(); closeMenu(); if (pv.open) pv.open(); };
+  return el;
+}
+function showMenu(opts, x, y, li, pv) {
   const m = $("ctxmenu"), op = _clickBtn;
   if (op && m.classList.contains("show") && m._op === op) { closeMenu(); return; }
-  m.innerHTML = ""; closeMenu(); m._op = op;
-  for (const [ic, label, fn, sub] of opts) {
-    const b = document.createElement("button");
-    b.innerHTML = `<i class="ph ${ic}"></i><span></span>` + (sub ? '<i class="ph ph-caret-right subcaret"></i>' : "");
-    b.querySelector("span").textContent = t(label);
-    if (sub) {
-      b.onmouseenter = () => openSubMenu(sub, b);
-      b.onclick = (e) => e.stopPropagation();
-    } else {
-      b.onmouseenter = () => $("ctxsub").classList.remove("show");
-      b.onclick = (e) => { e.stopPropagation(); closeMenu(); fn(); };
-    }
-    m.appendChild(b);
+  closeMenu(true); m._op = op;
+  CM.root = { opts, item: !!pv };
+  cmFill(m, opts, !!pv);
+  m.style.maxHeight = ""; m.classList.add("show"); if (li) li.classList.add("menuopen");
+  const W = innerWidth, H = innerHeight, sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0;
+  const mw = m.offsetWidth;
+  if (!pv) {
+    const mh = m.offsetHeight;
+    const left = Math.max(8, Math.min(x, W - mw - 8)), top = Math.max(8 + sat, Math.min(y, H - mh - 8));
+    m.style.left = left + "px"; m.style.top = top + "px";
+    m.style.transformOrigin = `${Math.max(0, Math.min(mw, x - left))}px ${Math.max(0, Math.min(mh, y - top))}px`;
+    m.animate([{ opacity: 0, transform: "scale(.55)" }, { opacity: 1, offset: .35 }, { opacity: 1, transform: "none" }], CM_SPRING);
+    CM.from = null;
+    return;
   }
-  m.classList.add("show"); if (li) li.classList.add("menuopen");
-  const w = m.offsetWidth, h = m.offsetHeight;
-  m.style.left = Math.min(x, innerWidth - w - 8) + "px";
-  m.style.top = Math.min(y, innerHeight - h - 8) + "px";
+  // menu de un elemento: vista previa encima, menu debajo, fondo difuminado
+  $("ctxbk").classList.add("on");
+  const el = cmPreview(pv);
+  const big = !!(pv.big && li);
+  const src = li ? (big && li.firstElementChild || li).getBoundingClientRect() : null;
+  const pw = big ? Math.min(W - 48, Math.max(240, Math.min(320, src.width * 1.6))) : Math.min(W - 24, 300);
+  el.style.width = pw + "px";
+  const ph = el.offsetHeight, mh = m.offsetHeight, gap = 10, sw = Math.max(pw, mw);
+  const left = Math.max(12, Math.min((li && _mqMobile.matches ? src.left : x), W - sw - 12));
+  let top = li && _mqMobile.matches ? src.top : y - ph - gap;
+  const minT = 12 + sat, maxT = H - 12 - (ph + gap + mh);
+  top = Math.max(minT, Math.min(top, maxT));
+  if (maxT < minT) { top = minT; m.style.maxHeight = (H - 12 - top - ph - gap) + "px"; }
+  el.style.left = left + "px"; el.style.top = top + "px";
+  m.style.left = left + "px"; m.style.top = (top + ph + gap) + "px";
+  m.style.transformOrigin = "24px 0";
+  CM.from = src ? { left: src.left, top: src.top, width: src.width, big } : null;
+  if (big) { li.classList.add("cm-lift"); el.animate([{ transform: `translate(${src.left - left}px, ${src.top - top}px) scale(${src.width / pw})` }, { transform: "none" }], CM_SPRING); }
+  else el.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, offset: .3 }, { opacity: 1, transform: "none" }], CM_SPRING);
+  m.animate([{ opacity: 0, transform: "translateY(-10px) scale(.6)" }, { opacity: 1, offset: .3 }, { opacity: 1, transform: "none" }],
+            Object.assign({}, CM_SPRING, { delay: 30, fill: "backwards" }));
 }
-function openSubMenu(sub, anchor) {
-  const s = $("ctxsub"); s.innerHTML = "";
-  for (const [ic, label, fn] of sub) {
-    const b = document.createElement("button");
-    b.innerHTML = (ic ? `<i class="ph ${ic}"></i>` : "") + "<span></span>";
-    b.querySelector("span").textContent = t(label);
-    b.onclick = (e) => { e.stopPropagation(); closeMenu(); fn(); };
-    s.appendChild(b);
-  }
-  s.classList.add("show");
-  const r = anchor.getBoundingClientRect(), sw = s.offsetWidth, sh = s.offsetHeight;
-  let left = r.right + 2; if (left + sw > innerWidth - 8) left = r.left - sw - 2;   // a la izq si no cabe
-  s.style.left = left + "px";
-  s.style.top = Math.min(r.top, innerHeight - sh - 8) + "px";
-}
+$("ctxbk").oncontextmenu = (e) => { e.preventDefault(); closeMenu(); };
+addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ctxmenu").classList.contains("show")) { e.stopPropagation(); closeMenu(); } }, true);
+function openSubMenu() {}   // (antes: submenu lateral en hover; ahora se abre dentro del menu)
 // como "Agregar a la cola" de Spotify: tras lo que ya pusiste en cola y antes de las recomendaciones. Copia del
 // objeto: la misma cancion puede estar dos veces en la cola sin compartir indice
 function addToQueue(s) {
@@ -6053,15 +6276,21 @@ function openTrackMenu(s, songs, i, x, y, li, extra) {
   // en vista playlist con sesion: quitar pista de la playlist real (solo propias/colaborativas)
   if (view === "collection" && _colKind === "playlist" && _authSt.logged_in && _colId && _colEditable)
     opts.push(["ph-minus-circle", "Quitar de esta playlist", () => removeFromPl(s)]);
+  opts.push(pinOpt({ k: "song", id: s.id, title: s.title, sub: s.artist, cover: s.cover, s: pinSong(s) }));
   if (extra) opts.push(...extra);
-  showMenu(opts, x, y, li);
+  showMenu(opts, x, y, li, { cover: s.cover, title: s.title, sub: s.artist, open: () => playFromList(songs, i) });
 }
 /* menu contextual de tarjetas (artista/album/playlist): guardar en biblioteca + agregar a la cola */
 const SHARE_KIND = { artists: "artist", albums: "album", playlists: "playlist", profiles: "user" };
 function openCardMenu(it, x, y, el) {
   const share = () => shareItem(SHARE_KIND[it.kind] || "playlist", it.browseId || it.id, it.title, it.subtitle);
-  if (it.kind === "profiles") { showMenu([["ph-export", "Compartir", share]], x, y, el); return; }
+  if (it.kind === "profiles") { showMenu([["ph-export", "Compartir", share]], x, y, el, { cover: it.cover, title: it.title, sub: it.subtitle, round: true }); return; }
   const entry = libEntryFrom(it); if (!entry) return;
+  const pvOpen = () => entry.kind === "artists" ? openArtist(entry.id, true, { title: entry.title, cover: entry.cover })
+    : openCollection(entry.id, true, { kind: entry.kind, title: entry.title, subtitle: entry.subtitle, cover: entry.cover });
+  const pv = { cover: it.ccover || it.cover, title: it.title, round: entry.kind === "artists", open: pvOpen,
+    sub: entry.kind === "artists" ? t("Artista") : it.subtitle || (entry.kind === "albums" ? t("Álbum") : t("Playlist")),
+    big: !!(el && el.classList && el.classList.contains("ccard")) && entry.kind !== "artists" };
   const saved = inLibrary(entry.id);
   const libE = getLibrary().find(e => e.id === entry.id);
   // editable = propia o colaborativa unida; ajenas solo-guardadas NO exponen editar/quitar/borrar
@@ -6092,7 +6321,8 @@ function openCardMenu(it, x, y, el) {
     opts.push(["ph-users-three", "Colaboración", () => openCollabMenu(entry, x, y)]);
     opts.push(["ph-trash", "Eliminar playlist (YT Music)", () => deletePl(entry)]);
   }
-  showMenu(opts, x, y, el);
+  opts.unshift(pinOpt({ k: entry.kind, id: entry.id, title: entry.title, sub: entry.subtitle, cover: entry.cover, creator: entry.creator }));
+  showMenu(opts, x, y, el, pv);
 }
 /* carga todas las pistas de un album/playlist y las anade a la cola (antes de las recomendaciones) */
 async function addCollectionToQueue(browseId) {
@@ -6122,7 +6352,7 @@ document.addEventListener("click", e => {
   }
 }, true);
 document.addEventListener("click", e => { if (!$("ctxmenu").contains(e.target)) closeMenu(); });
-document.addEventListener("scroll", closeMenu, true);
+document.addEventListener("scroll", (e) => { if (!$("ctxmenu").contains(e.target)) closeMenu(true); }, true);
 function renderCollection(d) {
   _colKind = d.kind;
   const libE = getLibrary().find(x => x.id === _colId);
@@ -6250,33 +6480,38 @@ function syncMnav(v) {
 }
 function openMobileLibrary(push = true) {
   // estado propio en el historial: volver atras desde una playlist restaura la biblioteca movil
-  // completa (tarjeta "Me gusta" + avatar), no un grid generico
-  showGrid(t("Biblioteca"), libSorted().map(e => ({ browseId: e.id, title: e.title, subtitle: e.subtitle,
-    cover: e.ccover || e.cover || (e.kind === "playlists" ? PL_EMPTY_COVER : "") })), false);   // mismo criterio que renderLibrary
+  // completa (fijados + avatar), no un grid generico
+  showGrid(t("Biblioteca"), [], false);
   if (push) pushHist({ t: "mlib" });
-  // "Me gusta" como primera playlist de la biblioteca
   const grid = $("gridView").querySelector(".cardgrid");
-  const c = document.createElement("div"); c.className = "ccard";
-  c.innerHTML = '<div style="width:100%;aspect-ratio:1;border-radius:calc(10px * var(--sq, 1)); corner-shape: squircle;display:grid;place-items:center;' +
-    'background:linear-gradient(135deg,#4f46e5,#a855f7);font-size:2rem;color:#fff"><i class="ph-fill ph-heart"></i></div>' +
-    '<div class="t"></div><div class="a"></div>';
-  c.querySelector(".t").textContent = t("Me gusta");
-  c.querySelector(".a").textContent = getLiked().length + " " + t("canciones");
-  c.onclick = () => setView("liked");
-  grid.prepend(c);
-  if (!DJ_OFF) c.after(djLibCard());   // DJ Lara, justo despues de Me gusta
-  const dc = document.createElement("div"); dc.className = "ccard";   // Descargas, justo despues de Me gusta
-  dc.innerHTML = '<div class="dl-art"><i class="ph-fill ph-arrow-circle-down"></i></div><div class="t"></div><div class="a"></div>';
-  dc.querySelector(".t").textContent = t("Descargas");
-  dc.querySelector(".a").textContent = dlCount() + " " + t("canciones");
-  dc.onclick = () => setView("descargas");
-  c.after(dc);
+  getPins().forEach(p => { const c = mlibCard(p); markPin(c, true); grid.appendChild(c); });   // fijados primero
+  if (!DJ_OFF) grid.appendChild(djLibCard());
+  libRest().forEach(e => grid.appendChild(mlibCard(e)));   // mismo criterio que renderLibrary
   const sb = document.createElement("button"); sb.className = "mlibsort";
   sb.innerHTML = '<i class="ph ph-sliders-horizontal"></i><span></span>';
   sb.querySelector("span").textContent = libSortName();
   sb.onclick = (ev) => { ev.stopPropagation(); libSortMenu(sb); };
   $("gridView").querySelector(".gridhead").after(sb);
   syncMnav("lib");
+}
+function mlibCard(p) {
+  let c;
+  if (p.id === "liked" || p.id === "descargas") {
+    const liked = p.id === "liked";
+    c = document.createElement("div"); c.className = "ccard";
+    c.innerHTML = `<div class="dl-art${liked ? " liked" : ""}"><i class="ph-fill ${liked ? "ph-heart" : "ph-arrow-circle-down"}"></i></div><div class="t"></div><div class="a"></div>`;
+    c.querySelector(".t").textContent = t(liked ? "Me gusta" : "Descargas");
+    c.querySelector(".a").textContent = (liked ? getLiked().length : dlCount()) + " " + t("canciones");
+    c.onclick = () => setView(p.id);
+    c.oncontextmenu = (e) => { e.preventDefault(); openFixedMenu(p.id, e.clientX, e.clientY, c); };
+  } else if (p.k === "song") {
+    const s = p.s || { id: p.id, title: p.title, artist: p.sub, cover: p.cover };
+    c = itemCard(Object.assign({}, s, { subtitle: s.artist })); c.classList.remove("video");
+  } else {
+    const e = getLibrary().find(x => x.id === p.id) || (p.k ? { id: p.id, kind: p.k, title: p.title, subtitle: p.sub, cover: p.cover } : p);
+    c = itemCard({ browseId: e.id, title: e.title, subtitle: e.subtitle, cover: e.ccover || e.cover || (e.kind === "playlists" ? PL_EMPTY_COVER : "") }, true);
+  }
+  return c;
 }
 document.querySelectorAll("#mnav button").forEach(b => b.onclick = () => {
   const v = b.dataset.mv;

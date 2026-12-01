@@ -2057,7 +2057,7 @@ def lyrics_align(vid, title, artist, src="", dur=0):
         lyr = lyrics(title, artist, dur, vid)   # la misma letra (y cache) que reciben los clientes
     except Exception:
         lyr = {}
-    if lyr.get("type") not in ("Word", "Line") or lyr.get("source") == "unison":
+    if lyr.get("type") not in ("Word", "Line") or lyr.get("source") == "unison" or lyr.get("auto"):   # auto: ya va con este audio
         return {"offset": 0}
     sig = _lyr_sig(lyr)
     fresh = lambda h: h and h.get("sig") == sig and (h.get("ok") or time.time() - h.get("t", 0) < 6 * 3600)
@@ -2101,9 +2101,32 @@ def lyrics(title, artist, dur=0, vid=""):
     key = "l4:" + (vid or "%s|%s|%d" % (title.lower(), artist.lower(), round(dur or 0)))
     hit = _CACHE.get(key)
     if hit and time.time() - hit[0] < hit[2]:
-        return hit[1]
+        return _autosync(hit[1], vid)
     d = _lyrics(title, artist, dur, vid)
     _CACHE[key] = (time.time(), d, 86400 if d.get("type") == "Word" else 1200)
+    return _autosync(d, vid)
+
+
+def _autosync(d, vid):
+    """Letra solo texto (ninguna fuente la tiene sincronizada): se sincroniza con la voz de la propia cancion
+    (lyrsync.py, una vez por cancion y en segundo plano). Mientras tanto sale el texto con pending=True y el
+    cliente vuelve a preguntar."""
+    if d.get("type") != "Static" or not d.get("lines") or not re.fullmatch(r"[\w-]{11}", vid or ""):
+        return d
+    try:
+        import lyrsync
+        if lyrsync.APP is None:
+            lyrsync.K = _kara()
+            lyrsync.APP = sys.modules[__name__]
+        got = lyrsync.get(vid, d)
+        if got:
+            return got
+        if lyrsync.pending(vid):
+            return dict(d, pending=True)
+    except ImportError:   # sin numpy / onnxruntime: el texto tal cual
+        pass
+    except Exception as e:
+        print("[lyrsync]", vid, e)
     return d
 
 

@@ -483,7 +483,7 @@ def _viterbi(np, E, toks):
     path = np.zeros(T, np.int64)
     for t in range(T - 1, -1, -1):
         path[t] = s
-        s -= bp[t, s]
+        s -= int(bp[t, s])   # int8 de numpy: con numpy 2 "s -= int8" desbordaba en letras largas
     return path
 
 

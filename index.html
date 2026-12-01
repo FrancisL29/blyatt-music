@@ -3176,7 +3176,7 @@ function setLang(l) {
    a la vez). Antes habia un unico intento por el proxy y, si tambien fallaba, la imagen se quedaba vacia para
    siempre. Ahora: 1) por el proxy (mismo origen), 2) la original otra vez al rato, 3) el proxy otra vez mas tarde.
    Y al volver la conexion o la app al frente se reintentan las que sigan rotas */
-const IMG_OK_HOST = /(^|\.)(ytimg\.com|ggpht\.com|googleusercontent\.com)$/;
+const IMG_OK_HOST = /(^|\.)(ytimg\.com|ggpht\.com|googleusercontent\.com|scdn\.co|spotifycdn\.com)$/;
 // mientras se reintenta: una animacion de carga; si no hay forma: una portada de reserva (nunca el icono roto)
 const IMG_WAIT = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">'
   + '<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/>'
@@ -3646,10 +3646,20 @@ async function dlRemove(ids, ref) {
   if (offActive()) offPrune();
   offRefresh();
 }
+function dlColCover(url) {   // la portada de una coleccion descargada, tambien en el dispositivo
+  const k = _covKey(url);
+  if (!k || !OFF_CACHE || /^(data|blob):/.test(url)) return;
+  caches.open(OFF_CACHE).then(async c => {
+    if (await c.match(k)) return;
+    const r = await fetch("/img?u=" + encodeURIComponent(hiCover(url)));
+    if (r.ok && /^image\//.test(r.headers.get("content-type") || "")) await c.put(k, r);
+  }).catch(() => {});
+}
 function dlCol(entry, songs) {   // entry: {id, kind, title, subtitle, cover, creator}
   const m = offMeta(), prev = m.cols[entry.id];
   m.cols[entry.id] = { id: entry.id, kind: entry.kind || "playlists", title: entry.title || "", subtitle: entry.subtitle || "",
                        cover: entry.cover || "", creator: entry.creator || "", ids: songs.map(s => s.id), at: prev ? prev.at : Date.now() };
+  dlColCover(entry.cover);
   const n = dlSongs(songs, entry.id);
   toast(n ? t("Descargando") + " " + n + " " + t(n === 1 ? "canción" : "canciones") : t("Ya está descargado"));
 }
@@ -6194,7 +6204,11 @@ function renderCollection(d) {
   const hasPic = d.kind === "playlist";
   const fallbackArtists = d.creator && d.creatorId ? [{ name: d.creator, id: d.creatorId }] : null;
   const songs = d.tracks.map(t => ({ id: t.id, title: t.title, artist: t.artist || d.creator, cover: t.cover || d.cover, type: t.type, duration: t.duration, explicit: t.explicit, artists: (t.artists && t.artists.length) ? t.artists : fallbackArtists, album: d.kind === "album" ? null : t.album }));
-  if (!d._off && _colId && offMeta().cols[_colId]) dlColSync(_colId, songs);   // descargada: se pone al dia
+  if (!d._off && _colId && offMeta().cols[_colId]) {   // descargada: se pone al dia (canciones y portada)
+    dlColSync(_colId, songs);
+    const dc = offMeta().cols[_colId];
+    if (dc && heroCover && heroCover !== PL_EMPTY_COVER && dc.cover !== heroCover) { dc.cover = heroCover; offSave(); dlColCover(heroCover); }
+  }
   if (!d.tracks.length && d.kind === "playlist") {
     const p = document.createElement("div"); p.className = "lempty";
     p.textContent = t("Esta playlist está vacía. Haz click derecho en cualquier canción y elige \"Añadir a playlist\".");
@@ -10543,7 +10557,10 @@ function dlColCard(c) {
   const d = document.createElement("div"); d.className = "ccard" + (c.kind === "artists" ? " artist" : "");
   d.innerHTML = c.id === "liked" ? '<div class="dl-art liked"><i class="ph-fill ph-heart"></i></div><div class="t"></div><div class="a"></div>'
     : '<img alt=""><div class="t"></div><div class="a"></div>';
-  if (c.id !== "liked") d.querySelector("img").src = c.cover || PL_EMPTY_COVER;
+  if (c.id !== "liked") {
+    const le = getLibrary().find(x => x.id === c.id);
+    d.querySelector("img").src = (le && (le.ccover || le.cover)) || c.cover || PL_EMPTY_COVER;
+  }
   d.querySelector(".t").textContent = c.id === "liked" ? t("Me gusta") : c.title;
   const have = c.ids.filter(x => m.songs[x]).length;
   d.querySelector(".a").innerHTML = (st && st.partial ? '<i class="ph-fill ph-pause dlic paused"></i>' : DL_IC)

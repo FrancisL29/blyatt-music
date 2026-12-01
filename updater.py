@@ -18,7 +18,7 @@ import urllib.request
 REPO = "FrancisL29/blyatt-music"
 API = "https://api.github.com/repos/%s/releases/latest" % REPO
 ASSET_RE = re.compile(r"^Blyatt-Setup-.*\.exe$", re.I)
-EVERY = 6 * 3600
+EVERY = 3600   # cada hora: con la bandeja activa Wave puede pasar dias sin cerrarse
 
 _lock = threading.Lock()
 _state = {"version": "", "latest": None, "ready": False, "checking": False, "downloading": False, "error": None,

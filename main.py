@@ -501,7 +501,36 @@ def _frozen_setup():
             except Exception:
                 os._exit(0)
     app.UPDATE_RESTART = restart
+    threading.Thread(target=_upd_idle, args=(updater,), daemon=True).start()
     return updater
+
+
+_UPD_HIDDEN = None   # marca: tras instalar sola, la version nueva se abre otra vez escondida en la bandeja
+
+
+def _upd_idle(updater):
+    """Con la bandeja activa Wave casi nunca se cierra y la version descargada no llegaba a instalarse. Si esta lista,
+    la ventana no se ve (bandeja o minimizada) y no suena nada durante 3 minutos seguidos, se instala sola y Wave
+    vuelve a abrirse como estaba (en la bandeja)."""
+    quiet = 0
+    while not _QUIT.is_set():
+        time.sleep(60)
+        try:
+            if not (updater.status().get("ready") and app.settings()["auto_update"] and _HWND[0]):
+                quiet = 0
+                continue
+            h = _HWND[0]
+            away = not _u32.IsWindowVisible(h) or _u32.IsIconic(h)
+            playing = main_win.evaluate_js("!!((typeof eng !== 'undefined' && eng.playing) || (typeof CX !== 'undefined' && CX.remote))") if away else True
+            quiet = quiet + 1 if away and not playing else 0
+            if quiet >= 3:
+                if not _u32.IsWindowVisible(h):
+                    with open(_UPD_HIDDEN, "w") as f:
+                        f.write("1")
+                app.UPDATE_RESTART()
+                return
+        except Exception:
+            quiet = 0
 
 
 if __name__ == "__main__":
@@ -530,6 +559,13 @@ if __name__ == "__main__":
     # abierta por Windows con "Iniciar minimizado": en la bandeja si esta activa, si no minimizada
     st = app.settings()
     quiet = "--autostart" in sys.argv and st["start_min"]
+    _UPD_HIDDEN = os.path.join(app.DATA, "relaunch_hidden")   # fuera de updates/ (se vacia al arrancar)
+    if os.path.isfile(_UPD_HIDDEN):   # se acaba de actualizar sola estando en la bandeja: vuelve a la bandeja
+        try:
+            os.remove(_UPD_HIDDEN)
+        except OSError:
+            pass
+        quiet = bool(st["tray"])
     main_win = webview.create_window("Wave", f"http://127.0.0.1:{PORT}", width=1200, height=800, min_size=(900, 600),
                                      background_color="#07090C",   # el de la pantalla de carga: sin destello blanco
                                      hidden=quiet and st["tray"], minimized=quiet and not st["tray"])

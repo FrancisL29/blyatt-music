@@ -2845,7 +2845,23 @@ def _stub_fallback(vid, part):
     raise IOError("audio no disponible")
 
 
+class _Partial(IOError):
+    pass
+
+
 def audio_fetch(vid, on_start=None, on_chunk=None):
+    """Ver _audio_fetch1. Si googlevideo solo entrega el principio (el itag 18 de algunos temas trae la cabecera y
+    nada mas, sin que el link lo delate como _is_stub), el tema queda marcado y se baja por la via alternativa (HLS con
+    la sesion / otra subida). Una descarga sin cliente esperando (precarga, descargas offline) lo hace en el acto."""
+    try:
+        return _audio_fetch1(vid, on_start, on_chunk)
+    except _Partial:
+        if on_start or on_chunk:
+            raise IOError("descarga incompleta")
+        return _audio_fetch1(vid)
+
+
+def _audio_fetch1(vid, on_start=None, on_chunk=None):
     """Baja el audio a la cache de disco reenviando cada trozo a on_chunk (streaming al cliente).
     on_start(ctype, length) se llama antes del primer trozo. Si el link guardado da 403/410 se
     re-extrae una vez. Si el cliente se va a mitad (on_chunk lanza) se termina igual la descarga:
@@ -2857,7 +2873,7 @@ def audio_fetch(vid, on_start=None, on_chunk=None):
             src = audio_url(vid, fresh=attempt > 0)
         except _Restricted:
             src = None
-        if src is None or _is_stub(src):
+        if src is None or _is_stub(src) or _CACHE.get("stub:" + vid):
             src = _stub_fallback(vid, part)
             if src is None:   # HLS ya en disco: se sirve desde ahi
                 os.replace(part, fp)
@@ -2886,21 +2902,48 @@ def audio_fetch(vid, on_start=None, on_chunk=None):
         got = 0
         try:
             with open(part, "wb") as f:
-                while True:
-                    chunk = up.read(65536)
-                    if not chunk:
+                def pump(resp):
+                    nonlocal got, client_ok
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        got += len(chunk)
+                        if got > AUDIO_MAX_MB * 1024 * 1024:   # sin Content-Length fiable: corta igual
+                            raise IOError("demasiado grande")
+                        if client_ok and on_chunk:
+                            try:
+                                on_chunk(chunk)
+                            except Exception:
+                                client_ok = False
+                try:
+                    pump(up)
+                except IOError as e:
+                    if "grande" in str(e) or not clen:
+                        raise
+                except Exception:   # conexion cortada / timeout: se retoma abajo
+                    if not clen:
+                        raise
+                # googlevideo a veces corta la respuesta a mitad (p. ej. el videoclip de "How Long": SIEMPRE se quedaba
+                # a medias y la cancion no se podia ni descargar ni oir): se retoma desde el ultimo byte con Range
+                for _ in range(10):
+                    if not clen or got >= int(clen):
                         break
-                    f.write(chunk)
-                    got += len(chunk)
-                    if got > AUDIO_MAX_MB * 1024 * 1024:   # sin Content-Length fiable: corta igual
-                        raise IOError("demasiado grande")
-                    if client_ok and on_chunk:
-                        try:
-                            on_chunk(chunk)
-                        except Exception:
-                            client_ok = False
+                    try:
+                        rq = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=%d-" % got})
+                        with urllib.request.urlopen(rq, timeout=30) as up2:
+                            if up2.status != 206:
+                                break
+                            pump(up2)
+                    except IOError as e:
+                        if "grande" in str(e):
+                            raise
+                    except Exception:
+                        pass
             if clen and got != int(clen):
-                raise IOError("descarga incompleta")
+                _CACHE["stub:" + vid] = (time.time(), 1)   # la proxima vez, directo a la via alternativa
+                raise _Partial("descarga incompleta")
             if not _mp4_ok(part):   # cabecera sin audio: no se cachea (el cliente no la puede decodificar)
                 raise IOError("audio sin datos")
         except Exception:
@@ -5217,7 +5260,7 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/img":
             # proxy de caratulas: mismo origen para poder leer el color promedio en canvas sin taint de CORS.
             src = parse_qs(u.query).get("u", [""])[0]
-            if not _host_allowed(urlparse(src).hostname, IMG_HOSTS):
+            if not _host_allowed(urlparse(src).hostname, COVER_HOSTS):   # + Spotify (playlists importadas)
                 self.send_response(403); self.end_headers(); return
             try:
                 payload, ctype = safe_fetch(src, IMG_HOSTS, timeout=10, max_bytes=4 * 1024 * 1024)

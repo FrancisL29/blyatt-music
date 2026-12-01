@@ -24,7 +24,7 @@ import numpy as np
 from . import analysis as an
 from . import mix, planner
 
-ENGINE = 1          # sube si cambia el motor o el planificador: las transiciones guardadas se rehacen
+ENGINE = 2          # sube si cambia el motor o el planificador: las transiciones guardadas se rehacen
 AN_VER = 4          # sube cuando cambia el analisis de ritmo: lo guardado se rehace (solo esa parte)
 API = None
 CACHE = None

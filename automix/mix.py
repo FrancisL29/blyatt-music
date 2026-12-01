@@ -1,7 +1,8 @@
 """Planificador y motor de transiciones del laboratorio (numpy + scipy: portable al servidor).
 
 Reloj maestro del clip = tiempo del archivo de la cancion que sale (A), que suena a su velocidad. La entrante (B)
-se estira SIN cambiar el tono (WSOLA) para casar el tempo y despues vuelve a su tempo poco a poco.
+se estira SIN cambiar el tono (Signalsmith Stretch, como el "key lock" de un DJ; si no hay node, WSOLA) para casar
+el tempo y despues vuelve a su tempo poco a poco.
 
 Plantillas (pocas y bien hechas, como Apple/Spotify):
   eq      mezcla larga por frases con cambio de graves (house/techno, intros/outros instrumentales)
@@ -12,6 +13,11 @@ Plantillas (pocas y bien hechas, como Apple/Spotify):
   fundido fundido por bandas (agudos, medios y graves a destiempo) cuando nada casa
 """
 import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
 import wave
 
 import numpy as np
@@ -135,6 +141,50 @@ def _bands(x):
     lo = signal.sosfiltfilt(signal.butter(2, 200, "low", fs=SR, output="sos"), x, axis=-1)
     hi = signal.sosfiltfilt(signal.butter(2, 2500, "high", fs=SR, output="sos"), x, axis=-1)
     return lo, x - lo - hi, hi
+
+
+_STRETCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stretch", "run.cjs")
+
+
+def keylock(chans, start, speed, n_out, B=256):
+    """Estira las pistas `chans` (cada una (2, n)) desde la muestra `start` con velocidad speed(t_out_seg) SIN cambiar
+    el tono, con Signalsmith Stretch (WASM en node: stretch/run.cjs). Todas a la vez (mismo camino: la voz y la
+    instrumental separadas siguen sumando la mezcla). Devuelve (lista de (2, n_out), posicion de la entrada en cada
+    muestra de salida) o None si no se pudo (sin node...). El WSOLA de antes empalmaba trozos de ~46 ms buscando el
+    parecido en una version diezmada: en los graves los empalmes no casaban en fase y se oian "bajo el agua" y como
+    desafinados mientras B volvia a su tempo"""
+    K = n_out // B + 1
+    rates = np.array([speed((k * B + B / 2) / SR) for k in range(K)], np.float64)
+    pos = start + np.concatenate([[0.0], np.cumsum(rates * B)])
+    lo, hi = int(np.floor(pos[0])) - 12000, int(np.ceil(pos[-1])) + 12000
+    seg = []
+    for x in chans:
+        a, b = max(0, lo), min(x.shape[1], hi)
+        y = np.zeros((x.shape[0], hi - lo), np.float32)
+        if b > a:
+            y[:, a - lo:b - lo] = x[:, a:b]
+        seg.append(y)
+    seg = np.concatenate(seg, 0)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            fi, fp, fo, fj = (os.path.join(d, f) for f in ("in.f32", "pos.f64", "out.f32", "job.json"))
+            np.ascontiguousarray(seg, "<f4").tofile(fi)
+            (pos - lo).astype("<f8").tofile(fp)
+            with open(fj, "w") as f:
+                json.dump({"in": fi, "nIn": seg.shape[1], "ch": seg.shape[0], "sr": SR, "pos": fp, "block": B, "out": fo}, f)
+            r = subprocess.run(["node", _STRETCH, fj], capture_output=True, timeout=180,
+                               creationflags=0x08000000 if sys.platform == "win32" else 0)   # sin ventana de consola
+            if r.returncode:
+                print("[automix] stretch:", r.stderr.decode("utf8", "replace")[-300:])
+                return None
+            out = np.fromfile(fo, "<f4").reshape(seg.shape[0], K * B)[:, :n_out]
+    except Exception as e:
+        print("[automix] stretch:", e)
+        return None
+    if not np.all(np.isfinite(out)):
+        return None
+    posS = np.interp(np.arange(n_out), np.arange(K + 1) * B, pos)
+    return [out[i:i + 2] for i in range(0, out.shape[0], 2)], posS
 
 
 def wsola(x, start, speed, n_out, N=2048, Hs=512, tol=512, dec=8):
@@ -266,19 +316,35 @@ def render(A, B, aud, p, stems=True, pre=8.0, post=6.0, viz=True):
     oB = int((Ts - t0) * SR)
     direct = ramp == 0 and abs(s0 - 1) < 1e-6      # a su tempo: se copia tal cual (sin WSOLA)
 
-    def stretchB(x):
-        if direct:
-            idx = int(round(b_in * SR)) + np.arange(nB)
-            ok = (idx >= 0) & (idx < x.shape[1])
-            return np.where(ok, x[:, np.clip(idx, 0, x.shape[1] - 1)], 0).astype(np.float32)
-        return wsola_apply(x, path, nB)
-    path = None if direct else wsola(mixB, int(b_in * SR), speed, nB)
-    bMix[:, oB:oB + nB] = stretchB(mixB)[:, : n - oB]
+    def takeB(x, idx):
+        ok = (idx >= 0) & (idx < x.shape[1])
+        return np.where(ok, x[:, np.clip(idx, 0, x.shape[1] - 1)], 0).astype(np.float32)
+    srcB = [aud["B"]["inst"], mixB - aud["B"]["inst"]] if useS else [mixB]   # (instrumental, voz) o la mezcla
+    got = None if direct else keylock(srcB, b_in * SR, speed, nB)
+    if direct:
+        outB = [takeB(x, int(round(b_in * SR)) + np.arange(nB)) for x in srcB]
+    elif got:
+        outB, posS = got
+        # ya a su tempo: se vuelve al audio original exacto (estirado, aun a velocidad 1, no es identico en fase). Asi el
+        # final del clip es el archivo de B tal cual y el paso del clip a la cancion casa a la muestra. Fundido de igual
+        # potencia (mismo contenido con otra fase) justo al acabar la rampa, y siempre antes de los 2 ultimos segundos
+        uR = int(((Te - Ts) + ramp + .05) * SR)
+        L = int(.35 * SR)
+        uR = max(0, min(uR, nB - int(2.0 * SR) - L))
+        xf = np.clip((np.arange(nB) - uR) / L, 0, 1)
+        gi, go = np.sin(xf * np.pi / 2).astype(np.float32), np.cos(xf * np.pi / 2).astype(np.float32)
+        idx = np.rint(posS).astype(np.int64)
+        outB = [y * go + takeB(x, idx) * gi for y, x in zip(outB, srcB)]
+    else:   # sin node: el WSOLA de antes
+        path = wsola(mixB, int(b_in * SR), speed, nB)
+        outB = [wsola_apply(x, path, nB) for x in srcB]
     if useS:
-        bInst = np.zeros_like(bMix)
-        bInst[:, oB:oB + nB] = stretchB(aud["B"]["inst"])[:, : n - oB]
-        bVoc = bMix - bInst
+        bInst, bVoc = np.zeros_like(bMix), np.zeros_like(bMix)
+        bInst[:, oB:oB + nB] = outB[0][:, : n - oB]
+        bVoc[:, oB:oB + nB] = outB[1][:, : n - oB]
+        bMix = bInst + bVoc
     else:
+        bMix[:, oB:oB + nB] = outB[0][:, : n - oB]
         bInst, bVoc = bMix, np.zeros_like(bMix)
     gB = float(np.clip(10 ** ((A["lufs"] - B["lufs"]) / 20), .5, 2.0))   # mismo volumen percibido
     # ---- envolventes (1 = sin cambio; .05 = -26 dB: "matar" la banda)
@@ -400,6 +466,8 @@ def render(A, B, aud, p, stems=True, pre=8.0, post=6.0, viz=True):
     # contenido de B al final del clip (para seguir con su archivo justo ahi)
     if direct:
         b_end = b_in + nB / SR
+    elif got:
+        b_end = (posS[-1] + 1) / SR
     else:
         kf = max(0, min(len(path) - 1, (nB - 1024) // 512))
         b_end = (path[kf] + (nB - kf * 512)) / SR

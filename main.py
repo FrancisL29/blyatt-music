@@ -123,16 +123,29 @@ def spotify_login():
 def connect_login():
     # Dispositivos: el hub vive en el server publico (Cloudflare Access). Una vez por mes aprox.: el usuario
     # entra con su codigo de email en esta ventana y se guarda la cookie CF_Authorization para el relay.
-    w = webview.create_window("Conectar esta PC con Wave", app.CONNECT_REMOTE + "/", width=520, height=760)
+    # Renovar: la ventana comparte cookies con las anteriores y encontraba al instante el MISMO pase (aun valido,
+    # a punto de caducar): lo volvia a guardar y se cerraba sola sin renovar nada, y la app avisaba en cada
+    # arranque. Ahora primero se cierra la sesion de Access (logout) y solo vale un pase NUEVO
+    old = app._cx_access()
+    home = app.CONNECT_REMOTE + "/"
+    w = webview.create_window("Conectar esta PC con Wave", app.CONNECT_REMOTE + "/cdn-cgi/access/logout" if old else home,
+                              width=520, height=760)
 
     def poll():
+        moved, ticks = not old, 0
         for _ in range(450):   # 15 min max
             if _APP_CLOSING.is_set():
                 break
             time.sleep(2)
             try:
                 cf = _cookie_value(w.get_cookies(), "CF_Authorization")
-                if cf and app.connect_set_access(cf):
+                if not moved:   # tras el logout (sin el pase viejo) se va a la pagina de inicio de sesion
+                    ticks += 1
+                    if (w.get_current_url() and cf != old) or ticks >= 5:
+                        w.load_url(home)
+                        moved = True
+                    continue
+                if cf and cf != old and app.connect_set_access(cf):
                     break
             except Exception:
                 pass

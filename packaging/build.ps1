@@ -47,6 +47,7 @@ try {
         --icon "$root\assets\blyatt.ico" `
         --distpath "$root\build\dist" --workpath "$root\build\work" --specpath "$root\build" `
         --add-data "$root\index.html;." --add-data "$root\kara.html;." --add-data "$root\assets;assets" `
+        --add-data "$root\automix\stretch;automix\stretch" `
         --add-data "$bin\ffmpeg.exe;bin" --add-data "$bin\node.exe;bin" `
         --collect-data ytmusicapi --collect-all yt_dlp_ejs --collect-binaries onnxruntime `
         --hidden-import dj --hidden-import karaoke --hidden-import lyrsync --collect-all edge_tts --collect-submodules automix `

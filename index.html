@@ -9949,51 +9949,76 @@ const dotFx = (() => {
 })();
 // en captura: antes de que el propio boton cambie el icono (se lee el estado de antes del toque)
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("#toggle, #npToggle"); if (b) dotFx(b); }, true);
-/* doble toque en la vista Reproduciendo = me gusta (como TikTok). Un corazon liso (el mismo dibujo que el icono de
-   me gusta) cae como una gota sobre un lago: llega desde un poco mas grande, se aplasta al tocar el agua, rebota
-   y levanta ondas con su forma que se abren y se apagan. Blanco sobre fondos oscuros y negro sobre claros
-   (segun la luz de la portada, que es el fondo difuminado) */
+/* doble toque en la vista Reproduciendo = me gusta (como TikTok). Un corazon liso (el dibujo del icono de me gusta)
+   cae como una gota sobre un lago de puntos: alrededor aparece un mar de puntos tenues y la gota, al tocarlo, levanta
+   ondas con forma de corazon que lo recorren; cada punto se enciende, crece y se aparta un poco al pasar la onda.
+   Blanco sobre fondos oscuros y negro sobre portadas muy claras (el fondo es la portada difuminada) */
 let COVER_LUM = 0;   // luz media de la portada actual (0-1, la calcula applyAccent)
 const NPH = (() => {
   const cv = document.createElement("canvas"); cv.className = "np-heart"; cv.setAttribute("aria-hidden", "true"); npv.appendChild(cv);
   const g = cv.getContext("2d"), fx = [];
-  // corazon de Phosphor (relleno), caja 16..240 x 40..231 en 256
+  // corazon de Phosphor (relleno), caja 16..240 x 40..231 en 256; centro (128, 135.5)
   const HEART = new Path2D("M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z");
-  const RINGS = [170, 330, 520], LIFE = 1700;
+  // su silueta en polares (radio por angulo, 1 = medio ancho): las ondas tienen exactamente esa forma
+  const R = new Float32Array(360);
+  {
+    const t = document.createElement("canvas").getContext("2d");
+    for (let k = 0; k < 360; k++) {
+      const a = k * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      let r = 0; while (r < 160 && t.isPointInPath(HEART, 128 + c * r, 135.5 + sn * r)) r += .5;
+      R[k] = Math.max(8, r) / 112;
+    }
+  }
+  const hd = (dx, dy) => Math.hypot(dx, dy) / R[(Math.round(Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360];
+  const PITCH = 13, WAVES = [140, 290, 470], SPEED = 5.2, LIFE = 1900, LV = 10;
   let raf = 0, W = 0, H = 0;
-  const outCubic = (x) => 1 - (1 - x) ** 3;
   const clamp = (x) => Math.max(0, Math.min(1, x));
-  // dibuja el corazon centrado en (x, y), de ancho w px, con escala propia en x / y (aplastado al caer)
   const heart = (x, y, w, sx, sy, fn) => {
     const k = w / 224;
-    g.save(); g.translate(x, y); g.scale(k * sx, k * sy); g.translate(-128, -135.5); fn(k); g.restore();
+    g.save(); g.translate(x, y); g.scale(k * sx, k * sy); g.translate(-128, -135.5); fn(); g.restore();
   };
   function frame(now) {
     g.clearRect(0, 0, W, H);
     for (let i = fx.length - 1; i >= 0; i--) {
       const e = fx[i], t = now - e.t0;
       if (t > LIFE) { fx.splice(i, 1); continue; }
-      const S = e.size, ink = e.dark ? "20,20,24" : "255,255,255";
-      // ondas: anillos con la forma del corazon que se abren como en el agua (rapido al principio, luego despacio)
-      if (!e.calm) for (const r0 of RINGS) {
-        const p = (t - r0) / 1150; if (p <= 0 || p >= 1) continue;
-        const sc = 1 + outCubic(p) * 3.2, a = (1 - p) ** 1.6 * (r0 === RINGS[0] ? .5 : .34);
-        heart(e.x, e.y, S * sc, 1, 1, (k) => {
-          g.lineWidth = (3.2 * (1 - p) + .8) / (k * sc); g.strokeStyle = `rgba(${ink},${a.toFixed(3)})`; g.stroke(HEART);
-        });
+      const S = e.size / 2, ink = e.dark ? "20,20,24" : "255,255,255";   // S: medio ancho del corazon (px)
+      // mar de puntos: aparece alrededor del toque, lo recorren las ondas con forma de corazon y se apaga
+      if (!e.calm) {
+        const sea = clamp(t / 260) * (1 - clamp((t - 1100) / 750)), paths = [];
+        for (let q = 0; q <= LV; q++) paths.push(new Path2D());
+        const x0 = e.x % PITCH, y0 = e.y % PITCH;
+        for (let py = y0 - PITCH; py < H + PITCH; py += PITCH) for (let px = x0 - PITCH; px < W + PITCH; px += PITCH) {
+          const dx = px - e.x, dy = py - e.y, d = hd(dx, dy) / S;   // distancia en "corazones"
+          const base = sea * .2 * Math.exp(-((d / 7) ** 2));
+          let I = 0;
+          for (const w0 of WAVES) {
+            const tw = (t - w0) / 1000; if (tw <= 0) continue;
+            const k = (d - (.95 + tw * SPEED)) / .5;
+            I += Math.exp(-k * k) * (1 - clamp(tw / 1.25)) ** 1.5 * (w0 === WAVES[0] ? 1 : .7);
+          }
+          I = Math.min(1, I);
+          const a = base + I * .8;
+          if (a < .03) continue;
+          const m = Math.hypot(dx, dy) || 1, push = I * 4.5, r = .9 + I * 1.9;
+          const cx = px + dx / m * push, cy = py + dy / m * push;
+          const p = paths[Math.min(LV, Math.round(a * LV))];
+          p.moveTo(cx + r, cy); p.arc(cx, cy, r, 0, 6.2832);
+        }
+        for (let q = 1; q <= LV; q++) { g.fillStyle = `rgba(${ink},${(q / LV * (e.dark ? .8 : .9)).toFixed(3)})`; g.fill(paths[q]); }
       }
-      // la gota: cae (llega grande y transparente), se aplasta al tocar el agua y rebota; luego sube y se va
+      // la gota: llega grande y transparente, se aplasta al tocar el agua y rebota; luego sube y se va
       let sc, sx = 1, sy = 1, a;
-      if (t < 170) { const p = t / 170; sc = 1.45 - .45 * p * p; a = p; }
+      if (t < 150) { const p = t / 150; sc = 1.45 - .45 * p * p; a = p; }
       else {
-        const p = (t - 170) / 520, d = Math.exp(-5 * p) * Math.cos(p * 13);   // muelle amortiguado
+        const p = (t - 150) / 520, d = Math.exp(-5 * p) * Math.cos(p * 13);   // muelle amortiguado
         sc = 1; sx = 1 + .14 * d; sy = 1 - .16 * d; a = 1;
       }
-      const out = clamp((t - 820) / 520);
+      const out = clamp((t - 850) / 520);
       sc *= 1 + out * .12; a *= 1 - out;
-      if (a > 0) heart(e.x, e.y - out * out * 40, S * sc, sx, sy, () => {
+      if (a > 0) heart(e.x, e.y - out * out * 40, e.size * sc, sx, sy, () => {
         g.shadowColor = e.dark ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.28)"; g.shadowBlur = 18;
-        g.fillStyle = `rgba(${ink},${(a * (e.dark ? .72 : .82)).toFixed(3)})`; g.fill(HEART);
+        g.fillStyle = `rgba(${ink},${(a * (e.dark ? .72 : .85)).toFixed(3)})`; g.fill(HEART);
       });
     }
     raf = fx.length ? requestAnimationFrame(frame) : 0;

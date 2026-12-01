@@ -459,10 +459,6 @@ def _on_closing():   # hilo de WinForms; devolver False cancela el cierre
     ending = bool(_frame and _frame[0].Ending)
     if app.settings()["tray"] and not _QUIT.is_set() and not ending:
         threading.Thread(target=main_win.hide, daemon=True).start()   # sigue sonando en la bandeja
-        if _tray and not _tray[1:]:   # la primera vez, se avisa donde quedo
-            from System.Windows.Forms import ToolTipIcon
-            _tray[0].ShowBalloonTip(4000, "Wave sigue aquí", "La música sigue sonando. Clic derecho en el icono → Salir para cerrarlo.", ToolTipIcon.Info)
-            _tray.append(True)
         return False
     _APP_CLOSING.set()
     if _tray:

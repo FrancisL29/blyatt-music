@@ -1461,11 +1461,53 @@
   .col-hero .cmeta { color: var(--muted); font-size: .88rem; }
   .col-hero .cmeta b { color: var(--text); font-weight: 600; }
   .col-desc { color: var(--muted); font-size: .85rem; max-width: 70ch; margin: 0 0 22px; line-height: 1.5; }
+  /* ---- album / playlist estilo Apple Music ---- */
+  #collectionView { position: relative; }
+  #collectionView .col-hero { align-items: center; margin-bottom: 20px; }
+  #collectionView .col-hero .ct { display: none; }
+  #collectionView .col-hero h1 { margin: 0 0 10px; font-size: 2.3rem; }
+  #collectionView .cmeta { font-size: .9rem; }
+  .cdesc { color: var(--muted); font-size: .86rem; line-height: 1.5; margin: 10px 0 0; max-width: 70ch; cursor: pointer;
+           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cdesc.open { -webkit-line-clamp: unset; }
+  .col-top, .cb-qbox.mob { display: none; }
+  .col-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }
+  .cb-l, .cb-m, .cb-tools, .cb-qbox { display: flex; align-items: center; border-radius: 999px; corner-shape: round; height: 38px; box-sizing: border-box;
+          background: var(--grain), rgb(255 255 255 / .07); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16); }
+  .cb-l { padding: 0 4px; }
+  .cb-play, .cb-shuf, .cbi { border: none; background: none; color: var(--text); cursor: pointer; font: inherit; display: flex; align-items: center;
+                             justify-content: center; height: 32px; border-radius: 999px; corner-shape: round; transition: background .15s, color .15s; }
+  .cb-play { gap: 7px; padding: 0 12px 0 10px; font-weight: 600; font-size: .88rem; }
+  .cb-play i { font-size: 1.05rem; }
+  .cb-shuf { width: 34px; font-size: 1.15rem; box-shadow: inset .5px 0 0 rgb(255 255 255 / .14); border-radius: 0 999px 999px 0; }
+  .cb-m, .cb-tools { padding: 0 4px; gap: 2px; }
+  .cbi { width: 34px; font-size: 1.15rem; padding: 0; }
+  .cbi.on { color: var(--accent); }
+  .cb-play:hover, .cb-shuf:hover, .cbi:hover { background: rgb(255 255 255 / .09); }
+  .col-bar .savebtn.cbi { border: none; background: none; backdrop-filter: none; padding: 0; }
+  .col-bar .savebtn.dlbtn.on { color: var(--accent); }
+  .cb-r { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .cb-qbox { padding: 0 14px; gap: 8px; width: 210px; color: var(--muted); cursor: text; }
+  .cb-qbox input { border: none; background: none; outline: none; color: var(--text); font: inherit; font-size: .88rem; width: 100%; min-width: 0; padding: 0; }
+  .cb-qbox input::-webkit-search-cancel-button { filter: invert(1) opacity(.5); }
+  /* filas: boton de descargar; descargada = tinte de acento; descargando = el tinte se llena como una barra */
+  .ctrack { position: relative; isolation: isolate; }
+  .ctrack::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+                    background: color-mix(in srgb, var(--accent) 14%, transparent); transform-origin: 0 50%;
+                    transform: scaleX(var(--dlp, 0)); opacity: 0; transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+  .ctrack.dling::before { opacity: 1; }
+  .ctrack.isdl::before { opacity: 1; transform: none; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .rdl { width: 26px; height: 26px; border-radius: 50%; corner-shape: round; border: 1.5px solid rgb(255 255 255 / .28); background: none;
+         color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; font-size: .8rem; justify-self: center;
+         transition: color .15s, border-color .15s, opacity .2s; }
+  .rdl:hover { color: var(--text); border-color: rgb(255 255 255 / .55); }
+  .ctrack.isdl .rdl, .ctrack.dling .rdl { opacity: 0; pointer-events: none; }
+  .ctracks.noanim .ctrack { animation: none !important; }
   .ctracks { display: grid; gap: 2px; }
   /* cols: idx [img] meta extra like dur dots */
   .ctrack { display: grid; align-items: center; gap: 12px; padding: 8px 12px; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; cursor: pointer;
-            grid-template-columns: 26px 1fr minmax(0, auto) 26px 48px 26px; }
-  .ctracks.withpic .ctrack { grid-template-columns: 26px 42px 1fr minmax(0, auto) 26px 48px 26px; }
+            grid-template-columns: 26px 1fr minmax(0, auto) 30px 26px 48px 26px; }
+  .ctracks.withpic .ctrack { grid-template-columns: 26px 42px 1fr minmax(0, auto) 30px 26px 48px 26px; }
   .ctrack:hover, .ctrack.menuopen { background: rgb(255 255 255 / .05); }
   .ctrack.skelrow { cursor: default; opacity: 0; animation: rise .4s ease forwards; animation-delay: calc(var(--i) * 45ms); }
   .ctracks .ctrack:not(.skelrow) { animation: rise .35s ease both; animation-delay: calc(var(--i, 0) * 30ms); }
@@ -1980,11 +2022,44 @@
     .col-hero h1 { font-size: 1.8rem; }
     .cextra { display: none; }
     /* album: numero + like se quedan; filas estiradas (menos margen y huecos) para el titulo y artistas */
-    .ctrack { grid-template-columns: 18px minmax(0, 1fr) 24px 36px 18px; gap: 6px; padding: 8px 0; }
+    .ctrack { grid-template-columns: 18px minmax(0, 1fr) 30px 30px 18px; gap: 8px; padding: 8px 4px; }
+    .ctrack .cdur { display: none; }
     /* playlists (propias y de otros): sin numero ni like; portada pegada a la izquierda y
        duracion + (...) al borde derecho: todo el espacio restante para el nombre */
-    .ctracks.withpic .ctrack { grid-template-columns: 42px minmax(0, 1fr) auto 18px; gap: 10px; padding: 6px 0; }
-    .ctracks.withpic .cidx, .ctracks.withpic .row-like { display: none; }
+    .ctracks.withpic .ctrack { grid-template-columns: 42px minmax(0, 1fr) 30px 30px 18px; gap: 10px; padding: 6px 4px; }
+    .ctracks.withpic .cidx { display: none; }
+    /* cabecera: portada a todo el ancho que se funde con el fondo, titulo centrado encima del borde */
+    body[data-mv="collection"] main { padding-top: 0; }
+    body[data-mv="collection"] #collectionView .col-hero { padding-top: 0; }
+    #collectionView .col-hero { flex-direction: column; align-items: center; gap: 0; margin: 0 -16px 14px; text-align: center; }
+    #collectionView .col-hero .cov { width: 100vw; height: 100vw; max-height: 72vh; align-self: stretch; }
+    #collectionView .col-hero .cov img { width: 100%; height: 100%; border-radius: 0; corner-shape: round; box-shadow: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgb(0 0 0 / .6) 72%, transparent 100%);
+              mask-image: linear-gradient(to bottom, #000 45%, rgb(0 0 0 / .6) 72%, transparent 100%); }
+    #collectionView .covplay { display: none; }
+    #collectionView .cinfo { margin-top: -92px; position: relative; z-index: 1; padding: 0 22px; display: flex; flex-direction: column; align-items: center; width: 100%; box-sizing: border-box; }
+    #collectionView .col-hero h1 { font-size: 1.95rem; margin: 0 0 6px; text-shadow: 0 2px 18px rgb(0 0 0 / .45); }
+    #collectionView .cmeta { font-size: .85rem; }
+    #collectionView .cmeta b { color: var(--accent); }
+    #collectionView .cdesc { text-align: center; font-size: .84rem; margin-top: 10px; }
+    .col-bar { flex-wrap: nowrap; justify-content: space-between; margin: 4px 0 12px; }
+    .cb-l { display: contents; }
+    .cb-shuf, .cb-play { order: 0; width: 46px; height: 46px; padding: 0; border-radius: 50%; corner-shape: round; font-size: 1.25rem;
+                         background: var(--grain), rgb(255 255 255 / .07); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16); }
+    .cb-play { order: 2; } .cb-play span { display: none; } .cb-play i { font-size: 1.2rem; }
+    .cb-m { order: 1; height: 46px; padding: 0 8px; gap: 6px; }
+    .cb-m .cbi { width: 38px; height: 38px; font-size: 1.25rem; }
+    .cb-r { display: none; }
+    .col-top { display: flex; position: absolute; z-index: 3; top: calc(10px + var(--sat)); left: 0; right: 0; justify-content: space-between; pointer-events: none; }
+    .col-top > * { pointer-events: auto; }
+    .col-top .cb-back, .col-top .cb-tools { background: rgb(18 18 22 / .5); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+                                            box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .18); }
+    .col-top .cb-back { width: 40px; height: 40px; border-radius: 50%; corner-shape: round; font-size: 1.2rem; }
+    .col-top .cb-tools { height: 40px; padding: 0 6px; gap: 4px; }
+    .col-top .cbi { width: 32px; height: 32px; }
+    .cb-qbox.mob { display: flex; width: 100%; height: 0; margin: 0; opacity: 0; overflow: hidden; padding: 0 14px;
+                   transition: height .3s cubic-bezier(.2,.8,.2,1), opacity .2s, margin .3s; }
+    .cb-qbox.mob.open { height: 40px; opacity: 1; margin: 0 0 12px; }
     .ctrack .cdots, .ctrack .row-like { opacity: 1; }
     .ctrack .cdots { justify-self: end; }
     .ctracks { margin-right: -8px; }   /* los (...) mas cerca del borde derecho de la pantalla */
@@ -3128,7 +3203,9 @@ const EN = {
   "Mezcla cada canción con la siguiente como un DJ: golpes alineados e intercambio de graves.": "Mixes each song into the next like a DJ: beat-matched with a bass swap.", "No se encontró en YouTube": "Not found on YouTube", "Ver otras versiones": "See other versions",
   "Otras versiones": "Other versions", "Este álbum no tiene otras versiones.": "This album has no other versions.", "Modo rendimiento": "Performance mode",
   "Modo rendimiento: activado": "Performance mode: on", "Modo rendimiento activado": "Performance mode on",
-  "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Al tocar": "Tap action", "Ir a la playlist": "Go to playlist", "Ir al álbum": "Go to album", "Ir al artista": "Go to artist", "Aleatorio": "Shuffle", "Canciones más escuchadas": "Top songs", "Nueva carpeta": "New folder", "Nombre de la carpeta": "Folder name", "Carpeta": "Folder",
+  "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Orden original": "Custom order", "Título": "Title", "Duración": "Duration",
+  "Reproducidas recientemente": "Recently played", "Descargadas": "Downloaded", "Filtrar": "Filter", "Ordenar": "Sort",
+  "Buscar en el álbum": "Search album", "Buscar en la playlist": "Search playlist", "Ninguna canción coincide.": "No matching songs.", "Al tocar": "Tap action", "Ir a la playlist": "Go to playlist", "Ir al álbum": "Go to album", "Ir al artista": "Go to artist", "Aleatorio": "Shuffle", "Canciones más escuchadas": "Top songs", "Nueva carpeta": "New folder", "Nombre de la carpeta": "Folder name", "Carpeta": "Folder",
   "elemento": "item", "elementos": "items", "Añadir a carpeta": "Add to folder", "Mover a otra carpeta": "Move to another folder",
   "Sacar de la carpeta": "Remove from folder", "Nueva carpeta…": "New folder…", "Renombrar carpeta": "Rename folder",
   "Eliminar carpeta": "Delete folder", "Lo que contiene vuelve a tu biblioteca.": "Its contents go back to your library.",
@@ -3712,7 +3789,7 @@ function dlPump() {
     const it = m.q.find(x => !OFFL.cur.has(x.id) && !x._wait && !(x.fail >= 3));
     if (!it) break;
     const job = { it, ctl: new AbortController() };
-    OFFL.cur.set(it.id, job);
+    OFFL.cur.set(it.id, job); if (!DLP.has(it.id)) dlProg(it.id, .05);
     _dlOne(job).catch((e) => {
       if (job.ctl.signal.aborted) return;
       if (e && e.yt) { dlYtPause(e.yt); return; }   // no es culpa de la cancion: no cuenta como fallo
@@ -3753,10 +3830,19 @@ async function _dlOne(job) {
           if (!r.ok) throw new Error("stream " + r.status);
           ao = r.headers.get("X-Audio-Only") === "1";
           job.yt = fromYt || r.headers.get("X-Cached") === "0";
-          return await r.arrayBuffer();
+          const len = +r.headers.get("Content-Length") || 0;
+          if (!r.body || !len) return await r.arrayBuffer();
+          const rd = r.body.getReader(), parts = []; let got = 0, base = DLP.get(s.id) || .1;
+          for (;;) {   // leyendo: la fila se llena con lo que llega
+            const { done, value } = await rd.read(); if (done) break;
+            parts.push(value); got += value.length; dlProg(s.id, base + (1 - base) * Math.min(1, got / len) * .97);
+          }
+          const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+          return out.buffer;
         });
         if (got) return got;
         fromYt = true;
+        dlProg(s.id, Math.min(.5, (DLP.get(s.id) || .05) + .06));   // el servidor la esta preparando: avanza despacio
         if (Date.now() - t0 > 20 * 60000) throw new Error("tarda demasiado");
         await new Promise((ok, no) => { const tm = setTimeout(ok, 3000); sig.addEventListener("abort", () => { clearTimeout(tm); no(new Error("cancelada")); }, { once: true }); });
       }
@@ -3797,12 +3883,14 @@ async function _dlOne(job) {
   m.songs[s.id] = Object.assign(e, { size: ab.byteLength, at: Date.now() }, ao ? { ao: 1 } : {});
   if (job.yt) OFFL.ytN = 0;   // YouTube vuelve a responder: la proxima pausa empieza otra vez corta
   offSave(); OFFL.done++;
+  dlProg(s.id, null); dlMark(s.id);
   if (cov) OFFL.blobs.delete(cov);
   c.put("/__dl", new Response("1"));   // el service worker abre la app (no la pantalla de caido) si hay descargas
   dlMark(s.id);
 }
 // quitar: con ref solo se suelta esa referencia (la cancion se borra si ya nadie la quiere); sin ref, fuera del todo
 async function dlRemove(ids, ref) {
+  (ids || []).forEach(id => { if (DLP.has(id)) dlProg(id, null); });
   const m = offMeta(), gone = [];
   (ids || []).forEach(id => {
     const s = m.songs[id] || m.q.find(x => x.id === id);
@@ -7007,11 +7095,146 @@ function openCollection(browseId, push = true, seed = null) {
     else cv.innerHTML = '<div class="lempty">No se pudo cargar.</div>';
   });
 }
+/* ---------- barra de album / playlist (como Apple Music) ----------
+   [Reproducir | Aleatorio]  [biblioteca, descargar, colaboracion, editar, ...]          [orden | filtros] [buscar]
+   En el movil: aleatorio (circulo) · pastilla central · reproducir (circulo); orden, filtros y buscar arriba a la
+   derecha sobre la portada (con "atras" a la izquierda) y el buscador se despliega bajo la barra */
+let COLV = null;   // { d, songs, hasPic, sort, f: { like, dl }, q } de lo que esta abierto
+const COL_SORTS = [["custom", "Orden original"], ["title", "Título"], ["artist", "Artista"], ["album", "Álbum"],
+                   ["dur", "Duración"], ["recent", "Reproducidas recientemente"]];
+function cbIcon(ic, label, fn, cls) {
+  const b = document.createElement("button"); b.className = "cbi" + (cls ? " " + cls : "");
+  b.innerHTML = `<i class="${ic}"></i>`; b.setAttribute("aria-label", t(label)); b.title = t(label);
+  if (fn) b.onclick = (e) => { e.stopPropagation(); fn(b, e); };
+  return b;
+}
+function colSortMenu(b) {
+  const r = b.getBoundingClientRect(), cur = COLV ? COLV.sort : "custom";
+  const opts = COL_SORTS.filter(([k]) => k !== "album" || !COLV || COLV.hasPic)
+    .map(([k, l]) => [cur === k ? "ph-check" : "", l, () => { if (COLV) { COLV.sort = k; colApply(); } }]);
+  showMenu(opts, r.left, r.bottom + 8);
+}
+function colFiltMenu(b) {
+  const r = b.getBoundingClientRect(), f = COLV ? COLV.f : {};
+  showMenu([[f.like ? "ph-check" : "", "Me gusta", () => { if (COLV) { COLV.f.like = !COLV.f.like; colApply(); } }],
+            [f.dl ? "ph-check" : "", "Descargadas", () => { if (COLV) { COLV.f.dl = !COLV.f.dl; colApply(); } }]], r.left, r.bottom + 8);
+}
+function colSearch(v) {
+  document.querySelectorAll("#collectionView .cb-q").forEach(i => { if (i.value !== v) i.value = v; });
+  if (COLV) { COLV.q = v; colApply(); }
+}
+function colBar(c) {
+  // c: { id, kind ("albums"/"playlists"), title, subtitle, cover, creator, editable, songs() }
+  const ent = () => ({ id: c.id, kind: c.kind, title: c.title, subtitle: c.subtitle || "", cover: c.cover || "", creator: c.creator || "" });
+  const bar = document.createElement("div"); bar.className = "col-bar";
+  const inCol = () => { const l = c.songs(); return !!(current && l && l.some(x => x.id === current.id)); };
+  const play = document.createElement("button"); play.className = "cb-play";
+  play.innerHTML = '<i class="ph-fill ph-play"></i><span></span>'; play.querySelector("span").textContent = t("Reproducir");
+  play.onclick = () => {
+    const l = (c.songs() || []).filter(x => !offActive() || isDl(x.id)); if (!l.length) return;
+    if (inCol()) { togglePlay(); return; }
+    setShuffle(false); playFromList(l, 0);
+  };
+  play._sync = () => { play.querySelector("i").className = "ph-fill " + (inCol() && !audio.paused ? "ph-pause" : "ph-play"); };
+  play.classList.add("covplay-sync");
+  const shuf = document.createElement("button"); shuf.className = "cb-shuf"; shuf.innerHTML = '<i class="ph ph-shuffle"></i>';
+  shuf.setAttribute("aria-label", t("Aleatorio"));
+  shuf.onclick = () => {
+    const l = (c.songs() || []).filter(x => !offActive() || isDl(x.id)); if (!l.length) return;
+    setShuffle(true); playFromList(l, Math.floor(Math.random() * l.length));
+  };
+  const lp = document.createElement("div"); lp.className = "cb-l"; lp.append(play, shuf);
+  // pastilla central
+  const mid = document.createElement("div"); mid.className = "cb-m";
+  if (!(c.kind === "playlists" && c.editable)) {   // las playlists propias no se "guardan": ya son tuyas
+    const lib = cbIcon("ph ph-bookmark-simple", "Añadir a la biblioteca", () => toggleLibrary(ent()), "savebtn");
+    lib._sync = () => { const on = inLibrary(c.id); lib.classList.toggle("on", on);
+      lib.querySelector("i").className = on ? "ph-fill ph-bookmark-simple" : "ph ph-bookmark-simple";
+      lib.title = t(on ? "Quitar de la biblioteca" : "Añadir a la biblioteca"); };
+    lib._sync(); mid.appendChild(lib);
+  }
+  const dl = dlBtn(ent, () => c.songs()); dl.classList.add("cbi"); mid.appendChild(dl);
+  if (c.kind === "playlists" && c.editable) {
+    mid.appendChild(cbIcon("ph ph-users-three", "Colaboración", (b) => { const r = b.getBoundingClientRect(); openCollabMenu(ent(), r.left, r.bottom + 8); }));
+    mid.appendChild(cbIcon("ph ph-pencil-simple", "Editar playlist", () => openPlModal(getLibrary().find(e => e.id === c.id) || ent())));
+  }
+  mid.appendChild(cbIcon("ph ph-dots-three", "Opciones", (b) => { const r = b.getBoundingClientRect();
+    openCardMenu({ browseId: c.id, kind: c.kind, title: c.title, subtitle: c.subtitle || c.creator || "", cover: c.cover, editable: c.editable }, r.left, r.bottom + 8, b); }));
+  // orden, filtros y buscador
+  const tools = () => {
+    const p = document.createElement("div"); p.className = "cb-tools";
+    p.append(cbIcon("ph ph-arrows-down-up", "Ordenar", colSortMenu), cbIcon("ph ph-funnel-simple", "Filtrar", colFiltMenu));
+    return p;
+  };
+  const qbox = (cls) => {
+    const w = document.createElement("label"); w.className = "cb-qbox " + cls;
+    w.innerHTML = '<i class="ph ph-magnifying-glass"></i><input class="cb-q" type="search" autocomplete="off">';
+    const i = w.querySelector("input"); i.placeholder = t(c.kind === "albums" ? "Buscar en el álbum" : "Buscar en la playlist");
+    i.oninput = () => colSearch(i.value);
+    return w;
+  };
+  const right = document.createElement("div"); right.className = "cb-r"; right.append(tools(), qbox("desk"));
+  bar.append(lp, mid, right);
+  // movil: arriba sobre la portada (atras + orden/filtros/buscar) y el buscador bajo la barra
+  const top = document.createElement("div"); top.className = "col-top";
+  const back = cbIcon("ph ph-caret-left", "Volver", () => history.back(), "cb-back");
+  const tp = tools();
+  const mq = qbox("mob");
+  tp.appendChild(cbIcon("ph ph-magnifying-glass", "Buscar", () => {
+    const mq = document.querySelector("#collectionView .cb-qbox.mob"); if (!mq) return;   // (al cargar se reutiliza la del esqueleto)
+    const open = !mq.classList.contains("open"); mq.classList.toggle("open", open);
+    if (open) setTimeout(() => mq.querySelector("input").focus(), 30); else if (!mq.querySelector("input").value) colSearch("");
+  }));
+  top.append(back, tp);
+  return { bar, top, mq };
+}
+// aplica busqueda, filtros y orden a la lista (sin volver a pedir nada)
+function colApply() {
+  const V = COLV, cv = $("collectionView"); if (!V || !cv) return;
+  const nq = _normQ(V.q);
+  let idx = V.d.tracks.map((_, i) => i);
+  if (nq) idx = idx.filter(i => { const s = V.songs[i];
+    return _normQ([s.title, s.artist, s.album && s.album.name].filter(Boolean).join(" ")).includes(nq); });
+  if (V.f.like) idx = idx.filter(i => isLiked(V.songs[i].id));
+  if (V.f.dl) idx = idx.filter(i => isDl(V.songs[i].id));
+  const col = new Intl.Collator(document.documentElement.lang === "en" ? "en" : "es", { sensitivity: "base", numeric: true });
+  const secs = (d) => { const p = String(d || "").split(":").map(Number); return p.reduce((a, x) => a * 60 + (x || 0), 0); };
+  const rec = new Map(getRecents().map((s, i) => [s.id, i]));
+  const key = { title: (s) => s.title || "", artist: (s) => s.artist || "", album: (s) => (s.album && s.album.name) || "" }[V.sort];
+  if (key) idx.sort((a, b) => col.compare(key(V.songs[a]), key(V.songs[b])) || a - b);
+  else if (V.sort === "dur") idx.sort((a, b) => secs(V.songs[a].duration) - secs(V.songs[b].duration) || a - b);
+  else if (V.sort === "recent") idx.sort((a, b) => (rec.has(V.songs[a].id) ? rec.get(V.songs[a].id) : 1e9) - (rec.has(V.songs[b].id) ? rec.get(V.songs[b].id) : 1e9) || a - b);
+  const songs = idx.map(i => V.songs[i]), tracks = idx.map(i => Object.assign({}, V.d.tracks[i], { index: V.d.tracks[i].index || i + 1 }));
+  const old = cv.querySelector("ul.ctracks"), ul = document.createElement("ul");
+  ul.className = "ctracks" + (V.hasPic ? " withpic" : "") + (old ? " noanim" : "");
+  vlist(ul, tracks.length, k => colTrackRow(tracks[k], songs, k, V.hasPic));
+  let em = cv.querySelector(".col-none");
+  if (!tracks.length && V.d.tracks.length) {
+    if (!em) { em = document.createElement("div"); em.className = "lempty col-none"; }
+    em.textContent = t("Ninguna canción coincide.");
+  } else if (em) { em.remove(); em = null; }
+  if (old) old.replaceWith(ul); else cv.appendChild(ul);
+  if (em) ul.after(em);
+  // los botones de orden / filtros se marcan si cambian algo
+  cv.querySelectorAll('.cbi[aria-label="' + t("Ordenar") + '"]').forEach(b => b.classList.toggle("on", V.sort !== "custom"));
+  cv.querySelectorAll('.cbi[aria-label="' + t("Filtrar") + '"]').forEach(b => b.classList.toggle("on", !!(V.f.like || V.f.dl)));
+  return songs;
+}
+const _normQ = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+// progreso de descarga de cada cancion (0..1): la fila se va llenando con el color de acento
+const DLP = new Map();
+function dlProg(id, p) {
+  if (p == null) DLP.delete(id); else DLP.set(id, p);
+  document.querySelectorAll('.ctrack[data-id="' + CSS.escape(id) + '"]').forEach(li => {
+    li.classList.toggle("dling", p != null && !isDl(id));
+    li.style.setProperty("--dlp", p == null ? 0 : Math.max(.03, Math.min(1, p)));
+  });
+}
 function collectionSeed(seed) {   // pinta hero (portada/titulo/subtitulo) + filas esqueleto al instante
   const cv = $("collectionView"); cv.innerHTML = "";
   const isAlb = seed.kind === "albums" || seed.kind === "album" || (!seed.kind && /^MPRE/.test(_colId || ""));
   const hero = document.createElement("div"); hero.className = "col-hero";
-  hero.innerHTML = '<div class="cov"><img alt=""></div><div><div class="ct"></div><h1></h1><div class="cmeta"></div></div>';
+  hero.innerHTML = '<div class="cov"><img alt=""></div><div class="cinfo"><div class="ct"></div><h1></h1><div class="cmeta"></div><p class="cdesc"></p></div>';
   const seedCov = seed.ccover || seed.cover;
   if (seedCov) { hero.querySelector("img").src = seedCov; setBgCover(seedCov); bg.classList.add("on"); }
   else hero.querySelector(".cov").classList.add("shimmer");
@@ -7019,20 +7242,14 @@ function collectionSeed(seed) {   // pinta hero (portada/titulo/subtitulo) + fil
   hero.querySelector(".ct").textContent = t(isAlb ? "Álbum" : "Playlist");
   hero.querySelector("h1").textContent = seed.title || "";
   hero.querySelector(".cmeta").textContent = seed.subtitle || seed.creator || "";
-  // botones ya conocidos (biblioteca, descargar, opciones, aleatorio): al cargar se sustituyen por unos iguales
-  const kind = isAlb ? "albums" : "playlists", id = _colId;
-  const ent = () => ({ id, kind, title: seed.title || "", subtitle: seed.subtitle || "", cover: seedCov || "", creator: seed.creator || "" });
-  const act = document.createElement("div"); act.className = "col-actions";
-  act.appendChild(saveBtn(ent));
-  act.appendChild(dlBtn(ent, () => null));
-  const more = document.createElement("button"); more.className = "savebtn morebtn"; more.setAttribute("aria-label", "Opciones");
-  more.innerHTML = '<i class="ph ph-dots-three-outline"></i>';
-  more.onclick = (e) => { e.stopPropagation(); const r = more.getBoundingClientRect();
-    openCardMenu({ browseId: id, kind, title: seed.title, subtitle: seed.subtitle || "", cover: seedCov }, r.left, r.bottom + 6, more); };
-  act.appendChild(more); act.appendChild(shufBtn());
-  hero.lastElementChild.appendChild(act);
-  cv.appendChild(hero);
-  const ul = document.createElement("ul"); ul.className = "ctracks";
+  // botones ya conocidos (reproducir, aleatorio, biblioteca, descargar, opciones; orden/filtros/buscar): al cargar se
+  // rellenan en su sitio
+  COLV = null;
+  const libE = getLibrary().find(e => e.id === _colId);
+  const cb = colBar({ id: _colId, kind: isAlb ? "albums" : "playlists", title: seed.title || "", subtitle: seed.subtitle || "",
+                      cover: seedCov || "", creator: seed.creator || "", editable: !!(libE && libE.editable), songs: () => null });
+  cv.append(cb.top, hero, cb.bar, cb.mq);
+  const ul = document.createElement("ul"); ul.className = "ctracks skel";
   for (let i = 0; i < 9; i++) {
     const li = document.createElement("li"); li.className = "ctrack skelrow"; li.style.setProperty("--i", i);
     li.style.gridTemplateColumns = "26px 1fr";
@@ -7051,10 +7268,15 @@ function colTrackRow(t, songs, i, hasPic) {
   if (hasPic) html += '<img alt="">';
   html += `<div class="meta"><div class="ct2"></div><div class="ca"></div></div>
     <span class="cextra"></span>
+    <button class="rdl" aria-label="Descargar"><i class="ph ph-arrow-down"></i></button>
     <button class="row-like ${isLiked(s.id) ? "on ph-fill" : "ph"} ph-heart" aria-label="Me gusta"></button>
     <span class="cdur"></span>
     <button class="cdots ph ph-dots-three-vertical" aria-label="Opciones"></button>`;
   li.innerHTML = html;
+  li.querySelector(".rdl").onclick = (e) => { e.stopPropagation();
+    dlSongs([s], "solo"); dlProg(s.id, .03);
+    if (dlWhyPaused()) toast("Se descargará cuando vuelva la conexión"); };
+  if (dlSongState(s.id) === "busy") { li.classList.add("dling"); li.style.setProperty("--dlp", Math.max(.03, DLP.get(s.id) || .03)); }
   if (hasPic) li.querySelector("img").src = s.cover;
   li.querySelector(".ct2").textContent = t.title;
   li.querySelector(".ca").innerHTML = expBadge(s) + metaHtml(s);   // badge Explicit + artistas/album clickeables
@@ -7381,10 +7603,11 @@ function renderCollection(d) {
   }
   const cv = $("collectionView");
   const old = cv.querySelector(".col-hero"), oldImg = old && old.querySelector(".cov img");
+  const oldBar = cv.querySelector(".col-bar"), oldTop = cv.querySelector(".col-top"), oldMq = cv.querySelector(".cb-qbox.mob");
   const oldTxt = old ? [".ct", "h1", ".cmeta"].map(q => (old.querySelector(q) || {}).textContent || "") : null;
-  [...cv.children].forEach(c => { if (c !== old) c.remove(); });   // la cabecera del esqueleto se queda (ver abajo)
+  [...cv.children].forEach(c => { if (![old, oldBar, oldTop, oldMq].includes(c)) c.remove(); });   // lo del esqueleto se queda (ver abajo)
   let hero = document.createElement("div"); hero.className = "col-hero";
-  hero.innerHTML = '<div class="cov"><img alt=""><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div><div><div class="ct"></div><h1></h1><div class="cmeta"></div></div>';
+  hero.innerHTML = '<div class="cov"><img alt=""><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div><div class="cinfo"><div class="ct"></div><h1></h1><div class="cmeta"></div><p class="cdesc"></p></div>';
   const heroCover = (libE && libE.ccover) || d.cover || (d.kind === "playlist" ? PL_EMPTY_COVER : "");
   _ctxMeta.col = { kind: d.kind === "album" ? "album" : "playlist", id: _colId, title: d.title || "", cover: heroCover };
   if (heroCover) {
@@ -7409,27 +7632,23 @@ function renderCollection(d) {
     const el = hero.querySelector(q);
     if (el && el.textContent !== oldTxt[i]) el.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
   });
-  const act = document.createElement("div"); act.className = "col-actions";
-  act.appendChild(saveBtn(() => ({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists",
-    title: d.title, subtitle: countSub || d.subtitle || d.creator || "", cover: d.cover })));
-  const more = document.createElement("button"); more.className = "savebtn morebtn"; more.setAttribute("aria-label", "Opciones");
-  more.innerHTML = '<i class="ph ph-dots-three-outline"></i>';
-  more.onclick = (e) => {
-    e.stopPropagation();
-    const r = more.getBoundingClientRect();
-    openCardMenu({ browseId: _colId, kind: d.kind === "album" ? "albums" : "playlists",
-      title: d.title, subtitle: d.subtitle || d.creator || "", cover: d.cover, editable: _colEditable }, r.left, r.bottom + 6, more);
-  };
-  act.appendChild(dlBtn(() => ({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists", title: d.title,
-    subtitle: countSub || d.subtitle || d.creator || "", cover: heroCover, creator: d.creator || "" }), () => songs));
-  act.appendChild(more);
-  act.appendChild(shufBtn());
-  hero.lastElementChild.appendChild(act);
+  // descripcion (dos lineas; "MAS" la despliega)
+  const cd = hero.querySelector(".cdesc");
+  if (d.description) {
+    cd.textContent = d.description;
+    cd.onclick = () => cd.classList.toggle("open");
+  } else cd.remove();
   // se reutiliza el elemento de la cabecera del esqueleto (misma capa): uno nuevo tardaba 2 fotogramas en pintarse
   // en Android y la cabecera desaparecia (solo quedaba la portada)
   if (old && old.isConnected) { old.replaceChildren(...hero.childNodes); old.className = hero.className; hero = old; }
   else cv.appendChild(hero);
-  if (d.description) { const p = document.createElement("p"); p.className = "col-desc"; p.textContent = d.description; cv.appendChild(p); }
+  const cb = colBar({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists", title: d.title, subtitle: countSub || d.subtitle || d.creator || "",
+                      cover: heroCover, creator: d.creator || "", editable: _colEditable, songs: () => songs });
+  const keep = (o, n) => { if (o && o.isConnected) { o.replaceChildren(...n.childNodes); o.className = n.className; return o; } return null; };
+  if (!keep(oldTop, cb.top)) cv.prepend(cb.top);
+  if (!keep(oldBar, cb.bar)) hero.after(cb.bar);
+  const barEl = cv.querySelector(".col-bar");
+  if (!keep(oldMq, cb.mq)) barEl.after(cb.mq);
   const hasPic = d.kind === "playlist";
   const fallbackArtists = d.creator && d.creatorId ? [{ name: d.creator, id: d.creatorId }] : null;
   const songs = d.tracks.map(t => ({ id: t.id, title: t.title, artist: t.artist || d.creator, cover: t.cover || d.cover, type: t.type, duration: t.duration, explicit: t.explicit, artists: (t.artists && t.artists.length) ? t.artists : fallbackArtists, album: d.kind === "album" ? null : t.album }));
@@ -7443,10 +7662,9 @@ function renderCollection(d) {
     p.textContent = t("Esta playlist está vacía. Haz click derecho en cualquier canción y elige \"Añadir a playlist\".");
     cv.appendChild(p);
   }
-  const ul = document.createElement("ul"); ul.className = "ctracks" + (hasPic ? " withpic" : "");
-  vlist(ul, d.tracks.length, i => colTrackRow(d.tracks[i], songs, i, hasPic));
+  COLV = { d, songs, hasPic, sort: "custom", f: { like: false, dl: false }, q: "" };
+  colApply();
   prewarm(songs.slice(0, 2));   // lo mas probable es tocar las primeras: el server las deja listas en disco
-  cv.appendChild(ul);
   navReveal([...cv.children].filter(el => el !== hero));   // recien abierta: lo cargado aparece suave (no de golpe)
   const _inCol = () => current && songs.some(x => x.id === current.id);
   const _syncCovplay = () => { covplayBtn.querySelector("i").className = "ph-fill " + (_inCol() && !audio.paused ? "ph-pause" : "ph-play"); };
@@ -9551,7 +9769,7 @@ eng.onState = () => {
 };
 function syncPlayIcons() {
   // todas: la primera del DOM es la de Me gusta (oculta fuera de esa vista) y la del album abierto no se enteraba
-  document.querySelectorAll(".covplay").forEach(cp => cp._sync && cp._sync());
+  document.querySelectorAll(".covplay, .covplay-sync").forEach(cp => cp._sync && cp._sync());
   document.querySelectorAll("li.playing .play-hint i").forEach(i => i.className = "ph-fill " + (audio.paused ? "ph-play" : "ph-pause"));
   document.querySelectorAll("li:not(.playing) .play-hint i").forEach(i => i.className = "ph-fill ph-play");
 }
@@ -11847,6 +12065,8 @@ function dlMark(id) {   // filas visibles de esa cancion: icono de descargada (y
   document.querySelectorAll('.swq-row[data-id="' + CSS.escape(id) + '"], .qitem').forEach(li => {
     const s = li._song; if (!s || s.id !== id) return;
     li.classList.toggle("isdl", on);
+    if (on) li.classList.remove("dling");
+    if (li.classList.contains("ctrack")) return;
     const a = li.querySelector(".meta .a, .meta .ca"), ic = a && a.querySelector(".dlic");
     if (on && a && !ic) a.insertAdjacentHTML("afterbegin", DL_IC);
     else if (!on && ic) ic.remove();
@@ -11856,6 +12076,7 @@ const DL_IC = '<i class="ph-fill ph-arrow-circle-down dlic" aria-label="Descarga
 function dlRowMark(li, s) {   // al construir una fila de cancion
   if (!isDl(s.id)) return;
   li.classList.add("isdl");
+  if (li.classList.contains("ctrack")) return;   // album / playlist: la fila tenida de acento ya lo indica
   const a = li.querySelector(".meta .a, .meta .ca");
   if (a) a.insertAdjacentHTML("afterbegin", DL_IC);
 }

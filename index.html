@@ -1485,6 +1485,9 @@
   /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
   .nav-snap *, .nav-snap *::before, .nav-snap *::after { animation: none !important; transition: none !important; }
   @media (max-width: 820px) { .nav-snap .abg-snap::after { background: linear-gradient(to bottom, rgb(6 6 8 / .15) 0%, rgb(6 6 8 / 0) 30%, rgb(6 6 8 / .3) 100%); } }
+  .artist-hero2 .sk-bio { display: flex; flex-direction: column; gap: 7px; }
+  .artist-hero2 .sk-bio .ln { display: block; height: 10px; border-radius: 5px; width: 92%; }
+  .artist-hero2 .sk-bio .ln + .ln { width: 64%; }
   .artist-hero2 .sk-maud { display: inline-block; width: 140px; height: 12px; border-radius: 6px; vertical-align: middle; }
   #artistView .askel > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 0; list-style: none; }
   #artistView .askel .sq { width: 44px; height: 44px; border-radius: calc(6px * var(--sq, 1)); corner-shape: squircle; }
@@ -2874,6 +2877,8 @@ const player = $("player"), bg = $("bg");
 const coverKey = (u) => String(u || "").replace(/=[^/=]*$/, "").replace(/\/(?:hq|mq|sd|maxres)?default\.jpg.*$/, "");
 function setBgCover(url) {
   if (!url || bg._url === url) return;
+  if (!bg.classList.contains("on") && bg._url && coverKey(bg._url) !== coverKey(url))   // oculto con otra portada: fuera ya
+    bg.querySelectorAll("canvas").forEach(c => { c.style.transition = "none"; c.classList.remove("on"); void c.offsetWidth; c.style.transition = ""; });
   if (bg._url && coverKey(bg._url) === coverKey(url)) { bg._url = url; return; }   // misma portada, otro tamano
   bg._url = url;
   const im = new Image();
@@ -6294,19 +6299,22 @@ function refineExactPlays(ul, items) {
 let _artistSeed = null, _artistId = null;
 /* imagen del artista a toda la ventana (#abg fixed, detras del sidebar glass); lo=placeholder borroso, hi=alta calidad */
 function setArtistBg(loUrl, hiUrl) {
-  const a = $("abg");
-  a.querySelector(".lo").style.backgroundImage = loUrl ? `url("${loUrl}")` : "";
-  const h = a.querySelector(".hi");
-  h.classList.remove("show");
-  h.style.backgroundImage = hiUrl ? `url("${hiUrl}")` : "";
-  if (hiUrl) {
-    const im = new Image();
-    im.onload = () => requestAnimationFrame(() => h.classList.add("show"));
-    im.src = hiUrl;
-    if (im.complete) requestAnimationFrame(() => h.classList.add("show"));
+  // solo se toca lo que cambia: volver a poner la misma imagen (al llegar los datos del artista) la repintaba y el
+  // fondo parpadeaba
+  const a = $("abg"), lo = a.querySelector(".lo"), h = a.querySelector(".hi");
+  const lv = loUrl ? `url("${loUrl}")` : "", hv = hiUrl ? `url("${hiUrl}")` : "";
+  if (lo._u !== lv) { lo._u = lv; lo.style.backgroundImage = lv; }
+  if (h._u !== hv) {
+    h._u = hv; h.classList.remove("show"); h.style.backgroundImage = hv;
+    if (hiUrl) {
+      const im = new Image();
+      im.onload = () => requestAnimationFrame(() => { if (h._u === hv) h.classList.add("show"); });
+      im.src = hiUrl;
+      if (im.complete) requestAnimationFrame(() => h.classList.add("show"));
+    }
   }
   a.style.opacity = "";
-  a.classList.toggle("on", !!(loUrl || hiUrl));
+  const on = !!(loUrl || hiUrl); if (a.classList.contains("on") !== on) a.classList.toggle("on", on);
 }
 function clearArtistBg() {
   const a = $("abg"); if (!a.classList.contains("on")) { a.style.opacity = ""; return; }
@@ -6343,8 +6351,10 @@ function openArtist(browseId, push = true, seed = null) {
 }
 function artistSeed(seed) {   // pinta de inmediato lo que ya sabemos (portada + nombre) + esqueleto shimmer
   const av = $("artistView"); av.innerHTML = "";
-  const hero = document.createElement("div"); hero.className = "artist-hero2";
-  hero.innerHTML = '<div class="hero-bg lo"></div><div class="info"><h1></h1><div class="maud"><span class="ln shimmer sk-maud"></span></div></div>';
+  const hero = document.createElement("div"); hero.className = "artist-hero2 seed";
+  // oyentes y descripcion en carga: reservan su sitio (al llegar no empujan los botones)
+  hero.innerHTML = '<div class="hero-bg lo"></div><div class="hero-bg hi"></div><div class="info"><h1></h1><div class="maud"><span class="ln shimmer sk-maud"></span></div>'
+    + '<div class="bio sk-bio"><span class="ln shimmer"></span><span class="ln shimmer"></span></div></div>';
   setArtistBg(seed.cover || "", null);
   hero.querySelector("h1").textContent = seed.title || "Artista";
   const id = _artistId, aact = document.createElement("div"); aact.className = "col-actions";
@@ -6356,7 +6366,7 @@ function artistSeed(seed) {   // pinta de inmediato lo que ya sabemos (portada +
   hero.querySelector(".info").appendChild(aact);
   av.appendChild(hero);
   // canciones mas escuchadas: filas como las de verdad (portada + titulo + reproducciones)
-  const top = document.createElement("section"); top.className = "ashelf";
+  const top = document.createElement("section"); top.className = "ashelf seedtop";
   const th = document.createElement("h3"); th.classList.add("static"); th.textContent = t("Canciones más escuchadas"); top.appendChild(th);
   const tul = document.createElement("ul"); tul.className = "asongs askel";
   for (let i = 0; i < 5; i++) {
@@ -6378,29 +6388,48 @@ function artistSeed(seed) {   // pinta de inmediato lo que ya sabemos (portada +
   }
 }
 function renderArtist(d) {
-  const av = $("artistView"); av.innerHTML = "";
-  const hero = document.createElement("div"); hero.className = "artist-hero2";
-  // dos capas: lo (baja calidad, borrosa, instantanea desde la card cacheada) + hi (alta calidad, aparece encima al cargar)
-  // la lo siempre queda debajo => sin parpadeo a negro durante el swap
-  hero.innerHTML = '<div class="hero-bg lo"></div><div class="hero-bg hi"></div><div class="info"><h1></h1><div class="maud"></div><div class="bio"></div></div>';
+  const av = $("artistView");
+  const sh = av.querySelector(".artist-hero2.seed"), seedTop = av.querySelector("section.seedtop");
+  [...av.children].forEach(c => { if (c !== sh && c !== seedTop) c.remove(); });
+  let hero = sh;
+  if (hero) {   // la del esqueleto: mismo nombre y botones; se rellenan oyentes y descripcion en su sitio
+    hero.classList.remove("seed");
+    const info = hero.querySelector(".info");
+    info.querySelector(".maud").textContent = ""; const ob = info.querySelector(".bio"); ob.className = "bio"; ob.textContent = "";
+  } else {
+    hero = document.createElement("div"); hero.className = "artist-hero2";
+    // dos capas: lo (baja calidad, borrosa, instantanea desde la card cacheada) + hi (alta calidad, aparece encima al cargar)
+    // la lo siempre queda debajo => sin parpadeo a negro durante el swap
+    hero.innerHTML = '<div class="hero-bg lo"></div><div class="hero-bg hi"></div><div class="info"><h1></h1><div class="maud"></div><div class="bio"></div></div>';
+  }
   const seedCover = _artistSeed && _artistSeed.cover;
   setArtistBg(seedCover || d.image || "", d.image || null);
   _ctxMeta.art = { kind: "artist", id: _artistId, title: d.name || "", cover: seedCover || d.image || "" };
-  hero.querySelector("h1").textContent = d.name || "Artista";
+  const h1 = hero.querySelector("h1"); if (h1.textContent !== (d.name || "Artista")) h1.textContent = d.name || "Artista";
   const maud = hero.querySelector(".maud"); maud.textContent = d.subtitle || ""; if (!d.subtitle) maud.style.display = "none";
   const bio = hero.querySelector(".bio"); bio.textContent = d.description || "";
   if (!d.description) bio.style.display = "none"; else bio.onclick = () => bio.classList.toggle("expanded");
-  const aact = document.createElement("div"); aact.className = "col-actions";
-  aact.appendChild(saveBtn(() => ({ id: _artistId, kind: "artists", title: d.name, subtitle: "Artista", cover: d.image })));
-  const shb = document.createElement("button"); shb.className = "savebtn morebtn"; shb.setAttribute("aria-label", t("Compartir"));
-  shb.innerHTML = '<i class="ph ph-export"></i>';
-  shb.onclick = (e) => { e.stopPropagation(); shareItem(_artistSeed && _artistSeed.kind === "profiles" ? "user" : "artist", _artistId, d.name, ""); };
-  aact.appendChild(shb);
-  hero.querySelector(".info").appendChild(aact);
-  av.appendChild(hero);
+  if (!sh) {   // sin esqueleto: botones nuevos
+    const aact = document.createElement("div"); aact.className = "col-actions";
+    aact.appendChild(saveBtn(() => ({ id: _artistId, kind: "artists", title: d.name, subtitle: "Artista", cover: d.image })));
+    const shb = document.createElement("button"); shb.className = "savebtn morebtn"; shb.setAttribute("aria-label", t("Compartir"));
+    shb.innerHTML = '<i class="ph ph-export"></i>';
+    shb.onclick = (e) => { e.stopPropagation(); shareItem(_artistSeed && _artistSeed.kind === "profiles" ? "user" : "artist", _artistId, d.name, ""); };
+    aact.appendChild(shb);
+    hero.querySelector(".info").appendChild(aact);
+    av.appendChild(hero);
+  } else {   // los del esqueleto se quedan (ya hacen lo mismo); la descripcion se coloca antes que ellos
+    const info = hero.querySelector(".info"), ac = info.querySelector(".col-actions");
+    if (ac) info.insertBefore(hero.querySelector(".bio"), ac);
+  }
+  const fresh = [];   // lo nuevo, que entra con fundido
+  let topUsed = false;
   (d.sections || []).forEach(sec => {
-    const el = document.createElement("section"); el.className = "ashelf";
-    const h = document.createElement("h3"); el.appendChild(h);
+    const reuse = !topUsed && seedTop && !sec.promo && sec.kind === "songs";   // la seccion de canciones del esqueleto
+    const el = reuse ? seedTop : document.createElement("section");
+    if (reuse) { topUsed = true; el.classList.remove("seedtop"); el.querySelectorAll("ul").forEach(u => u.remove()); }
+    else { el.className = "ashelf"; fresh.push(el); }
+    const h = reuse ? el.querySelector("h3") : document.createElement("h3"); if (!reuse) el.appendChild(h);
     if (sec.promo) {   // la promo de YT Music (nuevo video musical): tarjeta propia, no un carrusel de uno
       h.textContent = t(sec.title); h.classList.add("static");
       sec.items.forEach(it => {
@@ -6416,10 +6445,11 @@ function renderArtist(d) {
         el.appendChild(c);
       });
     } else if (sec.kind === "songs") {
-      h.textContent = sec.title; h.classList.add("static");
+      if (h.textContent !== sec.title) { h.textContent = sec.title; if (reuse) h.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 260 }); }
+      h.classList.add("static");
       const ul = document.createElement("ul"); ul.className = "asongs";
       sec.items.forEach((s, i) => ul.appendChild(songLi(s, sec.items, i)));
-      el.appendChild(ul);
+      el.appendChild(ul); if (reuse) fresh.push(ul);
       refineExactPlays(ul, sec.items);
     } else {
       h.innerHTML = '<span></span><i class="ph ph-caret-right chev"></i>';
@@ -6431,7 +6461,9 @@ function renderArtist(d) {
     }
     av.appendChild(el);
   });
-  navReveal([...av.children].filter(el => el !== hero));   // recien abierto: lo cargado aparece suave
+  // recien abierto: entra suave solo lo nuevo (lo del esqueleto que ya se veia se queda quieto) y lo de la cabecera
+  // que aparece en su sitio (oyentes, descripcion)
+  navReveal([...fresh, ...[...hero.querySelectorAll(".maud, .bio")].filter(x => x.textContent)]);
   // sin publicar (unreleased): albumes (recopilaciones) y canciones en un carrusel como el resto, tras "Actuaciones
   // en directo". Se pide aparte (la primera vez tarda unos segundos: Genius + YouTube) y solo aparece si hay algo
   if (d.name && !(_artistSeed && _artistSeed.kind === "profiles")) {
@@ -6582,6 +6614,11 @@ const navMap = (O, src, tgt) => {
   return `translate3d(${src.left - O.left + k * (O.left - tgt.left)}px, ${src.top - O.top + k * (O.top - tgt.top)}px, 0) scale(${k})`;
 };
 var _navSc = null;   // scroll de la pagina que se deja (antes de que la nueva lo ponga a 0)
+function navPark(w) {   // pone la copia (y quita la de la navegacion anterior, ya invisible)
+  if (navPark._w && navPark._w !== w) navPark._w.remove();
+  navPark._w = w;
+  document.body.appendChild(w); w.querySelector("main").scrollTop = w._st;
+}
 function navSnap() {   // antes de cambiar de pagina
   _navSc = _main.scrollTop;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
@@ -6614,6 +6651,19 @@ function navSnap() {   // antes de cambiar de pagina
     w.appendChild(ac);
   }
   const mm = document.createElement("main"); mm.style.padding = cs.padding;   // el relleno de la pagina que se va
+  mm.style.right = "auto"; mm.style.width = _main.clientWidth + "px"; mm.style.boxSizing = "border-box";   // ancho util identico
+  ["mUser", "mAdd"].forEach(id => {   // botones flotantes de la pagina que se va: se van con ella
+    const b = $(id); if (!b || !b.getClientRects().length || getComputedStyle(b).display === "none" || b.classList.contains("hid")) return;
+    const br = b.getBoundingClientRect(), bc = b.cloneNode(true), bs = getComputedStyle(b);   // (mismo id: sus estilos)
+    const set = { position: "absolute", left: br.left - mr.left + "px", top: br.top - mr.top + "px", right: "auto", bottom: "auto",
+                  width: br.width + "px", height: br.height + "px", margin: "0", "z-index": "3", display: bs.display, transform: "none", opacity: bs.opacity,
+                  // su aspecto depende de la vista (body[data-mv]): se copia tal cual se ve ahora
+                  background: bs.background, "border-radius": bs.borderRadius, "corner-shape": bs.getPropertyValue("corner-shape") || "round",
+                  border: bs.border, "box-shadow": bs.boxShadow, color: bs.color, "font-size": bs.fontSize,
+                  "align-items": bs.alignItems, "justify-content": bs.justifyContent, padding: bs.padding };
+    for (const k in set) bc.style.setProperty(k, set[k], "important");
+    w._fx = (w._fx || []).concat(bc);
+  });
   // la copia se congela como se ve ahora: las reglas de la vista nueva (p.ej. ocultar la barra de busqueda en un
   // album) ya no la descolocan (era el "salto" de la lista hacia arriba al tocar)
   const frz = (from, to) => to.style.setProperty("display", getComputedStyle(from).display, "important");
@@ -6622,7 +6672,7 @@ function navSnap() {   // antes de cambiar de pagina
     if (k.classList.contains("topbar")) { const A = k.querySelectorAll("*"), B = c.querySelectorAll("*"); A.forEach((e, i) => B[i] && frz(e, B[i])); }
     mm.appendChild(c);
   });
-  w.appendChild(mm); w._st = _main.scrollTop;
+  w.appendChild(mm); (w._fx || []).forEach(x => w.appendChild(x)); w._st = _main.scrollTop;
   w._src = _tapSrc && Date.now() - _tapSrc.at < 900 ? _tapSrc : null;   // portada tocada (al entrar)
   w._tgt = navTarget();   // portada de la pagina que se deja (al volver)
   w._mr = mr;
@@ -6651,7 +6701,9 @@ function navFly(src) {
   }
   const done = () => {
     host.classList.remove("nav-flying");
-    f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: art ? 220 : 90, fill: "forwards" }).finished.then(() => f.remove(), () => f.remove());
+    // artista: su foto de fondo tarda .45 s en aparecer debajo; la que vuela se desvanece cuando ya esta entera
+    f.animate([{ opacity: 1 }, { opacity: 1, offset: art ? .6 : 0 }, { opacity: 0 }], { duration: art ? 760 : 90, fill: "forwards" })
+      .finished.then(() => f.remove(), () => f.remove());
   };
   an.finished.then(done, done);
 }
@@ -6672,8 +6724,8 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
   // sin fondo opaco en la pagina nueva: su fondo difuminado (#bg / foto del artista) se ilumina a su ritmo por debajo.
   // Las animaciones de la copia terminan quietas (fill) y la copia se quita al acabar: antes volvia a verse entera un
   // instante (el parpadeo de la ventana anterior)
-  document.body.appendChild(w); w.querySelector("main").scrollTop = w._st;
-  const gone = () => w.remove();
+  navPark(w);
+  const gone = () => {};   // queda invisible (fill) hasta la siguiente navegacion
   if (dir > 0) {
     const src = w._src;
     _curZ = src && { left: src.left, top: src.top, width: src.width, height: src.height };
@@ -6703,8 +6755,8 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
 // carpetas: la copia de la pagina anterior queda debajo y se apaga (sin el fondo negro mientras la carpeta crece)
 function navUnder(w) {
   if (!w || w.desk) return;
-  document.body.appendChild(w); w.querySelector("main").scrollTop = w._st; w.style.zIndex = "0";
-  const gone = () => w.remove();
+  navPark(w); w.style.zIndex = "0";
+  const gone = () => {};
   w.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.95)" }], { duration: 420, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" })
     .finished.then(gone, gone);
 }

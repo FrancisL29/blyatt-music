@@ -6683,8 +6683,11 @@ function navSnap() {   // antes de cambiar de pagina
   // la copia se congela como se ve ahora: las reglas de la vista nueva (p.ej. ocultar la barra de busqueda en un
   // album) ya no la descolocan (era el "salto" de la lista hacia arriba al tocar)
   const frz = (from, to) => to.style.setProperty("display", getComputedStyle(from).display, "important");
+  const frzBox = (from, to) => { const cs2 = getComputedStyle(from); ["padding", "margin"].forEach(k => to.style.setProperty(k, cs2[k], "important")); };
   kids.forEach(k => {
     const c = k.cloneNode(true); frz(k, c);
+    const A2 = k.querySelectorAll(".col-hero, .artist-hero2, .col-hero > *"), B2 = c.querySelectorAll(".col-hero, .artist-hero2, .col-hero > *");
+    A2.forEach((e, i) => B2[i] && frzBox(e, B2[i]));
     if (k.classList.contains("topbar")) { const A = k.querySelectorAll("*"), B = c.querySelectorAll("*"); A.forEach((e, i) => B[i] && frz(e, B[i])); }
     mm.appendChild(c);
   });
@@ -7176,8 +7179,8 @@ function renderCollection(d) {
   const cv = $("collectionView");
   const old = cv.querySelector(".col-hero"), oldImg = old && old.querySelector(".cov img");
   const oldTxt = old ? [".ct", "h1", ".cmeta"].map(q => (old.querySelector(q) || {}).textContent || "") : null;
-  cv.innerHTML = "";
-  const hero = document.createElement("div"); hero.className = "col-hero";
+  [...cv.children].forEach(c => { if (c !== old) c.remove(); });   // la cabecera del esqueleto se queda (ver abajo)
+  let hero = document.createElement("div"); hero.className = "col-hero";
   hero.innerHTML = '<div class="cov"><img alt=""><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div><div><div class="ct"></div><h1></h1><div class="cmeta"></div></div>';
   const heroCover = (libE && libE.ccover) || d.cover || (d.kind === "playlist" ? PL_EMPTY_COVER : "");
   _ctxMeta.col = { kind: d.kind === "album" ? "album" : "playlist", id: _colId, title: d.title || "", cover: heroCover };
@@ -7219,7 +7222,10 @@ function renderCollection(d) {
   act.appendChild(more);
   act.appendChild(shufBtn());
   hero.lastElementChild.appendChild(act);
-  cv.appendChild(hero);
+  // se reutiliza el elemento de la cabecera del esqueleto (misma capa): uno nuevo tardaba 2 fotogramas en pintarse
+  // en Android y la cabecera desaparecia (solo quedaba la portada)
+  if (old && old.isConnected) { old.replaceChildren(...hero.childNodes); old.className = hero.className; hero = old; }
+  else cv.appendChild(hero);
   if (d.description) { const p = document.createElement("p"); p.className = "col-desc"; p.textContent = d.description; cv.appendChild(p); }
   const hasPic = d.kind === "playlist";
   const fallbackArtists = d.creator && d.creatorId ? [{ name: d.creator, id: d.creatorId }] : null;

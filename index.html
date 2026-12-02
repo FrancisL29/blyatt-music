@@ -732,7 +732,7 @@
   #ctxpv .pvart.fld { background: linear-gradient(140deg, #3c3c47, #23232b); }
   .pin-wrap { position: relative; display: block; line-height: 0; flex: none; }
   .pin-act { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; corner-shape: round;
-             display: grid; place-items: center; font-size: .72rem; color: #fff; background: rgb(28 28 34 / .94);
+             display: grid; place-items: center; font-size: .8rem; line-height: 1; color: #fff; background: rgb(28 28 34 / .94);
              box-shadow: 0 0 0 2px var(--bg), 0 4px 10px rgb(0 0 0 / .4); pointer-events: none; }
   .lib-item .pin-act { width: 16px; height: 16px; right: -4px; bottom: -4px; font-size: .55rem; box-shadow: 0 0 0 1.5px #121217; }
   .pinic { color: var(--muted); font-size: .85em; margin-right: 4px; vertical-align: -1px; }
@@ -1554,6 +1554,8 @@
   #ctxmenu .cm-caret { margin-left: auto; font-size: .9rem; color: var(--muted); }
   #ctxmenu .cm-danger, #ctxmenu .cm-danger > i:first-child { color: #ff6b6b; opacity: 1; }
   #ctxmenu .cm-back { color: var(--muted); font-weight: 600; }
+  #ctxmenu .cm-sel, #ctxmenu .cm-sel > i:first-child { color: var(--accent); opacity: 1; }
+  #ctxmenu .cm-sel { font-weight: 650; background: color-mix(in srgb, var(--accent) 12%, transparent); }
   #ctxmenu .cm-img { flex: none; width: 30px; height: 30px; aspect-ratio: 1 !important; margin: -4px 0; object-fit: cover; background: #1a1a20;
                      border-radius: calc(6px * var(--sq, 1)); corner-shape: squircle; }
   .cm-sep { height: 1px; margin: 4px 16px; background: rgb(255 255 255 / .08); }
@@ -5920,7 +5922,7 @@ function pinTapOpt(entry) {
   const p = getPins().find(x => x.id === entry.id); if (!p || !PIN_TAP_KINDS.includes(p.k)) return null;
   const cur = p.tap || "open";
   const go = entry.kind === "artists" ? "Ir al artista" : entry.kind === "albums" ? "Ir al álbum" : "Ir a la playlist";
-  const o = (act, ic, label) => [cur === act ? "ph-check" : ic, label, () => setPinTap(entry.id, act)];
+  const o = (act, ic, label) => [ic, label, () => setPinTap(entry.id, act), null, null, false, cur === act ? "cm-sel" : ""];
   return ["ph-hand-tap", "Al tocar", null, [o("open", "ph-arrow-square-out", go), o("play", "ph-play", "Reproducir"), o("shuffle", "ph-shuffle", "Aleatorio")]];
 }
 async function pinRun(p) {   // reproducir / aleatorio desde el fijado, sin abrirlo
@@ -5951,7 +5953,7 @@ function pinDeco(el, p) {   // insignia + toque segun la accion elegida
     let wrap = im.parentElement.classList.contains("pin-wrap") ? im.parentElement : null;
     if (!wrap) { wrap = document.createElement("span"); wrap.className = "pin-wrap"; im.replaceWith(wrap); wrap.appendChild(im); }
     const b = document.createElement("span"); b.className = "pin-act";
-    b.innerHTML = `<i class="ph-bold ${act === "shuffle" ? "ph-shuffle" : "ph-play"}"></i>`;
+    b.innerHTML = `<i class="${act === "shuffle" ? "ph ph-shuffle" : "ph-fill ph-play"}"></i>`;
     wrap.appendChild(b);
   }
   el.onclick = (e) => { e.preventDefault(); e.stopPropagation(); pinRun(p); };
@@ -7025,8 +7027,8 @@ function cmGroup(o) {
 }
 function cmSep() { const d = document.createElement("div"); d.className = "cm-sep"; return d; }
 function cmBtn(m, o, cls) {
-  const [ic, label, fn, sub, img, keep] = o;   // keep: la opcion sigue con el menu (p.ej. abre la subventana de playlists)
-  const b = document.createElement("button"); if (cls) b.className = cls;
+  const [ic, label, fn, sub, img, keep, xcls] = o;   // keep: la opcion sigue con el menu; xcls: clase extra (cm-sel = elegida)
+  const b = document.createElement("button"); if (cls || xcls) b.className = [cls, xcls].filter(Boolean).join(" ");
   b.innerHTML = (img ? '<img class="cm-img" alt="">' : `<i class="ph ${ic || "cm-noic"}"></i>`) + "<span></span>" + (sub || keep ? '<i class="ph ph-caret-right cm-caret"></i>' : "");
   if (img) b.querySelector("img").src = img;
   b.querySelector("span").textContent = t(label);

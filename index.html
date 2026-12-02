@@ -1470,7 +1470,37 @@
   #ctxmenu button, #ctxsub button { display: flex; align-items: center; gap: 14px; width: 100%; border: none; background: none;
                     color: var(--text); cursor: pointer; font: inherit; font-size: .95rem; padding: 11px 16px; text-align: left;
                     transition: background .12s; }
-  #ctxmenu button:hover, #ctxmenu button:active, #ctxsub button:hover { background: rgb(255 255 255 / .08); }
+  /* el resaltado al pasar solo con raton: en tactil el :hover se quedaba pegado en el boton que aparecia bajo el dedo
+     al abrir el menu con un toque largo */
+  @media (hover: hover) and (pointer: fine) { #ctxmenu button:hover, #ctxsub button:hover { background: rgb(255 255 255 / .08); } }
+  #ctxmenu button:active { background: rgb(255 255 255 / .1); }
+  /* "Añadir a playlist": la cancion arriba y debajo una subventana con las playlists en cuadricula */
+  #plgrid { position: fixed; z-index: 20; display: none; flex-direction: column; box-sizing: border-box; overflow: hidden;
+            border-radius: calc(20px * var(--sq, 1)); corner-shape: squircle;
+            background: var(--grain), rgb(36 36 42 / .8); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+            box-shadow: 0 22px 60px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(255 255 255 / .12); will-change: transform; }
+  #plgrid.show { display: flex; }
+  body.perf #plgrid { background: #111116; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .pg-head { display: flex; align-items: center; gap: 10px; padding: 14px 10px 10px 18px; font-weight: 700; font-size: 1.05rem; flex: none; }
+  .pg-head span { flex: 1; }
+  .pg-head button { border: none; background: rgb(255 255 255 / .1); color: var(--text); width: 32px; height: 32px; border-radius: 50%; corner-shape: round;
+                    display: grid; place-items: center; font-size: 1rem; cursor: pointer; }
+  .pg-grid { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid;
+             grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 16px 12px; padding: 4px 16px 20px; align-content: start; }
+  .pg-grid::-webkit-scrollbar { display: none; }
+  .pg-tile { border: none; background: none; color: var(--text); font: inherit; text-align: left; padding: 0; cursor: pointer; min-width: 0;
+             display: flex; flex-direction: column; gap: 7px; -webkit-tap-highlight-color: transparent; }
+  .pg-tile img, .pg-new { width: 100%; aspect-ratio: 1 !important; height: auto; object-fit: cover; background: #1a1a20; display: block;
+                          border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; transition: transform .18s cubic-bezier(.2,.9,.3,1.3), filter .18s; }
+  .pg-new { display: grid; place-items: center; font-size: 2.1rem; color: rgb(255 255 255 / .85); background: rgb(255 255 255 / .08); }
+  .pg-tile:active img, .pg-tile:active .pg-new { transform: scale(.94); filter: brightness(.85); }
+  @media (hover: hover) and (pointer: fine) { .pg-tile:hover img, .pg-tile:hover .pg-new { filter: brightness(1.12); } }
+  /* portadas 16:9 (videos): la regla global img.wide las dejaba anchas; aqui siempre cuadradas */
+  #plgrid .pg-tile img, #ctxpv img { aspect-ratio: 1 !important; }
+  #plgrid .pg-tile img, #ctxpv.big img { height: auto !important; }
+  #ctxpv:not(.big) img { height: 62px !important; }
+  #ctxmenu .cm-img { height: 30px !important; }
+  .pg-tile span { font-size: .84rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #ctxmenu button > i:first-child { flex: none; width: 1.2rem; font-size: 1.2rem; color: var(--text); opacity: .85; text-align: center; }
   #ctxmenu button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #ctxmenu .cm-caret { margin-left: auto; font-size: .9rem; color: var(--muted); }
@@ -2441,6 +2471,7 @@
 <div id="ctxbk"></div>
 <div id="ctxpv"></div>
 <div id="ctxmenu"></div>
+<div id="plgrid"></div>
 <div id="ctxsub"></div>
 
 <div id="gmodal" hidden>
@@ -6572,12 +6603,12 @@ function cmGroup(o) {
 }
 function cmSep() { const d = document.createElement("div"); d.className = "cm-sep"; return d; }
 function cmBtn(m, o, cls) {
-  const [ic, label, fn, sub, img] = o;
+  const [ic, label, fn, sub, img, keep] = o;   // keep: la opcion sigue con el menu (p.ej. abre la subventana de playlists)
   const b = document.createElement("button"); if (cls) b.className = cls;
-  b.innerHTML = (img ? '<img class="cm-img" alt="">' : `<i class="ph ${ic || "cm-noic"}"></i>`) + "<span></span>" + (sub ? '<i class="ph ph-caret-right cm-caret"></i>' : "");
+  b.innerHTML = (img ? '<img class="cm-img" alt="">' : `<i class="ph ${ic || "cm-noic"}"></i>`) + "<span></span>" + (sub || keep ? '<i class="ph ph-caret-right cm-caret"></i>' : "");
   if (img) b.querySelector("img").src = img;
   b.querySelector("span").textContent = t(label);
-  b.onclick = (e) => { e.stopPropagation(); if (sub) { cmDrill(m, o); return; } closeMenu(); fn(); };
+  b.onclick = (e) => { e.stopPropagation(); if (sub) { cmDrill(m, o); return; } if (keep) { fn(); return; } closeMenu(); fn(); };
   return b;
 }
 function cmFill(m, opts, item) {
@@ -6618,25 +6649,29 @@ function closeMenu(instant) {
   const m = $("ctxmenu"), pv = $("ctxpv"), bk = $("ctxbk");
   $("ctxsub").classList.remove("show"); m._op = null;
   document.querySelectorAll(".menuopen").forEach(x => x.classList.remove("menuopen"));
-  const was = m.classList.contains("show"), from = CM.from, hadPv = pv.classList.contains("show");
+  const pg = $("plgrid"), hadPg = pg.classList.contains("show"), menuWas = m.classList.contains("show");
+  const was = menuWas || hadPg, from = CM.from, hadPv = pv.classList.contains("show");
   m.classList.remove("show"); bk.classList.remove("on");
   const tok = ++CM.tok;
   const done = () => {
     if (tok !== CM.tok) return;
-    m.classList.remove("closing"); pv.classList.remove("show");
-    m.getAnimations().forEach(a => a.cancel()); pv.getAnimations().forEach(a => a.cancel());
+    m.classList.remove("closing"); pv.classList.remove("show"); pg.classList.remove("show");
+    m.getAnimations().forEach(a => a.cancel()); pv.getAnimations().forEach(a => a.cancel()); pg.getAnimations().forEach(a => a.cancel());
     document.querySelectorAll(".cm-lift").forEach(x => x.classList.remove("cm-lift"));
   };
   if (instant === true || !was) { done(); return; }
-  m.classList.add("closing");
-  m.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.9)" }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+  if (menuWas) {
+    m.classList.add("closing");
+    m.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.9)" }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+  }
+  if (hadPg) pg.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(36px) scale(.97)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
   if (hadPv) {
     const r = pv.getBoundingClientRect();
     const k = from && from.big ? [{ transform: "none" }, { transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) scale(${from.width / r.width})` }]
       : [{ transform: "none", opacity: 1 }, { transform: "scale(.94)", opacity: 0 }];
     pv.animate(k, { duration: 230, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" });
   }
-  setTimeout(done, hadPv ? 240 : 160);
+  setTimeout(done, hadPv || hadPg ? 240 : 160);
 }
 function cmPreview(pv) {
   const el = $("ctxpv");
@@ -6690,7 +6725,9 @@ function showMenu(opts, x, y, li, pv) {
             Object.assign({}, CM_SPRING, { delay: 30, fill: "backwards" }));
 }
 $("ctxbk").oncontextmenu = (e) => { e.preventDefault(); closeMenu(); };
-addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ctxmenu").classList.contains("show")) { e.stopPropagation(); closeMenu(); } }, true);
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && ($("ctxmenu").classList.contains("show") || $("plgrid").classList.contains("show"))) { e.stopPropagation(); closeMenu(); }
+}, true);
 function openSubMenu() {}   // (antes: submenu lateral en hover; ahora se abre dentro del menu)
 // como "Agregar a la cola" de Spotify: tras lo que ya pusiste en cola y antes de las recomendaciones. Copia del
 // objeto: la misma cancion puede estar dos veces en la cola sin compartir indice
@@ -6796,8 +6833,13 @@ document.addEventListener("click", e => {
     }
   }
 }, true);
-document.addEventListener("click", e => { if (!$("ctxmenu").contains(e.target)) closeMenu(); });
-document.addEventListener("scroll", (e) => { if (!$("ctxmenu").contains(e.target)) closeMenu(true); }, true);
+document.addEventListener("click", e => { if (!$("ctxmenu").contains(e.target) && !$("plgrid").contains(e.target)) closeMenu(); });
+// un scroll debajo cierra los menus de boton; con el fondo difuminado (menu de un elemento, subventana de playlists) no:
+// ahi nadie puede desplazar la pagina y los scrolls que llegan son automaticos (p.ej. la letra en Reproduciendo)
+document.addEventListener("scroll", (e) => {
+  if ($("ctxbk").classList.contains("on") || $("ctxmenu").contains(e.target) || $("plgrid").contains(e.target)) return;
+  closeMenu(true);
+}, true);
 function renderCollection(d) {
   _colKind = d.kind;
   const libE = getLibrary().find(x => x.id === _colId);
@@ -8407,14 +8449,55 @@ function plPickOpts(s) {
     .forEach(p => opts.push(["ph-playlist", p.title, () => addToPl(p, s), null, p.ccover || p.cover || PL_EMPTY_COVER]));
   return opts;
 }
-// "Añadir a playlist" dentro de otro menu: se abre en el mismo menu (como "Añadir a carpeta")
-function plPickOpt(s, ic) {
-  if (!_authSt.logged_in) return [ic || "ph-playlist", "Añadir a playlist", () => toast("Inicia sesión con Google para usar playlists")];
-  return [ic || "ph-playlist", "Añadir a playlist", null, plPickOpts(s)];
-}
-function openPlPicker(s, x, y, li) {
+// "Añadir a playlist" en un menu: el menu se va, la cancion sube arriba y debajo se abre la subventana de playlists
+function plPickOpt(s, ic) { return [ic || "ph-playlist", "Añadir a playlist", () => openPlGrid(s), null, null, true]; }
+function openPlPicker(s) { openPlGrid(s); }
+function openPlGrid(s) {
   if (!_authSt.logged_in) { toast("Inicia sesión con Google para usar playlists"); return; }
-  showMenu(plPickOpts(s), x, y, li);
+  const m = $("ctxmenu"), el = $("ctxpv"), pg = $("plgrid");
+  ++CM.tok;   // cancela un cierre a medias
+  if (m.classList.contains("show")) {   // el menu se desvanece
+    m.classList.remove("show"); m.classList.add("closing");
+    m.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.9)" }], { duration: 160, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+    setTimeout(() => { if (!m.classList.contains("show")) { m.classList.remove("closing"); m.getAnimations().forEach(a => a.cancel()); } }, 170);
+  }
+  document.querySelectorAll(".cm-lift").forEach(x => x.classList.remove("cm-lift"));
+  $("ctxbk").classList.add("on");   // el fondo sigue difuminado
+  const W = innerWidth, H = innerHeight, cs = getComputedStyle(document.documentElement);
+  const sat = parseFloat(cs.getPropertyValue("--sat")) || 0, sab = parseFloat(cs.getPropertyValue("--sab")) || 0;
+  const pw = Math.min(W - 24, 560), left = Math.round((W - pw) / 2), top = sat + 14;
+  // la cancion: la vista previa del menu sube arriba (o aparece si el menu no la tenia)
+  const r0 = el.classList.contains("show") ? el.getBoundingClientRect() : null;
+  el.getAnimations().forEach(a => a.cancel());
+  if (!r0) cmPreview({ cover: s.cover, title: s.title, sub: s.artist, open: () => playFromList([s], 0) });
+  el.classList.remove("big", "round");
+  Object.assign(el.style, { left: left + "px", top: top + "px", width: pw + "px" });
+  const r1 = el.getBoundingClientRect();
+  if (r0) el.animate([{ transform: `translate(${r0.left - r1.left}px, ${r0.top - r1.top}px) scale(${r0.width / r1.width})` }, { transform: "none" }], CM_SPRING);
+  else el.animate([{ opacity: 0, transform: "translateY(-14px) scale(.94)" }, { opacity: 1, transform: "none" }], CM_SPRING);
+  CM.from = null;   // al cerrar se desvanece (no vuelve a la tarjeta)
+  // subventana: playlists propias y colaborativas en cuadricula, con su portada
+  pg.innerHTML = '<div class="pg-head"><span></span><button aria-label="Cerrar"><i class="ph ph-x"></i></button></div><div class="pg-grid"></div>';
+  pg.querySelector(".pg-head span").textContent = t("Añadir a playlist");
+  pg.querySelector(".pg-head button").onclick = (e) => { e.stopPropagation(); closeMenu(); };
+  const grid = pg.querySelector(".pg-grid");
+  const tile = (img, label, fn) => {
+    const b = document.createElement("button"); b.className = "pg-tile";
+    b.innerHTML = (img ? '<img alt="">' : '<div class="pg-new"><i class="ph ph-plus"></i></div>') + "<span></span>";
+    if (img) b.querySelector("img").src = img;
+    b.querySelector("span").textContent = label;
+    b.onclick = (e) => { e.stopPropagation(); closeMenu(); fn(); };
+    grid.appendChild(b);
+  };
+  tile(null, t("Nueva playlist…"), () => openPlModal());
+  getLibrary().filter(e => e.kind === "playlists" && e.editable).forEach(p => tile(p.ccover || p.cover || PL_EMPTY_COVER, p.title, () => addToPl(p, s)));
+  const ptop = r1.bottom + 10;
+  Object.assign(pg.style, { left: left + "px", top: ptop + "px", width: pw + "px", height: Math.min(H - sab - 12 - ptop, 680) + "px" });
+  pg.classList.add("show");
+  pg.animate([{ opacity: 0, transform: "translateY(48px) scale(.96)" }, { opacity: 1, offset: .35 }, { opacity: 1, transform: "none" }],
+             Object.assign({}, CM_SPRING, { delay: 40, fill: "backwards" }));
+  [...grid.children].forEach((c, i) => c.animate([{ opacity: 0, transform: "translateY(12px) scale(.9)" }, { opacity: 1, transform: "none" }],
+    Object.assign({}, CM_SPRING, { delay: 100 + Math.min(i, 18) * 22, fill: "backwards" })));
 }
 async function addToPl(p, s) {
   try {
@@ -9298,10 +9381,7 @@ $("sleep").onclick = openSleepSheet;
 $("addpl").onclick = (e) => {
   e.stopPropagation();   // sin esto el click llega a document y closeMenu() mata el menu recien abierto
   if (!current) { toast("Nada en reproducción"); return; }
-  const r = $("addpl").getBoundingClientRect();
-  openPlPicker(current, r.left, r.top - 8, null);
-  const m = $("ctxmenu");
-  m.style.top = Math.max(8, r.top - m.offsetHeight - 8) + "px";   // siempre ARRIBA del player
+  openPlPicker(current);
 };
 /* ---------- letra estilo Apple Music (/lyrics: palabra a palabra real o estimada) ----------
    items = lineas + interludios ordenados por inicio; solo la linea activa se actualiza en cada frame. */
@@ -10822,9 +10902,7 @@ setInterval(() => { if (!document.hidden) syncMoreDot(); }, 1500);
 $("npAddpl").onclick = (e) => {
   e.stopPropagation();
   if (!current) return;
-  const r = $("npAddpl").getBoundingClientRect();
-  openPlPicker(current, r.left, r.top - 8, null);
-  const m = $("ctxmenu"); m.style.top = Math.max(8, r.top - m.offsetHeight - 8) + "px";
+  openPlPicker(current);
 };
 $("npSeek").addEventListener("input", () => { npSeeking = true; $("npSeek").classList.add("drag"); setFill($("npSeek"), $("npSeek").value / 10); });
 // gesto cancelado (atras del sistema desde el borde, otro dedo...): no llega "change"; sin esto la barra se quedaba

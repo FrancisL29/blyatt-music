@@ -1608,6 +1608,14 @@
   #npSeek::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 26px; background: transparent; box-shadow: none; }
   #npSeek:active, #npSeek.drag { height: 12px; }
   #npSeek:active { background: linear-gradient(90deg, #fff var(--fill, 0%), rgb(255 255 255 / .28) var(--fill, 0%)); }
+  /* cargando la cancion: un brillo recorre la barra (y respira un poco) */
+  #npSeek.loading { background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / .85) 50%, rgb(255 255 255 / 0)) no-repeat,
+                                rgb(255 255 255 / .2);
+                    background-size: 38% 100%, auto; background-clip: content-box;
+                    animation: npLoad 1.2s cubic-bezier(.45, 0, .55, 1) infinite, npBreath 1.2s ease-in-out infinite; }
+  @keyframes npLoad { 0% { background-position: -60% 0, 0 0; } 100% { background-position: 160% 0, 0 0; } }
+  @keyframes npBreath { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #npSeek.loading { animation: npBreath 1.6s ease-in-out infinite; } }
   .np-times { display: flex; justify-content: space-between; margin-top: 7px; font-size: .7rem; font-weight: 600;
               color: rgb(255 255 255 / .5); font-variant-numeric: tabular-nums; }
   /* transporte como Apple Music: tres iconos blancos grandes, sin circulo detras del play */
@@ -5465,6 +5473,7 @@ function gvOrigin(gv, r) {
 }
 let _fldLeft = null;   // carpeta de la que se acaba de salir (para animar la vuelta a la biblioteca)
 function openFolder(fid, push = true, src) {
+  if (push && _folderOpen === fid && view === "grid" && document.body.dataset.mv === "folder") return;   // ya abierta
   const f = folderById(fid), sr = src && src.isConnected ? src.getBoundingClientRect() : null;   // antes de repintar
   if (!f) { if (!push) { if (_mqMobile.matches) openMobileLibrary(false); else setView("home", false); } return; }
   showGrid(f.name, [], false);
@@ -6232,10 +6241,12 @@ function openArtist(browseId, push = true, seed = null) {
   bg.classList.remove("on"); $("backBtn").classList.add("show");   // artista: sin blur de fondo (usa su portada), muestra volver
   const av = $("artistView"); av.style.display = "block";
   if (seed && (seed.cover || seed.title)) artistSeed(seed); else av.innerHTML = '<div class="lempty">Cargando artista...</div>';
+  const still = () => view === "artist" && _artistId === browseId;   // se cerro (o se abrio otro) mientras cargaba
   fetch("/artist?id=" + encodeURIComponent(browseId)).then(r => r.json()).then(d => {
+    if (!still()) return;
     if (d.error) throw new Error(d.error);
     renderArtist(d);
-  }).catch(() => { av.innerHTML = '<div class="lempty">No se pudo cargar el artista.</div>'; });
+  }).catch(() => { if (still()) av.innerHTML = '<div class="lempty">No se pudo cargar el artista.</div>'; });
 }
 function artistSeed(seed) {   // pinta de inmediato lo que ya sabemos (portada + nombre) + esqueleto shimmer
   const av = $("artistView"); av.innerHTML = "";
@@ -6449,10 +6460,13 @@ function openCollection(browseId, push = true, seed = null) {
     else cv.innerHTML = '<div class="lempty">' + esc(t("No disponible sin conexión. Solo puedes abrir lo que descargaste.")) + "</div>";
     return;
   }
+  const still = () => view === "collection" && _colId === browseId;   // se cerro (o se abrio otra) mientras cargaba
   fetch("/collection?id=" + encodeURIComponent(browseId)).then(r => r.json()).then(d => {
+    if (!still()) return;
     if (d.error) throw new Error(d.error);
     renderCollection(d);
   }).catch(() => {
+    if (!still()) return;
     const c2 = offMeta().cols[browseId];
     if (c2 && _colId === browseId) renderCollection(dlColData(c2));
     else cv.innerHTML = '<div class="lempty">No se pudo cargar.</div>';
@@ -8754,6 +8768,9 @@ async function _engStart(s, tok) {
     toast(t("No se pudo reproducir:") + " " + (err.message || err));
   }
 }
+// la barra de la vista Reproduciendo muestra la misma carga que la del reproductor
+new MutationObserver(() => $("npSeek").classList.toggle("loading", seek.classList.contains("loading")))
+  .observe(seek, { attributes: true, attributeFilter: ["class"] });
 function onPlaybackStarted(s) {
   sleepCheck();
   if (_cxSeek != null) {   // llego por transferencia: continua donde iba en el otro dispositivo

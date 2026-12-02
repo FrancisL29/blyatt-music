@@ -1485,7 +1485,7 @@
   /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
   .nav-snap *, .nav-snap *::before, .nav-snap *::after { animation: none !important; transition: none !important; }
   @media (max-width: 820px) { .nav-snap .abg-snap::after { background: linear-gradient(to bottom, rgb(6 6 8 / .15) 0%, rgb(6 6 8 / 0) 30%, rgb(6 6 8 / .3) 100%); } }
-  .artist-hero2 .sk-bio { display: flex; flex-direction: column; gap: 7px; }
+  .artist-hero2 .sk-bio { display: flex; flex-direction: column; justify-content: space-evenly; height: 3em; }
   .artist-hero2 .sk-bio .ln { display: block; height: 10px; border-radius: 5px; width: 92%; }
   .artist-hero2 .sk-bio .ln + .ln { width: 64%; }
   .artist-hero2 .sk-maud { display: inline-block; width: 140px; height: 12px; border-radius: 6px; vertical-align: middle; }
@@ -6461,9 +6461,14 @@ function renderArtist(d) {
     }
     av.appendChild(el);
   });
-  // recien abierto: entra suave solo lo nuevo (lo del esqueleto que ya se veia se queda quieto) y lo de la cabecera
-  // que aparece en su sitio (oyentes, descripcion)
-  navReveal([...fresh, ...[...hero.querySelectorAll(".maud, .bio")].filter(x => x.textContent)]);
+  // lo que sustituye a un esqueleto (filas, estanterias, oyentes, descripcion) entra con un fundido corto EN SU SITIO
+  // y sin espera: antes empezaba invisible y con retraso, y durante ese rato no se veia ni el esqueleto ni el
+  // contenido (el parpadeo de las animaciones de carga)
+  if (_navFresh && Date.now() - _navFresh < 6000) {
+    _navFresh = 0;
+    [...fresh, ...[...hero.querySelectorAll(".maud, .bio")].filter(x => x.textContent)]
+      .forEach(el => el.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 300, easing: "ease-out" }));
+  }
   // sin publicar (unreleased): albumes (recopilaciones) y canciones en un carrusel como el resto, tras "Actuaciones
   // en directo". Se pide aparte (la primera vez tarda unos segundos: Genius + YouTube) y solo aparece si hay algo
   if (d.name && !(_artistSeed && _artistSeed.kind === "profiles")) {

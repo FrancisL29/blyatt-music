@@ -7704,7 +7704,12 @@ function renderCollection(d) {
   COLV = { d, songs, hasPic, sort: "custom", f: { like: false, dl: false }, q: "" };
   colApply();
   prewarm(songs.slice(0, 2));   // lo mas probable es tocar las primeras: el server las deja listas en disco
-  navReveal([...cv.children].filter(el => el !== hero));   // recien abierta: lo cargado aparece suave (no de golpe)
+  // recien abierta: solo lo nuevo (la lista) entra con un fundido corto en su sitio; la cabecera, la barra y los botones
+  // ya estaban en el esqueleto y no se tocan (antes desaparecian un momento)
+  if (_navFresh && Date.now() - _navFresh < 6000) {
+    _navFresh = 0;
+    cv.querySelectorAll(":scope > ul.ctracks, :scope > .lempty").forEach(el => el.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 300, easing: "ease-out" }));
+  }
   const _inCol = () => current && songs.some(x => x.id === current.id);
   const _syncCovplay = () => { covplayBtn.querySelector("i").className = "ph-fill " + (_inCol() && !audio.paused ? "ph-pause" : "ph-play"); };
   covplayBtn._sync = _syncCovplay; _syncCovplay();

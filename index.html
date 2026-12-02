@@ -171,6 +171,7 @@
   /* ---------- MAIN ---------- */
   main { position: relative; z-index: 1; overflow-y: auto; padding: 0 28px 160px; }
   main::-webkit-scrollbar { width: 10px; }
+  @media (max-width: 820px) { main { scrollbar-width: none; } main::-webkit-scrollbar { display: none; width: 0; } }
   main::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .1); border-radius: 999px; corner-shape: round; border: 3px solid transparent; background-clip: content-box; }
 
   /* barra de busqueda glass flotante: bajada del borde y mas pequena (no ocupa todo el ancho) */
@@ -1503,6 +1504,18 @@
   .rdl:hover { color: var(--text); border-color: rgb(255 255 255 / .55); }
   .ctrack.isdl .rdl, .ctrack.dling .rdl { opacity: 0; pointer-events: none; }
   .ctracks.noanim .ctrack { animation: none !important; }
+  .ccol, .chead { display: none; }
+  .ccol { color: var(--muted); font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ctime { font-variant-numeric: tabular-nums; }
+  #collectionView { container-type: inline-size; container-name: colv; }
+  @container colv (min-width: 860px) {
+    .ctracks.withpic .ctrack { grid-template-columns: 26px 42px minmax(0, 1.5fr) 58px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; }
+    .ctracks.withpic .ccol { display: block; }
+    .ctracks.withpic .ca, .ctracks.withpic .cextra, .ctracks.withpic .cdur { display: none; }
+    .ctracks.withpic .ct2 { font-weight: 500; }
+    .chead { display: grid; grid-template-columns: 26px 42px minmax(0, 1.5fr) 58px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; gap: 12px;
+             padding: 0 12px 10px; margin-bottom: 6px; border-bottom: 1px solid rgb(255 255 255 / .08); color: var(--muted); font-size: .8rem; font-weight: 600; }
+  }
   .ctracks { display: grid; gap: 2px; }
   /* cols: idx [img] meta extra like dur dots */
   .ctrack { display: grid; align-items: center; gap: 12px; padding: 8px 12px; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; cursor: pointer;
@@ -1574,7 +1587,7 @@
      devolvia a la capa de la pagina y la repintaba entera, y durante ese fotograma desaparecian los textos y las
      animaciones de carga (solo se veian los botones). will-change: opacity no cambia el posicionamiento */
   @media (max-width: 820px) {
-    #artistView, #collectionView, #gridView, #homeView, #artistView > *, #collectionView > *,
+    #artistView, #collectionView, #gridView, #homeView, #artistView > *, #collectionView > .col-hero,
     #artistView .artist-hero2 .info > * { will-change: opacity; }
   }
   /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
@@ -2022,11 +2035,16 @@
     .col-hero h1 { font-size: 1.8rem; }
     .cextra { display: none; }
     /* album: numero + like se quedan; filas estiradas (menos margen y huecos) para el titulo y artistas */
-    .ctrack { grid-template-columns: 18px minmax(0, 1fr) 30px 30px 18px; gap: 8px; padding: 8px 4px; }
+    .ctrack { grid-template-columns: 18px minmax(0, 1fr) 30px 30px 18px; gap: 12px; padding: 10px 12px; }
     .ctrack .cdur { display: none; }
     /* playlists (propias y de otros): sin numero ni like; portada pegada a la izquierda y
        duracion + (...) al borde derecho: todo el espacio restante para el nombre */
-    .ctracks.withpic .ctrack { grid-template-columns: 42px minmax(0, 1fr) 30px 30px 18px; gap: 10px; padding: 6px 4px; }
+    .ctracks.withpic .ctrack { grid-template-columns: 46px minmax(0, 1fr) 30px 30px 18px; gap: 14px; padding: 8px 12px; }
+    #collectionView .ctracks { gap: 6px; margin: 0; }
+    #collectionView .ctrack > img { width: 46px; height: 46px; }
+    #collectionView .ctrack .ct2 { font-size: .95rem; }
+    #collectionView .ctrack .ca { margin-top: 2px; }
+    .ctrack { border-radius: calc(14px * var(--sq, 1)); }
     .ctracks.withpic .cidx { display: none; }
     /* cabecera: portada a todo el ancho que se funde con el fondo, titulo centrado encima del borde */
     body[data-mv="collection"] main { padding-top: 0; }
@@ -2045,14 +2063,17 @@
     .col-bar { flex-wrap: nowrap; justify-content: space-between; margin: 4px 0 12px; }
     .cb-l { display: contents; }
     .cb-shuf, .cb-play { order: 0; width: 46px; height: 46px; padding: 0; border-radius: 50%; corner-shape: round; font-size: 1.25rem;
-                         background: var(--grain), rgb(255 255 255 / .07); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16); }
+                         background: var(--grain), rgb(255 255 255 / .1); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .2);
+                         backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+    .cb-m { backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+            background: var(--grain), rgb(255 255 255 / .1); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .2); }
     .cb-play { order: 2; } .cb-play span { display: none; } .cb-play i { font-size: 1.2rem; }
     .cb-m { order: 1; height: 46px; padding: 0 8px; gap: 6px; }
     .cb-m .cbi { width: 38px; height: 38px; font-size: 1.25rem; }
     .cb-r { display: none; }
     .col-top { display: flex; position: absolute; z-index: 3; top: calc(10px + var(--sat)); left: 0; right: 0; justify-content: space-between; pointer-events: none; }
     .col-top > * { pointer-events: auto; }
-    .col-top .cb-back, .col-top .cb-tools { background: rgb(18 18 22 / .5); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+    .col-top .cb-back, .col-top .cb-tools { background: var(--grain), rgb(30 30 36 / .38); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
                                             box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .18); }
     .col-top .cb-back { width: 40px; height: 40px; border-radius: 50%; corner-shape: round; font-size: 1.2rem; }
     .col-top .cb-tools { height: 40px; padding: 0 6px; gap: 4px; }
@@ -6984,7 +7005,9 @@ function navFly(src) {
   const tr = tEl && tEl.getBoundingClientRect(); if (!tr || !tr.width) return;
   const f = document.createElement("img"); f.className = "nav-fly" + (art ? " art" : ""); f.alt = ""; f.src = src.url;
   Object.assign(f.style, { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px" });
-  if (art) { const m = getComputedStyle(tEl).maskImage; if (m && m !== "none") { f.style.maskImage = m; f.style.webkitMaskImage = m; } }
+  const tcs = getComputedStyle(tEl), m = tcs.maskImage || tcs.webkitMaskImage;
+  if (m && m !== "none") { f.style.maskImage = m; f.style.webkitMaskImage = m; }   // con el mismo fundido de abajo que la real
+  if (!art) { f.style.borderRadius = tcs.borderRadius; f.style.boxShadow = tcs.borderRadius === "0px" ? "none" : ""; }
   document.body.appendChild(f);
   const host = art ? document.body : $("collectionView"); host.classList.add("nav-flying");
   let an;
@@ -6994,7 +7017,9 @@ function navFly(src) {
                     { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px", borderRadius: "0px", filter: "blur(16px)" }],
                    { duration: NAV_MS, easing: NAV_EASE, fill: "forwards" });
   } else {
-    an = f.animate([{ transform: `translate3d(${src.left - tr.left}px, ${src.top - tr.top}px, 0) scale(${src.width / tr.width})` }, { transform: "none" }],
+    const k = src.width / tr.width, r0 = (src.round ? src.width / 2 : 10) / k;   // esquinas de la tarjeta, a escala
+    an = f.animate([{ transform: `translate3d(${src.left - tr.left}px, ${src.top - tr.top}px, 0) scale(${k})`, borderRadius: r0 + "px" },
+                    { transform: "none", borderRadius: tcs.borderRadius }],
                    Object.assign({}, CM_SPRING, { duration: NAV_MS, fill: "forwards" }));
   }
   const done = () => {
@@ -7161,9 +7186,10 @@ function colBar(c) {
   mid.appendChild(cbIcon("ph ph-dots-three", "Opciones", (b) => { const r = b.getBoundingClientRect();
     openCardMenu({ browseId: c.id, kind: c.kind, title: c.title, subtitle: c.subtitle || c.creator || "", cover: c.cover, editable: c.editable }, r.left, r.bottom + 8, b); }));
   // orden, filtros y buscador
-  const tools = () => {
+  const tools = () => {   // ordenar solo en playlists (un album ya tiene su orden)
     const p = document.createElement("div"); p.className = "cb-tools";
-    p.append(cbIcon("ph ph-arrows-down-up", "Ordenar", colSortMenu), cbIcon("ph ph-funnel-simple", "Filtrar", colFiltMenu));
+    if (c.kind === "playlists") p.append(cbIcon("ph ph-arrows-down-up", "Ordenar", colSortMenu));
+    p.append(cbIcon("ph ph-funnel-simple", "Filtrar", colFiltMenu));
     return p;
   };
   const qbox = (cls) => {
@@ -7215,6 +7241,11 @@ function colApply() {
   } else if (em) { em.remove(); em = null; }
   if (old) old.replaceWith(ul); else cv.appendChild(ul);
   if (em) ul.after(em);
+  if (V.hasPic && !cv.querySelector(".chead")) {   // cabecera de columnas (se ve solo con la ventana ancha)
+    const h = document.createElement("div"); h.className = "chead";
+    h.innerHTML = ["", "", "Canción", "Duración", "Artista", "Álbum"].map(x => `<span>${esc(t(x))}</span>`).join("");
+    ul.before(h);
+  }
   // los botones de orden / filtros se marcan si cambian algo
   cv.querySelectorAll('.cbi[aria-label="' + t("Ordenar") + '"]').forEach(b => b.classList.toggle("on", V.sort !== "custom"));
   cv.querySelectorAll('.cbi[aria-label="' + t("Filtrar") + '"]').forEach(b => b.classList.toggle("on", !!(V.f.like || V.f.dl)));
@@ -7266,8 +7297,9 @@ function colTrackRow(t, songs, i, hasPic) {
   li.style.setProperty("--i", Math.min(i, 20));   // entrada escalonada (cap para no retrasar listas largas)
   let html = `<span class="cidx">${t.index || (i + 1)}</span>`;
   if (hasPic) html += '<img alt="">';
-  html += `<div class="meta"><div class="ct2"></div><div class="ca"></div></div>
-    <span class="cextra"></span>
+  html += `<div class="meta"><div class="ct2"></div><div class="ca"></div></div>`
+    + (hasPic ? '<span class="ccol ctime"></span><span class="ccol cart"></span><span class="ccol calb"></span>' : "")
+    + `<span class="cextra"></span>
     <button class="rdl" aria-label="Descargar"><i class="ph ph-arrow-down"></i></button>
     <button class="row-like ${isLiked(s.id) ? "on ph-fill" : "ph"} ph-heart" aria-label="Me gusta"></button>
     <span class="cdur"></span>
@@ -7283,8 +7315,15 @@ function colTrackRow(t, songs, i, hasPic) {
   // no repetir el album: si ya sale en la linea de meta (metaHtml), la columna extra sobra
   li.querySelector(".cextra").textContent = (s.album && s.album.name === t.extra) ? "" : (t.extra || "");
   li.querySelector(".cdur").textContent = t.duration || "";
+  if (hasPic) {   // columnas (solo con la ventana ancha): duracion, artista, album
+    li.querySelector(".ctime").textContent = t.duration || "";
+    li.querySelector(".cart").innerHTML = (s.artists && s.artists.length ? s.artists : [{ name: s.artist }]).map(a =>
+      a.id ? `<span class="lnk" data-art="${esc(a.id)}">${esc(a.name)}</span>` : esc(a.name || "")).join(", ");
+    const al = s.album || t.album;
+    li.querySelector(".calb").innerHTML = al && al.name ? (al.id ? `<span class="lnk" data-alb="${esc(al.id)}">${esc(al.name)}</span>` : esc(al.name)) : "";
+  }
   if (current && current.id === s.id) li.classList.add("playing");
-  li.onclick = () => playFromList(songs, i);
+  li.onclick = (e) => { if (e.target.closest(".lnk")) return; playFromList(songs, i); };
   const lk = li.querySelector(".row-like");
   lk.onclick = (e) => { e.stopPropagation(); toggleLike(s);
     lk.className = "row-like " + (isLiked(s.id) ? "on ph-fill" : "ph") + " ph-heart"; };

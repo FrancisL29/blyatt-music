@@ -1466,8 +1466,8 @@
   #ctxpv.big .pvt { font-size: 1.05rem; }
   .cm-lift { visibility: hidden; }
   #ctxmenu, #ctxsub { position: fixed; z-index: 20; width: max-content; min-width: 240px; max-width: min(330px, 100vw - 24px); box-sizing: border-box; padding: 0; display: none;
-             border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
-             background: var(--grain), rgb(40 40 46 / .76);
+             border-radius: calc(22px * var(--sq, 1)); corner-shape: squircle; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
+             padding: 4px 0; background: var(--grain), rgb(40 40 46 / .76);
              backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
              box-shadow: 0 22px 60px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(255 255 255 / .12); will-change: transform; }
   #ctxmenu::-webkit-scrollbar { display: none; }
@@ -1475,7 +1475,7 @@
   #ctxmenu.show, #ctxmenu.closing, #ctxsub.show { display: block; }
   #ctxmenu.closing { pointer-events: none; }
   #ctxmenu button, #ctxsub button { display: flex; align-items: center; gap: 14px; width: 100%; border: none; background: none;
-                    color: var(--text); cursor: pointer; font: inherit; font-size: .95rem; padding: 11px 16px; text-align: left;
+                    color: var(--text); cursor: pointer; font: inherit; font-size: 1rem; padding: 12px 20px; gap: 16px; text-align: left;
                     transition: background .12s; }
   /* el resaltado al pasar solo con raton: en tactil el :hover se quedaba pegado en el boton que aparecia bajo el dedo
      al abrir el menu con un toque largo */
@@ -1555,15 +1555,14 @@
   #ctxmenu .cm-danger, #ctxmenu .cm-danger > i:first-child { color: #ff6b6b; opacity: 1; }
   #ctxmenu .cm-back { color: var(--muted); font-weight: 600; }
   #ctxmenu .cm-sel, #ctxmenu .cm-sel > i:first-child { color: var(--accent); opacity: 1; }
-  #ctxmenu .cm-sel { font-weight: 650; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  #ctxmenu .cm-sel { font-weight: 650; }
   #ctxmenu .cm-img { flex: none; width: 30px; height: 30px; aspect-ratio: 1 !important; margin: -4px 0; object-fit: cover; background: #1a1a20;
                      border-radius: calc(6px * var(--sq, 1)); corner-shape: squircle; }
-  .cm-sep { height: 1px; margin: 4px 16px; background: rgb(255 255 255 / .08); }
-  .cm-quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid rgb(255 255 255 / .08); }
-  #ctxmenu .cm-quick button { flex-direction: column; justify-content: center; gap: 6px; padding: 12px 4px 10px; font-size: .74rem; text-align: center; }
-  #ctxmenu .cm-quick button > i:first-child { width: auto; font-size: 1.3rem; }
-  #ctxmenu .cm-quick button > span { flex: none; max-width: 100%; }
-  #ctxmenu .cm-quick button + button { box-shadow: inset .5px 0 0 rgb(255 255 255 / .1); }
+  .cm-sep { height: 1px; margin: 5px 18px; background: rgb(255 255 255 / .1); }
+  .cm-quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0 18px 5px; padding: 4px 0 2px;
+              border-bottom: 1px solid rgb(255 255 255 / .1); }
+  #ctxmenu .cm-quick button { justify-content: center; padding: 14px 0; border-radius: 12px; }
+  #ctxmenu .cm-quick button > i:first-child { width: auto; font-size: 1.45rem; opacity: 1; }
 
   /* ---------- vista "Reproduciendo" a pantalla completa (solo movil; se abre desde el mini player) ---------- */
   #npv { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; isolation: isolate;
@@ -7008,6 +7007,8 @@ const cmIc = (o) => String(o[0] || "");
 function cmKind(o) {
   const ic = cmIc(o), l = String(o[1] || "");
   if (/heart/.test(ic)) return "like";
+  if (/biblioteca/i.test(l) && /plus-circle|check-circle/.test(ic)) return "lib";
+  if (/^Añadir a playlist$/.test(l)) return "pl";
   if (/ph-export/.test(ic)) return "share";
   if (/arrow-circle-down|download/.test(ic) || /descarga/i.test(l) && /x-circle|pause-circle|arrow-clockwise/.test(ic)) return "dl";
   return "";
@@ -7039,16 +7040,25 @@ function cmFill(m, opts, item) {
   m.innerHTML = "";
   let list = opts.filter(Boolean);
   if (item) {
-    const quick = ["dl", "like", "share"].map(k => list.find(o => o !== "-" && cmKind(o) === k)).filter(Boolean);
+    const quick = ["like", "dl", "lib", "pl"].map(k => list.find(o => o !== "-" && cmKind(o) === k)).filter(Boolean);
     if (quick.length >= 2) {
       list = list.filter(o => !quick.includes(o));
       const row = document.createElement("div"); row.className = "cm-quick";
-      quick.forEach(o => { const b = cmBtn(m, o, "cmq"); b.querySelector("span").textContent = t(cmShort(o)); row.appendChild(b); });
+      quick.forEach(o => {
+        const k = cmKind(o), on = /ph-fill/.test(cmIc(o));
+        // iconos de linea; relleno cuando ya esta hecho (me gusta, descargada, en la biblioteca)
+        const ic = k === "lib" ? (on ? "ph-fill ph-bookmark-simple" : "ph-bookmark-simple")
+          : k === "pl" ? "ph-plus" : k === "dl" && !on && !/x-circle|pause|arrow-clockwise/.test(cmIc(o)) ? "ph-arrow-down" : cmIc(o);
+        const b = cmBtn(m, [ic].concat(o.slice(1)), "cmq");
+        b.setAttribute("aria-label", t(o[1])); b.title = t(o[1]); b.querySelector("span").remove();
+        row.appendChild(b);
+      });
       m.appendChild(row);
     }
-    // una lista limpia, sin bandas: solo se ordena por grupos (fijar, reproducir, biblioteca, ir a..., quitar al final)
+    // por grupos (fijar, reproducir, biblioteca, ir a..., compartir, quitar al final) separados por una linea fina
+    let g = null;
     list.filter(o => o !== "-").map((o, i) => [cmGroup(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
-      .forEach(([gr, , o]) => m.appendChild(cmBtn(m, o, gr === 9 ? "cm-danger" : "")));
+      .forEach(([gr, , o]) => { if (g !== null && gr !== g) m.appendChild(cmSep()); g = gr; m.appendChild(cmBtn(m, o, gr === 9 ? "cm-danger" : "")); });
   } else {
     list.forEach((o, i) => { if (o === "-") { if (i && i < list.length - 1) m.appendChild(cmSep()); } else m.appendChild(cmBtn(m, o)); });
   }

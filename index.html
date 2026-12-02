@@ -1482,6 +1482,12 @@
   #plgrid.show { display: flex; }
   .nav-snap { position: fixed; pointer-events: none; overflow: hidden; will-change: transform, opacity; contain: strict; }
   .nav-snap > main { position: absolute; inset: 0; overflow: hidden !important; z-index: auto; }
+  .nav-fly { position: fixed; z-index: 18; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform;
+             border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; box-shadow: 0 18px 40px rgb(0 0 0 / .35); }
+  #collectionView.nav-flying .col-hero .cov img, body.nav-flying #abg { visibility: hidden; }
+  body.nav-flying #abg { visibility: visible; opacity: 0 !important; }
+  /* fondo difuminado de un album / playlist: se ilumina rapido y progresivo (antes .6 s, y tapado hasta el final) */
+  #bg, #bg canvas { transition-duration: .4s; }
   /* encima del fondo ya difuminado (#ctxbk) el blur propio no se nota y cada cuadro de la animacion lo recalculaba */
   #ctxbk.on ~ #plgrid, #ctxbk.on ~ #ctxpv, #ctxbk.on ~ #ctxmenu { backdrop-filter: none; -webkit-backdrop-filter: none; }
   #ctxbk.on ~ #plgrid { background: var(--grain), rgb(38 38 45 / .9); }
@@ -6370,6 +6376,7 @@ function renderArtist(d) {
     }
     av.appendChild(el);
   });
+  navReveal([...av.children].filter(el => el !== hero));   // recien abierto: lo cargado aparece suave
   // sin publicar (unreleased): albumes (recopilaciones) y canciones en un carrusel como el resto, tras "Actuaciones
   // en directo". Se pide aparte (la primera vez tarda unos segundos: Genius + YouTube) y solo aparece si hay algo
   if (d.name && !(_artistSeed && _artistSeed.kind === "profiles")) {
@@ -6503,7 +6510,8 @@ document.addEventListener("click", (e) => {   // de donde sale la pagina: la por
   const el = e.target.closest && e.target.closest("#ctxpv, .ccard, .lib-item, .rtile, li, .arel, .vercard, .brow");
   if (!el) return;
   const im = el.querySelector("img, .fld-art, .dl-art, .lib-cov, .pvart") || el, r = im.getBoundingClientRect();
-  if (r.width > 4) _tapSrc = { left: r.left, top: r.top, width: r.width, height: r.height, at: Date.now() };
+  if (r.width > 4) _tapSrc = { left: r.left, top: r.top, width: r.width, height: r.height, at: Date.now(),
+                               url: im.tagName === "IMG" ? im.currentSrc || im.src : "", round: getComputedStyle(im).borderRadius === "50%" };
 }, true);
 const navKids = () => [..._main.children].filter(el => el.offsetParent !== null && getComputedStyle(el).position !== "fixed");
 function navTarget() {   // la portada de la pagina que se ve ahora (donde aterriza / de donde sale la animacion)
@@ -6539,6 +6547,38 @@ function navSnap() {   // antes de cambiar de pagina
   w._mr = mr;
   return w;
 }
+// la portada tocada vuela hasta su sitio en la pagina nueva (la real se oculta mientras tanto)
+function navFly(src) {
+  if (!src || !src.url) return;
+  const art = view === "artist";
+  const tEl = art ? $("abg") : $("collectionView").querySelector(".col-hero .cov img");
+  const tr = tEl && tEl.getBoundingClientRect(); if (!tr || !tr.width) return;
+  const f = document.createElement("img"); f.className = "nav-fly"; f.alt = ""; f.src = src.url;
+  Object.assign(f.style, { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px" });
+  document.body.appendChild(f);
+  const host = art ? document.body : $("collectionView"); host.classList.add("nav-flying");
+  let an;
+  if (art) {   // cuadrada -> foto ancha del artista: se anima la caja (la imagen se recorta como la de fondo)
+    an = f.animate([{ left: src.left + "px", top: src.top + "px", width: src.width + "px", height: src.height + "px", borderRadius: src.round ? "50%" : "12px" },
+                    { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px", borderRadius: "0px" }],
+                   { duration: NAV_MS, easing: NAV_EASE, fill: "forwards" });
+  } else {
+    an = f.animate([{ transform: `translate3d(${src.left - tr.left}px, ${src.top - tr.top}px, 0) scale(${src.width / tr.width})` }, { transform: "none" }],
+                   Object.assign({}, CM_SPRING, { duration: NAV_MS, fill: "forwards" }));
+  }
+  const done = () => {
+    host.classList.remove("nav-flying");
+    f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: art ? 220 : 90, fill: "forwards" }).finished.then(() => f.remove(), () => f.remove());
+  };
+  an.finished.then(done, done);
+}
+let _navFresh = 0;   // acaba de abrirse una pagina: lo que llegue cargado entra con un fundido
+function navReveal(els) {
+  if (!_navFresh || Date.now() - _navFresh > 6000 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  _navFresh = 0;
+  els.forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 12px, 0)" }, { opacity: 1, transform: "none" }],
+                                    { duration: 360, delay: Math.min(i, 6) * 40, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
+}
 function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = volver (back: portada de origen)
   if (!w) return;
   if (w.desk) {
@@ -6546,37 +6586,33 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
                                        { duration: 320, easing: "cubic-bezier(.2, .8, .2, 1)" }));
     return;
   }
+  // sin fondo opaco en la pagina nueva: su fondo difuminado (#bg / foto del artista) se ilumina a su ritmo por debajo.
+  // Las animaciones de la copia terminan quietas (fill) y la copia se quita al acabar: antes volvia a verse entera un
+  // instante (el parpadeo de la ventana anterior)
   document.body.appendChild(w); w.querySelector("main").scrollTop = w._st;
-  const a = $("abg"), abg = a.classList.contains("on"), mr = _main.getBoundingClientRect();
-  const spring = Object.assign({}, CM_SPRING, { duration: NAV_MS }), ease = { duration: NAV_MS - 80, easing: NAV_EASE };
-  _main.style.background = abg ? "" : getComputedStyle(document.body).backgroundColor;   // opaca: tapa la de debajo
-  _main.style.willChange = "transform, opacity"; _main.style.transformOrigin = "0 0"; a.style.transformOrigin = "0 0";
+  const gone = () => w.remove();
   if (dir > 0) {
-    const src = w._src, tgt = navTarget();
+    const src = w._src;
     _curZ = src && { left: src.left, top: src.top, width: src.width, height: src.height };
     try { history.replaceState(Object.assign({}, history.state, { zsrc: _curZ }), ""); } catch (e) {}
-    w.style.zIndex = "0";   // debajo de main: se aleja y se apaga
-    w.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.93)", opacity: .35 }], ease);
-    if (src && tgt) {   // la portada tocada crece hasta su sitio y la pagina entera llega con ella
-      _main.animate([{ transform: navMap(mr, src, tgt), opacity: 0 }, { opacity: 1, offset: .16 }, { transform: "none", opacity: 1 }], spring);
-      if (abg) a.animate([{ transform: navMap(a.getBoundingClientRect(), src, tgt) }, { transform: "none" }], spring);
-    } else {
-      const o = src ? { left: src.left + src.width / 2 - mr.left, top: src.top + src.height / 2 - mr.top } : { left: mr.width / 2, top: mr.height / 3 };
-      _main.style.transformOrigin = `${o.left}px ${o.top}px`;
-      _main.animate([{ transform: "scale(.82)", opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "none", opacity: 1 }], spring);
-      if (abg) a.animate([{ opacity: 0 }, { opacity: 1 }], ease);
-    }
+    _navFresh = Date.now();
+    w.style.zIndex = "0";   // debajo de la pagina nueva: se apaga y se aleja
+    w.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.95)" }],
+              { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.then(gone, gone);
+    navKids().forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 16px, 0) scale(.985)" }, { opacity: 1, transform: "none" }],
+                                            { duration: 420, delay: 50 + i * 30, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
+    navFly(src);
   } else {
-    w.style.zIndex = "2";   // encima: la pagina que se cierra se encoge hacia la portada de la que salio
+    w.style.zIndex = "2";   // encima: la que se cierra se encoge hacia la portada de la que salio y se desvanece
     const src = back, tgt = w._tgt;
     w.style.transformOrigin = "0 0";
-    if (src && tgt) w.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: .55 }, { transform: navMap(w._mr, src, tgt), opacity: 0 }], ease);
-    else w.animate([{ transform: "none", opacity: 1 }, { transform: "translate3d(0, 2%, 0) scale(.9)", opacity: 0 }], { duration: 340, easing: "cubic-bezier(.4, 0, .2, 1)" });
-    _main.animate([{ transform: "scale(.94)", opacity: .4 }, { transform: "none", opacity: 1 }], Object.assign({}, ease, { easing: "cubic-bezier(.2, .8, .2, 1)" }));
-    _main.style.transformOrigin = "50% 30%";
+    (src && tgt ? w.animate([{ transform: "none", opacity: 1 }, { opacity: .9, offset: .4 }, { transform: navMap(w._mr, src, tgt), opacity: 0 }],
+                            { duration: 420, easing: NAV_EASE, fill: "forwards" })
+                : w.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.92)", opacity: 0 }], { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }))
+      .finished.then(gone, gone);
+    navKids().forEach(el => el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }],
+                                       { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
   }
-  clearTimeout(navAnim._t);
-  navAnim._t = setTimeout(() => { _main.style.background = ""; _main.style.willChange = ""; _main.style.transformOrigin = ""; a.style.transformOrigin = ""; w.remove(); }, NAV_MS + 40);
 }
 /* ---------- vista de album / playlist ---------- */
 let _colId = null, _colKind = null, _colEditable = false;
@@ -7012,6 +7048,7 @@ function renderCollection(d) {
   vlist(ul, d.tracks.length, i => colTrackRow(d.tracks[i], songs, i, hasPic));
   prewarm(songs.slice(0, 2));   // lo mas probable es tocar las primeras: el server las deja listas en disco
   cv.appendChild(ul);
+  navReveal([...cv.children].filter(el => el !== hero));   // recien abierta: lo cargado aparece suave (no de golpe)
   const _inCol = () => current && songs.some(x => x.id === current.id);
   const _syncCovplay = () => { covplayBtn.querySelector("i").className = "ph-fill " + (_inCol() && !audio.paused ? "ph-pause" : "ph-play"); };
   covplayBtn._sync = _syncCovplay; _syncCovplay();

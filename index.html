@@ -1509,9 +1509,9 @@
   .ctime { font-variant-numeric: tabular-nums; }
   #collectionView { container-type: inline-size; container-name: colv; }
   @container colv (min-width: 860px) {
-    .ctracks.withpic .ctrack { grid-template-columns: 26px 42px minmax(0, 1.5fr) 58px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; }
-    .ctracks.withpic .ccol { display: block; }
-    .ctracks.withpic .ca, .ctracks.withpic .cextra, .ctracks.withpic .cdur { display: none; }
+    #collectionView .ctracks.withpic .ctrack { grid-template-columns: 26px 42px minmax(0, 1.5fr) 58px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; }
+    #collectionView .ctracks.withpic .ccol { display: block; }
+    #collectionView .ctracks.withpic .ca, #collectionView .ctracks.withpic .cextra, #collectionView .ctracks.withpic .cdur { display: none; }
     .ctracks.withpic .ct2 { font-weight: 500; }
     .chead { display: grid; grid-template-columns: 26px 42px minmax(0, 1.5fr) 58px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; gap: 12px;
              padding: 0 12px 10px; margin-bottom: 6px; border-bottom: 1px solid rgb(255 255 255 / .08); color: var(--muted); font-size: .8rem; font-weight: 600; }

@@ -79,6 +79,8 @@
   #abg .lo, #abg .hi { position: absolute; inset: 0; background-size: cover; background-position: center 22%; }
   #abg .lo { filter: blur(26px); transform: scale(1.08); }
   #abg .hi { opacity: 0; transition: opacity .6s ease; }
+  /* cada capa en la suya: al aparecer la de alta calidad no se vuelve a pintar la difuminada (otro parpadeo) */
+  #abg .lo, #abg .hi { will-change: opacity; }
   #abg .hi.show { opacity: 1; }
   #abg::after { content: ""; position: absolute; inset: 0;
     background: linear-gradient(to bottom, rgb(6 6 8 / .25) 0%, rgb(6 6 8 / .05) 38%, rgb(6 6 8 / .72) 82%, var(--bg) 100%); }
@@ -6306,11 +6308,10 @@ function setArtistBg(loUrl, hiUrl) {
   if (lo._u !== lv) { lo._u = lv; lo.style.backgroundImage = lv; }
   if (h._u !== hv) {
     h._u = hv; h.classList.remove("show"); h.style.backgroundImage = hv;
-    if (hiUrl) {
-      const im = new Image();
-      im.onload = () => requestAnimationFrame(() => { if (h._u === hv) h.classList.add("show"); });
-      im.src = hiUrl;
-      if (im.complete) requestAnimationFrame(() => h.classList.add("show"));
+    if (hiUrl) {   // se muestra ya decodificada (decodificarla al pintar dejaba la cabecera en negro 2 fotogramas)
+      const im = new Image(); im.src = hiUrl;
+      const show = () => requestAnimationFrame(() => { if (h._u === hv) h.classList.add("show"); });
+      (im.decode ? im.decode() : new Promise((r, j) => { im.onload = r; im.onerror = j; })).then(show, () => {});
     }
   }
   a.style.opacity = "";

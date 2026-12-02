@@ -1476,6 +1476,8 @@
   #ctxmenu .cm-caret { margin-left: auto; font-size: .9rem; color: var(--muted); }
   #ctxmenu .cm-danger, #ctxmenu .cm-danger > i:first-child { color: #ff6b6b; opacity: 1; }
   #ctxmenu .cm-back { color: var(--muted); font-weight: 600; }
+  #ctxmenu .cm-img { flex: none; width: 30px; height: 30px; aspect-ratio: 1 !important; margin: -4px 0; object-fit: cover; background: #1a1a20;
+                     border-radius: calc(6px * var(--sq, 1)); corner-shape: squircle; }
   .cm-sep { height: 1px; margin: 4px 16px; background: rgb(255 255 255 / .08); }
   .cm-quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid rgb(255 255 255 / .08); }
   #ctxmenu .cm-quick button { flex-direction: column; justify-content: center; gap: 6px; padding: 12px 4px 10px; font-size: .74rem; text-align: center; }
@@ -6570,9 +6572,10 @@ function cmGroup(o) {
 }
 function cmSep() { const d = document.createElement("div"); d.className = "cm-sep"; return d; }
 function cmBtn(m, o, cls) {
-  const [ic, label, fn, sub] = o;
+  const [ic, label, fn, sub, img] = o;
   const b = document.createElement("button"); if (cls) b.className = cls;
-  b.innerHTML = `<i class="ph ${ic || "cm-noic"}"></i><span></span>` + (sub ? '<i class="ph ph-caret-right cm-caret"></i>' : "");
+  b.innerHTML = (img ? '<img class="cm-img" alt="">' : `<i class="ph ${ic || "cm-noic"}"></i>`) + "<span></span>" + (sub ? '<i class="ph ph-caret-right cm-caret"></i>' : "");
+  if (img) b.querySelector("img").src = img;
   b.querySelector("span").textContent = t(label);
   b.onclick = (e) => { e.stopPropagation(); if (sub) { cmDrill(m, o); return; } closeMenu(); fn(); };
   return b;
@@ -6604,6 +6607,11 @@ function cmDrill(m, o) {
   back.onclick = (e) => { e.stopPropagation(); cmFill(m, root.opts, root.item); m.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" }); };
   m.appendChild(back); m.appendChild(cmSep());
   sub.forEach(x => m.appendChild(cmBtn(m, x)));
+  const H = innerHeight, top = m.getBoundingClientRect().top, mh = m.scrollHeight;
+  if (top + mh > H - 12) {   // no cabe: sube lo justo (sin pasar de arriba) y lo demas se desplaza dentro del menu
+    const nt = Math.max(12 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0), H - 12 - mh);
+    m.style.top = nt + "px"; m.style.maxHeight = (H - 12 - nt) + "px";
+  }
   m.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
 }
 function closeMenu(instant) {
@@ -6701,7 +6709,7 @@ function openTrackMenu(s, songs, i, x, y, li, extra) {
     ["ph-list-plus", "Reproducir a continuación", () => { queue.splice(qIndex + 1, 0, Object.assign({}, s, { _rec: undefined })); queueChanged(); toast("Añadida a la cola"); }],
     ["ph-queue", "Añadir a la cola", () => addToQueue(s)],
     ["ph-export", "Compartir", () => shareItem("song", s.id, s.title, s.artist)],
-    ["ph-playlist", "Añadir a playlist", () => openPlPicker(s, x, y, li)],
+    plPickOpt(s),
     dlSongOpt(s),
     [liked ? "ph-fill ph-heart" : "ph-heart", liked ? "Quitar de Me gusta" : "Añadir a Me gusta", () => toggleLike(s)],
   ];
@@ -8392,12 +8400,21 @@ async function accessAlive() {
   return true;
 }
 
+// todas las playlists en las que puedes anadir (propias y colaborativas), con su portada
+function plPickOpts(s) {
+  const opts = [["ph-plus", "Nueva playlist…", () => openPlModal()]];
+  getLibrary().filter(e => e.kind === "playlists" && e.editable)
+    .forEach(p => opts.push(["ph-playlist", p.title, () => addToPl(p, s), null, p.ccover || p.cover || PL_EMPTY_COVER]));
+  return opts;
+}
+// "Añadir a playlist" dentro de otro menu: se abre en el mismo menu (como "Añadir a carpeta")
+function plPickOpt(s, ic) {
+  if (!_authSt.logged_in) return [ic || "ph-playlist", "Añadir a playlist", () => toast("Inicia sesión con Google para usar playlists")];
+  return [ic || "ph-playlist", "Añadir a playlist", null, plPickOpts(s)];
+}
 function openPlPicker(s, x, y, li) {
   if (!_authSt.logged_in) { toast("Inicia sesión con Google para usar playlists"); return; }
-  const opts = [["ph-plus", "Nueva playlist…", () => openPlModal()]];
-  getLibrary().filter(e => e.kind === "playlists" && e.editable).slice(0, 12)   // solo propias/colaborativas
-    .forEach(p => opts.push(["ph-playlist", p.title, () => addToPl(p, s)]));
-  showMenu(opts, x, y, li);
+  showMenu(plPickOpts(s), x, y, li);
 }
 async function addToPl(p, s) {
   try {
@@ -10782,7 +10799,7 @@ function moreMenu(btn, e) {
     m.style.top = Math.max(minTop, tp) + "px";
   };
   const opts = [
-    ["ph-list-plus", "Añadir a playlist", () => { openPlPicker(s, r.left, r.top, null); up($("ctxmenu")); }],
+    plPickOpt(s, "ph-list-plus"),
     dlSongOpt(s),
     ["ph-shuffle", shuffle ? "Aleatorio: activado" : "Aleatorio: desactivado", () => { setShuffle(!shuffle); syncNp(); }],
     [repeat === "one" ? "ph-repeat-once" : "ph-repeat", rep, () => { $("repeat").click(); syncNp(); }],

@@ -420,6 +420,47 @@ def _find_card(node):
     return None
 
 
+def _enrich_card_songs(card, songs):
+    """La tarjeta "Mejor resultado" trae sus canciones solo con titulo y duracion (YouTube no pone artista, album
+    ni explicit en esas filas). Se completan con la busqueda de canciones (mismo id) o, si no esta, buscando
+    "titulo + artista de la tarjeta"; en ultimo caso el artista es el de la tarjeta."""
+    items = card.get("items") or []
+    head = items[0] if items else {}
+    a_name = head.get("title") if head.get("kind") == "artists" else ""
+    a_id = head.get("browseId") if head.get("kind") == "artists" else ""
+    by_id = {x.get("id"): x for x in songs if x.get("id")}
+    need = [x for x in items if x.get("id") and not x.get("artist")]
+    if not need:
+        return
+
+    def find(x):
+        m = by_id.get(x["id"])
+        if m:
+            return m
+        try:
+            res = search(("%s %s" % (x.get("title", ""), a_name)).strip(), "songs") or []
+        except Exception:
+            return None
+        m = next((r for r in res if r.get("id") == x["id"]), None)
+        nt = _norm_title(x.get("title"))
+        return m or next((r for r in res[:5] if _norm_title(r.get("title")) == nt
+                          and (not a_name or a_name.lower() in (r.get("artist") or "").lower())), None)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        found = list(ex.map(find, need))
+    for x, m in zip(need, found):
+        if m:
+            for k in ("artist", "artists", "album", "type"):
+                if m.get(k) and not x.get(k):
+                    x[k] = m[k]
+            if m.get("explicit"):
+                x["explicit"] = True
+        if not x.get("artist") and a_name:
+            x["artist"] = a_name
+            if a_id:
+                x["artists"] = [{"name": a_name, "id": a_id}]
+
+
 def search_all(query):
     # "Todo": card "Mejor resultado" (relevancia de YT) + songs/artists/albums/playlists en paralelo.
     # La busqueda de canciones de YT Music tambien matchea por LETRA (query = frase de la letra funciona).
@@ -451,6 +492,8 @@ def search_all(query):
             except Exception:
                 res[k] = []
 
+    if card:   # las canciones de la tarjeta "Mejor resultado" vienen sin artista ni album: se completan
+        _enrich_card_songs(card, res.get("songs") or [])
     nq = _norm_title(query)
 
     def score(items):

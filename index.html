@@ -141,9 +141,9 @@
      (sin display:none ni justify-content: eso hacia saltar los iconos); textos hacen fade */
   body { transition: grid-template-columns .22s ease; }
   body.sb-collapsed { --sb-w: 96px; }   /* 76 de tarjeta + 20 de margenes */
-  .brand > span, .nav-item > span:not(.lib-cov), .gh-link span, .lib-head span, .lib-meta { transition: opacity .15s ease; }
+  .brand > span, .nav-item > span:not(.lib-cov):not(.pin-wrap), .gh-link span, .lib-head span, .lib-meta { transition: opacity .15s ease; }
   body.sb-collapsed .brand > span,
-  body.sb-collapsed .nav-item > span:not(.lib-cov),   /* NO ocultar .lib-cov: es la caratula/corazon de los items de biblioteca */
+  body.sb-collapsed .nav-item > span:not(.lib-cov):not(.pin-wrap),   /* NO ocultar .lib-cov (ni su envoltorio de fijado): es la caratula */
   body.sb-collapsed .gh-link span:not(.ucov),   /* .ucov = avatar del user-chip, visible colapsado */
   body.sb-collapsed .lib-head span,
   body.sb-collapsed .lib-meta { opacity: 0; }
@@ -220,6 +220,40 @@
   li.ssec:first-child { padding-top: 4px; }
   li.brow.artists .cover-wrap img { border-radius: 50%; corner-shape: round; }
   li.toprow .cover-wrap, li.toprow .cover-wrap img { width: 76px; height: 76px; }
+  /* busqueda */
+  #r > li.stop, #r > li.shelf, #r > li.sgroup { display: block; padding: 0; cursor: default; min-width: 0; }
+  #r > li.shelf .ccard img { width: 100%; height: auto; aspect-ratio: 1; }   /* (la regla "li img" las dejaba en 44px de alto) */
+  #r > li.shelf:hover, #r > li.sgroup:hover { background: none; }
+  #r > li.stop { padding: 14px 14px 8px; margin: 2px 0 10px; border-radius: calc(22px * var(--sq, 1)); corner-shape: squircle;
+                 background: rgb(255 255 255 / .045); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .07); }
+  #r > li.stop:hover { background: rgb(255 255 255 / .045); }
+  .stop-head { display: flex; align-items: center; gap: 14px; padding: 0 4px 10px; cursor: pointer; min-width: 0; }
+  .stop-cov { width: 52px; height: 52px; flex: none; border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; object-fit: cover; background: #1a1a20; }
+  .stop-cov.round { border-radius: 50%; corner-shape: round; }
+  .stop-meta { min-width: 0; flex: 1; }
+  .stop-t { font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stop-s { color: var(--muted); font-size: .84rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stop-play, .stop-more { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; cursor: pointer;
+                           color: var(--text); background: rgb(255 255 255 / .1); font: inherit; font-weight: 600; font-size: .86rem;
+                           border-radius: 999px; corner-shape: round; height: 34px; padding: 0 14px; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .12); }
+  .stop-more { width: 34px; padding: 0; font-size: 1.1rem; }
+  .stop-play:hover, .stop-more:hover { background: rgb(255 255 255 / .16); }
+  .stop-songs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 22px; }
+  .stop-songs > li { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+  .stop-songs > li > .cplays { display: none; }
+  .stop-songs > li > .cdots { opacity: 1; }
+  #r > li.ssec { padding: 18px 4px 8px; font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; text-transform: none; color: var(--text);
+                 display: flex; align-items: center; gap: 4px; }
+  #r > li.ssec.go { cursor: pointer; } #r > li.ssec i { font-size: 1rem; color: var(--muted); }
+  #r > li.shelf .hrow { padding-bottom: 4px; }
+  @media (max-width: 820px) {
+    .stop-songs { grid-template-columns: minmax(0, 1fr); }
+    .stop-songs > li { grid-template-columns: auto minmax(0, 1fr) auto 18px; gap: 10px; padding: 6px 0; }
+    .stop-songs > li > .row-like, .stop-songs > li > .cdur { display: none; }
+    .stop-songs > li > .cdots { justify-self: end; padding: 0; }
+    #r > li.stop { padding: 12px 12px 6px; }
+    .stop-play span { display: none; } .stop-play { width: 34px; padding: 0; }
+  }
   li.toprow .meta .t { font-size: 1.25rem; font-weight: 700; }
   button.gh-link { background: none; border: none; font: inherit; width: 100%; text-align: left; cursor: pointer; }
   .user-chip { padding: 7px 10px; gap: 9px; }
@@ -6210,21 +6244,68 @@ function browseRow(s, i) {
   li.oncontextmenu = (e) => { e.preventDefault(); openCardMenu(s, e.clientX, e.clientY, li); };
   return li;
 }
+/* busqueda "Todo" (como Apple Music): el "Mejor resultado" en una tarjeta (cabecera con Reproducir y "..." y sus
+   canciones debajo, en dos columnas en el PC); artistas, albumes y playlists en una fila de tarjetas; canciones en
+   lista. Cada titulo de seccion lleva a su pestana */
+const SEC_FILTER = { "Canciones": "songs", "Artistas": "artists", "Álbumes": "albums", "Playlists": "playlists" };
+function searchTop(sec) {
+  const li = document.createElement("li"); li.className = "stop";
+  const head = sec.items[0], songs = sec.items.slice(1).filter(x => x.id && !x.browseId);
+  const isArt = head.kind === "artists";
+  li.innerHTML = '<div class="stop-head"><img class="stop-cov" alt=""><div class="stop-meta"><div class="stop-t"></div><div class="stop-s"></div></div>'
+    + '<button class="stop-play"><i class="ph-fill ph-play"></i><span></span></button><button class="stop-more" aria-label="Opciones"><i class="ph ph-dots-three"></i></button></div>';
+  const im = li.querySelector(".stop-cov"); im.src = head.cover || ""; if (isArt) im.classList.add("round");
+  li.querySelector(".stop-t").textContent = head.title;
+  li.querySelector(".stop-s").innerHTML = expBadge(head) + esc(head.browseId ? (head.subtitle || BKINDS[head.kind] || "") : (head.artist || ""));
+  li.querySelector(".stop-play span").textContent = t("Reproducir");
+  const open = () => head.browseId ? (isArt || head.kind === "profiles" ? openArtist(head.browseId, true, head) : openCollection(head.browseId, true, head))
+    : playFromList([head], 0);
+  li.querySelector(".stop-head").onclick = (e) => { if (!e.target.closest("button")) open(); };
+  li.querySelector(".stop-head").oncontextmenu = (e) => { e.preventDefault();
+    head.browseId ? openCardMenu(head, e.clientX, e.clientY, li.querySelector(".stop-head")) : openTrackMenu(head, [head], 0, e.clientX, e.clientY, li); };
+  li.querySelector(".stop-play").onclick = (e) => { e.stopPropagation();
+    if (!head.browseId) { playFromList([head], 0); return; }
+    if (isArt && songs.length) { setShuffle(false); playFromList(songs, 0); return; }
+    pinRun({ k: head.kind, id: head.browseId, tap: "play" }); };
+  const mb = li.querySelector(".stop-more");
+  mb.onclick = (e) => { e.stopPropagation(); const r = mb.getBoundingClientRect();
+    head.browseId ? openCardMenu(head, r.left, r.bottom + 6, mb) : openTrackMenu(head, [head], 0, r.left, r.bottom + 6, mb); };
+  if (songs.length) {
+    const ul = document.createElement("ul"); ul.className = "stop-songs";
+    songs.forEach((x, i) => ul.appendChild(songLi(x, songs, i, true)));
+    li.appendChild(ul);
+  }
+  return li;
+}
 function renderSections(secs) {
   const r = $("r"), empty = $("empty");
   r.innerHTML = ""; r.classList.remove("grid");
   const has = secs && secs.length;
   empty.style.display = has ? "none" : "block";
   if (!has) { empty.innerHTML = '<i class="ph ph-magnifying-glass"></i>Sin resultados.'; return; }
-  let n = 0;
   secs.forEach((sec, si) => {
-    const h = document.createElement("li"); h.className = "ssec"; h.textContent = sec.title; r.appendChild(h);
-    sec.items.forEach((s, k) => {
-      const li = s.browseId ? browseRow(s, Math.min(n, 20)) : songLi(s, sec.items, Math.min(n, 20), true);
-      if (si === 0 && k === 0) li.classList.add("toprow");   // primer item del "Mejor resultado", grande
-      n++;
-      r.appendChild(li);
-    });
+    if (si === 0 && sec.title === "Mejor resultado" && sec.items.length) { r.appendChild(searchTop(sec)); return; }
+    const h = document.createElement("li"); h.className = "ssec";
+    h.innerHTML = "<span></span>"; h.firstChild.textContent = t(sec.title);
+    const f = SEC_FILTER[sec.title];
+    if (f) {
+      h.classList.add("go"); h.insertAdjacentHTML("beforeend", '<i class="ph ph-caret-right"></i>');
+      h.onclick = () => { const tb = document.querySelector(`#tabs .tab[data-filter="${f}"]`); if (tb) tb.click(); };
+    }
+    r.appendChild(h);
+    const cards = sec.items.filter(x => x.browseId), songs = sec.items.filter(x => !x.browseId);
+    if (cards.length) {
+      const sh = document.createElement("li"); sh.className = "shelf";
+      const row = document.createElement("div"); row.className = "hrow";
+      cards.forEach(it => { const c = itemCard(it, true); c.classList.remove("video"); row.appendChild(c); });   // portadas cuadradas
+      sh.appendChild(row); r.appendChild(sh);
+    }
+    if (songs.length) {
+      const g = document.createElement("li"); g.className = "sgroup";
+      const ul = document.createElement("ul"); ul.className = "stop-songs";
+      songs.forEach((x, i) => ul.appendChild(songLi(x, songs, i, true)));
+      g.appendChild(ul); r.appendChild(g);
+    }
   });
 }
 /* "Other versions" de albumes: prefetch al renderar la lista, flyout a la derecha en hover */
@@ -7060,7 +7141,7 @@ function cmFill(m, opts, item) {
         const k = cmKind(o), on = /ph-fill/.test(cmIc(o));
         // iconos de linea; relleno cuando ya esta hecho (me gusta, descargada, en la biblioteca)
         const ic = k === "lib" ? (on ? "ph-fill ph-bookmark-simple" : "ph-bookmark-simple")
-          : k === "pl" ? "ph-plus" : k === "dl" && !on && !/x-circle|pause|arrow-clockwise/.test(cmIc(o)) ? "ph-arrow-down" : cmIc(o);
+          : k === "pl" ? "ph-plus" : k === "dl" ? (on ? "ph-fill ph-check-circle" : /x-circle|pause|arrow-clockwise/.test(cmIc(o)) ? cmIc(o) : "ph-arrow-circle-down") : cmIc(o);
         const b = cmBtn(m, [ic].concat(o.slice(1)), "cmq");
         b.setAttribute("aria-label", t(o[1])); b.title = t(o[1]); b.querySelectorAll("span, .cm-caret").forEach(x => x.remove());
         row.appendChild(b);
@@ -7485,6 +7566,7 @@ document.querySelectorAll("#mnav button").forEach(b => b.onclick = () => {
   if (v === "lib") openMobileLibrary();
   else setView(v);
   if (from !== to) tabIn(from < 0 ? 0 : to > from ? 1 : -1);
+  if (v === "buscar") focusSearch();
 });
 $("mUser").onclick = (e) => { e.stopPropagation(); openUserMenu($("mUser")); };
 /* ---------- Inicio: Recientes + Para ti + Nuevos Lanzamientos + recomendados ---------- */
@@ -7726,10 +7808,18 @@ function renderHome(force) {
     fillCards(rb.sec, rb.row, (d.albums || []).slice(0, 12), true);
   }).catch(() => { ra.sec.remove(); rb.sec.remove(); });
 }
+function focusSearch() {
+  const q = $("q"); if (!q) return;
+  if (_mqMobile.matches && (q.value.trim() || (lastResults && (lastResults.length || lastResults.sections)))) return;   // ya busco: sin teclado
+  q.focus({ preventScroll: true });
+}
+// movil: si se navega por los resultados (arrastrar / desplazar), el teclado se esconde
+document.querySelector("main").addEventListener("touchmove", () => { if (document.activeElement === $("q") && matchMedia("(max-width: 820px)").matches) $("q").blur(); }, { passive: true });
 // re-clic en Inicio = refresco manual; en otras vistas el re-clic no re-renderiza
 document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => {
   if (b.dataset.view !== view) setView(b.dataset.view);
   else if (view === "home") renderHome(true);
+  if (b.dataset.view === "buscar") focusSearch();
 });
 
 /* ---------- login con Google + biblioteca de YouTube Music ---------- */

@@ -1482,6 +1482,8 @@
   #plgrid.show { display: flex; }
   .nav-snap { position: fixed; pointer-events: none; overflow: hidden; will-change: transform, opacity; contain: strict; }
   .nav-snap > main { position: absolute; inset: 0; overflow: hidden !important; z-index: auto; }
+  /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
+  .nav-snap *, .nav-snap *::before, .nav-snap *::after { animation: none !important; transition: none !important; }
   .nav-fly { position: fixed; z-index: 18; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform;
              border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; box-shadow: 0 18px 40px rgb(0 0 0 / .35); }
   #collectionView.nav-flying .col-hero .cov img, body.nav-flying #abg { visibility: hidden; }
@@ -1910,7 +1912,7 @@
     .ctrack .cdots, .ctrack .row-like { opacity: 1; }
     .ctrack .cdots { justify-self: end; }
     .ctracks { margin-right: -8px; }   /* los (...) mas cerca del borde derecho de la pantalla */
-    .col-hero .cov { width: 58vw; height: 58vw; align-self: center; }
+    .col-hero .cov { width: min(76vw, 380px); height: min(76vw, 380px); align-self: center; }
     .col-hero > img, .cov > img { width: 100%; height: 100%; }
     /* en album/playlist no hay busqueda: caratula protagonista, como Spotify */
     body[data-mv="collection"] .topbar { display: none; }
@@ -5528,6 +5530,7 @@ let _fldLeft = null;   // carpeta de la que se acaba de salir (para animar la vu
 function openFolder(fid, push = true, src) {
   if (push && _folderOpen === fid && view === "grid" && document.body.dataset.mv === "folder") return;   // ya abierta
   const f = folderById(fid), sr = src && src.isConnected ? src.getBoundingClientRect() : null;   // antes de repintar
+  const fsnap = sr && f ? navSnap() : null;
   if (!f) { if (!push) { if (_mqMobile.matches) openMobileLibrary(false); else setView("home", false); } return; }
   showGrid(f.name, [], false);
   if (push) pushHist({ t: "folder", id: fid });
@@ -5542,6 +5545,7 @@ function openFolder(fid, push = true, src) {
   const lb = document.querySelector('#mnav button[data-mv="lib"]'); if (lb) lb.classList.add("active");
   if (sr && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // se abre desde la carpeta tocada
     gvOrigin(gv, sr);
+    navUnder(fsnap);
     gv.animate([{ opacity: 0, transform: "scale(.35)" }, { opacity: 1, offset: .35 }, { opacity: 1, transform: "none" }], CM_SPRING);
     grid.querySelectorAll(".ccard").forEach((c, i) => c.animate([{ opacity: 0, transform: "translateY(14px) scale(.94)" }, { opacity: 1, transform: "none" }],
       Object.assign({}, CM_SPRING, { delay: 60 + Math.min(i, 12) * 28, fill: "backwards" })));
@@ -6513,7 +6517,9 @@ document.addEventListener("click", (e) => {   // de donde sale la pagina: la por
   if (r.width > 4) _tapSrc = { left: r.left, top: r.top, width: r.width, height: r.height, at: Date.now(),
                                url: im.tagName === "IMG" ? im.currentSrc || im.src : "", round: getComputedStyle(im).borderRadius === "50%" };
 }, true);
-const navKids = () => [..._main.children].filter(el => el.offsetParent !== null && getComputedStyle(el).position !== "fixed");
+// lo que forma la pagina: sin paneles superpuestos (letra / cola van fuera de pantalla con su propio transform y
+// animarlos los dejaba ver)
+const navKids = () => [..._main.children].filter(el => el.offsetParent !== null && !/fixed|absolute/.test(getComputedStyle(el).position));
 function navTarget() {   // la portada de la pagina que se ve ahora (donde aterriza / de donde sale la animacion)
   if (view === "collection") { const c = $("collectionView").querySelector(".col-hero .cov"); if (c) return c.getBoundingClientRect(); }
   if (view === "artist") { const a = $("abg"); if (a.classList.contains("on")) return a.getBoundingClientRect(); }
@@ -6532,6 +6538,17 @@ function navSnap() {   // antes de cambiar de pagina
   const w = document.createElement("div"); w.className = "nav-snap";
   Object.assign(w.style, { left: mr.left + "px", top: mr.top + "px", width: mr.width + "px", height: mr.height + "px",
                            background: getComputedStyle(document.body).backgroundColor });
+  if (bg.classList.contains("on")) {   // fondo difuminado de un album / playlist (fijo, fuera de main): sus canvas, copiados
+    const bc = document.createElement("div");
+    Object.assign(bc.style, { position: "absolute", left: -mr.left + "px", top: -mr.top + "px", width: innerWidth + "px", height: innerHeight + "px",
+                              overflow: "hidden", opacity: getComputedStyle(bg).opacity });
+    bg.querySelectorAll("canvas.on").forEach(cv => {
+      const c2 = document.createElement("canvas"); c2.width = cv.width; c2.height = cv.height;
+      try { c2.getContext("2d").drawImage(cv, 0, 0); } catch (e) {}
+      c2.style.cssText = "position:absolute;left:-10%;top:-10%;width:120%;height:120%"; bc.appendChild(c2);
+    });
+    w.appendChild(bc);
+  }
   const a = $("abg");
   if (a.classList.contains("on") && +getComputedStyle(a).opacity > 0) {   // foto del artista (fija, fuera de main)
     const ar = a.getBoundingClientRect(), ac = a.cloneNode(true);
@@ -6540,7 +6557,14 @@ function navSnap() {   // antes de cambiar de pagina
     w.appendChild(ac);
   }
   const mm = document.createElement("main"); mm.style.padding = cs.padding;   // el relleno de la pagina que se va
-  kids.forEach(k => mm.appendChild(k.cloneNode(true)));
+  // la copia se congela como se ve ahora: las reglas de la vista nueva (p.ej. ocultar la barra de busqueda en un
+  // album) ya no la descolocan (era el "salto" de la lista hacia arriba al tocar)
+  const frz = (from, to) => to.style.setProperty("display", getComputedStyle(from).display, "important");
+  kids.forEach(k => {
+    const c = k.cloneNode(true); frz(k, c);
+    if (k.classList.contains("topbar")) { const A = k.querySelectorAll("*"), B = c.querySelectorAll("*"); A.forEach((e, i) => B[i] && frz(e, B[i])); }
+    mm.appendChild(c);
+  });
   w.appendChild(mm); w._st = _main.scrollTop;
   w._src = _tapSrc && Date.now() - _tapSrc.at < 900 ? _tapSrc : null;   // portada tocada (al entrar)
   w._tgt = navTarget();   // portada de la pagina que se deja (al volver)
@@ -6559,8 +6583,9 @@ function navFly(src) {
   const host = art ? document.body : $("collectionView"); host.classList.add("nav-flying");
   let an;
   if (art) {   // cuadrada -> foto ancha del artista: se anima la caja (la imagen se recorta como la de fondo)
-    an = f.animate([{ left: src.left + "px", top: src.top + "px", width: src.width + "px", height: src.height + "px", borderRadius: src.round ? "50%" : "12px" },
-                    { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px", borderRadius: "0px" }],
+    an = f.animate([{ left: src.left + "px", top: src.top + "px", width: src.width + "px", height: src.height + "px", borderRadius: src.round ? "50%" : "12px", filter: "blur(0px)" },
+                    { filter: "blur(10px)", offset: .3 },
+                    { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px", borderRadius: "0px", filter: "blur(16px)" }],
                    { duration: NAV_MS, easing: NAV_EASE, fill: "forwards" });
   } else {
     an = f.animate([{ transform: `translate3d(${src.left - tr.left}px, ${src.top - tr.top}px, 0) scale(${src.width / tr.width})` }, { transform: "none" }],
@@ -6596,12 +6621,13 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
     _curZ = src && { left: src.left, top: src.top, width: src.width, height: src.height };
     try { history.replaceState(Object.assign({}, history.state, { zsrc: _curZ }), ""); } catch (e) {}
     _navFresh = Date.now();
-    w.style.zIndex = "0";   // debajo de la pagina nueva: se apaga y se aleja
-    w.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.95)" }],
-              { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.then(gone, gone);
-    navKids().forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 16px, 0) scale(.985)" }, { opacity: 1, transform: "none" }],
-                                            { duration: 420, delay: 50 + i * 30, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
-    navFly(src);
+    navFly(src);   // antes de mover nada: mide el sitio final de la portada (si no, aterrizaba mas abajo y saltaba)
+    // debajo de la pagina nueva: sigue entera mientras la nueva aparece y luego se aleja y se apaga (nunca negro)
+    w.style.zIndex = "0";
+    w.animate([{ opacity: 1, transform: "none" }, { opacity: 1, transform: "scale(.975)", offset: .3 }, { opacity: 0, transform: "scale(.95)" }],
+              { duration: 440, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.then(gone, gone);
+    navKids().forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 12px, 0)" }, { opacity: 1, transform: "none" }],
+                                            { duration: 380, delay: 30 + i * 30, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
   } else {
     w.style.zIndex = "2";   // encima: la que se cierra se encoge hacia la portada de la que salio y se desvanece
     const src = back, tgt = w._tgt;
@@ -6610,9 +6636,18 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
                             { duration: 420, easing: NAV_EASE, fill: "forwards" })
                 : w.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.92)", opacity: 0 }], { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }))
       .finished.then(gone, gone);
-    navKids().forEach(el => el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }],
-                                       { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
+    // la de debajo ya esta entera (sin fundido desde negro): solo se acerca un poco mientras la otra se va
+    if (!w._noKids) navKids().forEach(el => el.animate([{ transform: "scale(.97)" }, { transform: "none" }],
+                                                       { duration: 420, easing: "cubic-bezier(.2, .8, .2, 1)" }));
   }
+}
+// carpetas: la copia de la pagina anterior queda debajo y se apaga (sin el fondo negro mientras la carpeta crece)
+function navUnder(w) {
+  if (!w || w.desk) return;
+  document.body.appendChild(w); w.querySelector("main").scrollTop = w._st; w.style.zIndex = "0";
+  const gone = () => w.remove();
+  w.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.95)" }], { duration: 420, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" })
+    .finished.then(gone, gone);
 }
 /* ---------- vista de album / playlist ---------- */
 let _colId = null, _colKind = null, _colEditable = false;
@@ -7128,7 +7163,7 @@ function openMobileLibrary(push = true) {
   const fc = fl && Date.now() - fl.at < 1500 && grid.querySelector(`.ccard[data-folder="${fl.id}"]`);
   if (fc && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // cerrar carpeta: la biblioteca vuelve y ella "recoge" la vista
     const gv = $("gridView"); gvOrigin(gv, fc.getBoundingClientRect());
-    gv.animate([{ opacity: 0, transform: "scale(1.18)" }, { opacity: 1, offset: .4 }, { opacity: 1, transform: "none" }], CM_SPRING);
+    gv.animate([{ opacity: .3, transform: "scale(1.18)" }, { opacity: 1, offset: .4 }, { opacity: 1, transform: "none" }], CM_SPRING);
     fc.animate([{ transform: "scale(1.25)", opacity: .4 }, { transform: "none", opacity: 1 }], Object.assign({}, CM_SPRING, { delay: 40, fill: "backwards" }));
   }
 }
@@ -8806,11 +8841,14 @@ window.addEventListener("popstate", (e) => {
   if (e.state && e.state.t === "vermodal") return;   // "adelante" hacia ella: no se reabre sola
   if (npOpen) { closeNp(_npCloseKind); _npCloseKind = null; return; }   // la vista de debajo ya esta pintada
   if (e.state && e.state.t === "np") return;   // "adelante" hacia la vista completa: no se reabre sola
-  // volver: la pagina que se cierra se encoge hacia la portada de la que salio (las carpetas tienen la suya)
-  const snap = document.body.dataset.mv === "folder" || (e.state && e.state.t === "folder") ? null : navSnap();
-  const leaving = _curZ;
+  // volver: la pagina que se cierra se encoge hacia la portada de la que salio y se desvanece encima de la anterior
+  // (al salir de una carpeta, la biblioteca tiene su propia animacion: solo se desvanece la copia)
+  const fromFolder = document.body.dataset.mv === "folder";
+  const snap = e.state && e.state.t === "folder" ? null : navSnap();
+  const leaving = fromFolder ? null : _curZ;
   applyHist(e.state);
   _curZ = (e.state && e.state.zsrc) || null;
+  if (snap && fromFolder) snap._noKids = true;
   navAnim(snap, -1, leaving);
 });
 history.replaceState({ t: "view", v: "home" }, "");

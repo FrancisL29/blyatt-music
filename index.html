@@ -6660,7 +6660,10 @@ function navSnap() {   // antes de cambiar de pagina
                               width: ar.width + "px", height: ar.height + "px", opacity: acs.opacity, transition: "none",
                               maskImage: acs.maskImage, webkitMaskImage: acs.webkitMaskImage || acs.maskImage });
     ac.classList.add("abg-snap");
-    [...a.children].forEach((ch, i) => { if (ac.children[i]) ac.children[i].style.backgroundPosition = getComputedStyle(ch).backgroundPosition; });
+    [...a.children].forEach((ch, i) => {   // cada capa tal cual se ve (la de alta calidad puede estar a medio aparecer)
+      const cc = ac.children[i], st = getComputedStyle(ch); if (!cc) return;
+      cc.style.backgroundPosition = st.backgroundPosition; cc.style.opacity = st.opacity;
+    });
     w.appendChild(ac);
   }
   const mm = document.createElement("main"); mm.style.padding = cs.padding;   // el relleno de la pagina que se va
@@ -6760,6 +6763,9 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
                             { duration: 420, easing: NAV_EASE, fill: "forwards" })
                 : w.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.92)", opacity: 0 }], { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }))
       .finished.then(gone, gone);
+    // botones flotantes de la pagina a la que se vuelve (avatar, "+"): aparecen con la pagina, no de golpe encima
+    ["mUser", "mAdd"].forEach(id => { const b = $(id); if (b && b.getClientRects().length)
+      b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 120, easing: "ease-out", fill: "backwards" }); });
     // la de debajo ya esta entera (sin fundido desde negro): solo se acerca un poco mientras la otra se va
     if (!w._noKids) navKids().forEach(el => el.animate([{ transform: "scale(.97)" }, { transform: "none" }],
                                                        { duration: 420, easing: "cubic-bezier(.2, .8, .2, 1)" }));

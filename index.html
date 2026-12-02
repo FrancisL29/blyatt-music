@@ -274,7 +274,7 @@
   /* ===== importar biblioteca ===== */
   #impmodal .gbox { width: min(560px, 94vw); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
   #impmodal h3 { font-size: 1.12rem; margin-bottom: 16px; }
-  .impgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .impgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .impgrid button { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 8px 16px;
     border-radius: calc(16px * var(--sq, 1)); corner-shape: squircle; border: 1px solid rgb(255 255 255 / .08); background: rgb(255 255 255 / .04);
     color: var(--text); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer;
@@ -398,9 +398,11 @@
   .lib-head .libadd:hover { color: var(--text); background: rgb(255 255 255 / .07); }
   .lib-head .libadd + .libadd { margin-left: 0; }
   body.sb-collapsed .lib-head .libadd { display: none; }
-  .gbox { position: relative; width: min(460px, 92vw); padding: 26px 28px; border-radius: calc(18px * var(--sq, 1)); corner-shape: squircle;
-          background: var(--grain), rgb(20 20 28 / .92); border: 1px solid rgb(255 255 255 / .09);
-          box-shadow: 0 24px 70px rgb(0 0 0 / .6); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
+  .gbox { position: relative; width: min(460px, 92vw); padding: 26px 28px; border-radius: calc(22px * var(--sq, 1)); corner-shape: squircle;
+          background: var(--grain), rgb(40 40 46 / .82); border: none;
+          box-shadow: 0 22px 60px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(255 255 255 / .12);
+          backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); }
+  #plmodal, #askmodal, #impmodal, #gmodal { background: rgb(0 0 0 / .34); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); }
   .gbox h3 { margin: 0 0 14px; display: flex; gap: 10px; align-items: center; font-size: 1.05rem; }
   .ghint { color: var(--muted); font-size: .88rem; line-height: 1.55; }
   .ghint a { color: var(--accent); }
@@ -734,7 +736,9 @@
   .pin-act { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; corner-shape: round;
              display: grid; place-items: center; font-size: .8rem; line-height: 1; color: #fff; background: rgb(28 28 34 / .94);
              box-shadow: 0 0 0 2px var(--bg), 0 4px 10px rgb(0 0 0 / .4); pointer-events: none; }
-  .lib-item .pin-act { width: 16px; height: 16px; right: -4px; bottom: -4px; font-size: .55rem; box-shadow: 0 0 0 1.5px #121217; }
+  .lib-item .pin-act { width: 15px; height: 15px; right: -4px; bottom: -4px; box-shadow: 0 0 0 1.5px #121217; }
+  .pin-act > i { font-size: .8rem !important; line-height: 1; }
+  .lib-item .pin-act > i { font-size: .5rem !important; }
   .pinic { color: var(--muted); font-size: .85em; margin-right: 4px; vertical-align: -1px; }
   #ctxpv .pvart { width: 62px; height: 62px; flex: none; display: grid; place-items: center; font-size: 1.7rem; color: #fff;
                   border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; background: linear-gradient(135deg, #0f9f6e, #2e7dff); }
@@ -1719,11 +1723,21 @@
   .bsheet.open { background: rgb(0 0 0 / .55); }
   .bs-panel { position: relative; width: 100%; max-width: 460px; box-sizing: border-box; max-height: 88vh; overflow-y: auto;
               padding: 12px 16px calc(16px + var(--sab)); border-radius: calc(24px * var(--sq, 1)) calc(24px * var(--sq, 1)) 0 0; corner-shape: squircle;
-              background: #16161c; border: 1px solid rgb(255 255 255 / .08); border-bottom: none;
-              box-shadow: 0 -18px 50px rgb(0 0 0 / .5);
-              transform: translateY(100%); transition: transform .34s cubic-bezier(.16,1,.3,1);
+              background: var(--grain), rgb(40 40 46 / .82); border: none;
+              backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+              box-shadow: 0 -18px 50px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(255 255 255 / .12);
+              transform: translateY(100%); transition: transform .52s var(--spring, cubic-bezier(.16,1,.3,1));
               will-change: transform; backface-visibility: hidden; }
   .bsheet.open .bs-panel { transform: none; }
+  .bsheet.open { backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); background: rgb(0 0 0 / .34); }
+  /* PC: tarjeta flotante centrada (no una hoja pegada abajo) */
+  @media (min-width: 821px) {
+    .bsheet { align-items: center; }
+    .bs-panel { border-radius: calc(22px * var(--sq, 1)); padding-bottom: 16px; transform: translateY(24px) scale(.94); opacity: 0;
+                transition: transform .52s var(--spring, cubic-bezier(.16,1,.3,1)), opacity .2s ease; }
+    .bsheet.open .bs-panel { opacity: 1; }
+    .bs-grab { display: none; }
+  }
   .bs-grab { width: 40px; height: 4px; border-radius: 99px; corner-shape: round; background: rgb(255 255 255 / .22); margin: 0 auto 14px; }
   .bs-head { display: flex; align-items: center; gap: 14px; padding: 2px 4px 14px; }
   .bs-ico { flex: none; width: 44px; height: 44px; border-radius: calc(14px * var(--sq, 1)); corner-shape: squircle; display: grid; place-items: center; font-size: 1.35rem;
@@ -2572,10 +2586,6 @@
       <p class="ghint" data-i18n style="margin:0 0 12px">Trae tus playlists y me gusta desde otra plataforma. Elige el origen:</p>
       <div class="impgrid">
         <button data-platform="spotify"><i class="ph ph-spotify-logo"></i>Spotify</button>
-        <button data-platform="apple"><i class="ph ph-apple-logo"></i>Apple Music</button>
-        <button data-platform="amazon"><i class="ph ph-amazon-logo"></i>Amazon Music</button>
-        <button data-platform="tidal"><i class="ph ph-wave-sine"></i>Tidal</button>
-        <button data-platform="deezer"><i class="ph ph-music-notes"></i>Deezer</button>
         <button data-platform="csv"><i class="ph ph-file-csv"></i><span data-i18n>Archivo CSV</span></button>
       </div>
       <p class="ghint" data-i18n style="margin:12px 0 0">Las canciones se buscarán en YouTube Music y se añadirán a tu cuenta.</p>
@@ -6717,6 +6727,7 @@ const navKids = () => [..._main.children].filter(el => el.offsetParent !== null 
 function navTarget() {   // la portada de la pagina que se ve ahora (donde aterriza / de donde sale la animacion)
   if (view === "collection") { const c = $("collectionView").querySelector(".col-hero .cov"); if (c) return c.getBoundingClientRect(); }
   if (view === "artist") { const a = $("abg"); if (a.classList.contains("on")) return a.getBoundingClientRect(); }
+  if (view === "liked" || view === "descargas") { const c = $("likedHero").querySelector(".cov, .dl-art, img"); if (c && c.offsetParent) return c.getBoundingClientRect(); }
   return null;
 }
 // transformacion (origen 0 0) de una caja en O que lleva el rectangulo tgt sobre src
@@ -7444,7 +7455,7 @@ function mlibCard(p) {
     c.innerHTML = `<div class="dl-art${liked ? " liked" : ""}"><i class="ph-fill ${liked ? "ph-heart" : "ph-arrow-circle-down"}"></i></div><div class="t"></div><div class="a"></div>`;
     c.querySelector(".t").textContent = t(liked ? "Me gusta" : "Descargas");
     c.querySelector(".a").textContent = (liked ? getLiked().length : dlCount()) + " " + t("canciones");
-    c.onclick = () => setView(p.id);
+    c.onclick = () => { const sn = navSnap(); setView(p.id); navAnim(sn, 1); };   // misma transicion que una playlist
     c.oncontextmenu = (e) => { e.preventDefault(); openFixedMenu(p.id, e.clientX, e.clientY, c); };
   } else if (p.k === "folder" || p.kind === "folder") {
     const f = folderById(p.id); c = f ? folderCard(f) : document.createElement("div");
@@ -8399,6 +8410,27 @@ $("plgo").onclick = async () => {
   } catch (e) { toast("Error: " + e); }
   $("plgo").disabled = false;
 };
+/* ventanas (nueva playlist, importar, avisos, Google): entran con un muelle desde abajo y al cerrarse una copia se
+   recoge mientras el fondo se aclara (el codigo las oculta con hidden directamente) */
+document.documentElement.style.setProperty("--spring", CM_SPRING.easing);
+["plmodal", "impmodal", "askmodal", "gmodal"].forEach(id => {
+  const m = $(id); if (!m) return;
+  let was = !m.hidden;
+  new MutationObserver(() => {
+    const now = !m.hidden; if (now === was) return; was = now;
+    const box = m.querySelector(".gbox"); if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (now) {
+      m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+      box.animate([{ opacity: 0, transform: "translate3d(0, 28px, 0) scale(.94)" }, { opacity: 1, offset: .3 }, { opacity: 1, transform: "none" }], CM_SPRING);
+    } else {
+      const g = m.cloneNode(true); g.removeAttribute("id"); g.hidden = false; g.style.pointerEvents = "none"; g.style.zIndex = "45";
+      g.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+      document.body.appendChild(g);
+      g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(() => g.remove(), () => g.remove());
+      g.querySelector(".gbox").animate([{ transform: "none" }, { transform: "translate3d(0, 18px, 0) scale(.96)" }], { duration: 220, easing: "ease-in", fill: "forwards" });
+    }
+  }).observe(m, { attributes: true, attributeFilter: ["hidden"] });
+});
 /* modal generico de confirmacion/entrada (sustituye a prompt()/confirm() nativos) */
 let _askRes = null;
 function askModal(o) {
@@ -11353,6 +11385,8 @@ function moreMenu(btn, e) {
     let tp = r.top - h - 8;
     if (tp < minTop) tp = Math.min(r.bottom + 8, innerHeight - h - 8);
     m.style.top = Math.max(minTop, tp) + "px";
+    const ml = parseFloat(m.style.left), mt = parseFloat(m.style.top);   // origen: el boton (abre y cierra hacia el)
+    m.style.transformOrigin = `${Math.max(0, Math.min(m.offsetWidth, r.left + r.width / 2 - ml))}px ${r.top >= mt + h - 1 ? h : 0}px`;
   };
   const opts = [
     plPickOpt(s, "ph-list-plus"),

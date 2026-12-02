@@ -738,6 +738,7 @@
              box-shadow: 0 0 0 2px var(--bg), 0 4px 10px rgb(0 0 0 / .4); pointer-events: none; }
   .lib-item .pin-act { width: 15px; height: 15px; right: -4px; bottom: -4px; box-shadow: 0 0 0 1.5px #121217; }
   .pin-act > i { font-size: .8rem !important; line-height: 1; }
+  .lib-item .pinic, .lib-item .dlic { font-size: .8rem; }   /* (los iconos del menu lateral van a 1.25rem) */
   .lib-item .pin-act > i { font-size: .5rem !important; }
   .pinic { color: var(--muted); font-size: .85em; margin-right: 4px; vertical-align: -1px; }
   #ctxpv .pvart { width: 62px; height: 62px; flex: none; display: grid; place-items: center; font-size: 1.7rem; color: #fff;
@@ -8423,7 +8424,8 @@ document.documentElement.style.setProperty("--spring", CM_SPRING.easing);
       m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
       box.animate([{ opacity: 0, transform: "translate3d(0, 28px, 0) scale(.94)" }, { opacity: 1, offset: .3 }, { opacity: 1, transform: "none" }], CM_SPRING);
     } else {
-      const g = m.cloneNode(true); g.removeAttribute("id"); g.hidden = false; g.style.pointerEvents = "none"; g.style.zIndex = "45";
+      // la copia conserva su id (sus estilos dependen de el); va al final del documento, asi $(id) sigue dando la original
+      const g = m.cloneNode(true); g.hidden = false; g.style.pointerEvents = "none"; g.style.zIndex = "45";
       g.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
       document.body.appendChild(g);
       g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(() => g.remove(), () => g.remove());

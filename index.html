@@ -1484,8 +1484,14 @@
   .nav-snap > main { position: absolute; inset: 0; overflow: hidden !important; z-index: auto; }
   /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
   .nav-snap *, .nav-snap *::before, .nav-snap *::after { animation: none !important; transition: none !important; }
+  @media (max-width: 820px) { .nav-snap .abg-snap::after { background: linear-gradient(to bottom, rgb(6 6 8 / .15) 0%, rgb(6 6 8 / 0) 30%, rgb(6 6 8 / .3) 100%); } }
+  .artist-hero2 .sk-maud { display: inline-block; width: 140px; height: 12px; border-radius: 6px; vertical-align: middle; }
+  #artistView .askel > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 0; list-style: none; }
+  #artistView .askel .sq { width: 44px; height: 44px; border-radius: calc(6px * var(--sq, 1)); corner-shape: squircle; }
+  #artistView .askel .ln { height: 11px; border-radius: 6px; }
   .nav-fly { position: fixed; z-index: 18; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform;
              border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; box-shadow: 0 18px 40px rgb(0 0 0 / .35); }
+  .nav-fly.art { z-index: 0; box-shadow: none; }   /* por debajo de la pagina (z 1): el nombre del artista queda encima */
   #collectionView.nav-flying .col-hero .cov img, body.nav-flying #abg { visibility: hidden; }
   body.nav-flying #abg { visibility: visible; opacity: 0 !important; }
   /* fondo difuminado de un album / playlist: se ilumina rapido y progresivo (antes .6 s, y tapado hasta el final) */
@@ -3054,7 +3060,7 @@ const EN = {
   "Mezcla cada canción con la siguiente como un DJ: golpes alineados e intercambio de graves.": "Mixes each song into the next like a DJ: beat-matched with a bass swap.", "No se encontró en YouTube": "Not found on YouTube", "Ver otras versiones": "See other versions",
   "Otras versiones": "Other versions", "Este álbum no tiene otras versiones.": "This album has no other versions.", "Modo rendimiento": "Performance mode",
   "Modo rendimiento: activado": "Performance mode: on", "Modo rendimiento activado": "Performance mode on",
-  "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Nueva carpeta": "New folder", "Nombre de la carpeta": "Folder name", "Carpeta": "Folder",
+  "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Canciones más escuchadas": "Top songs", "Nueva carpeta": "New folder", "Nombre de la carpeta": "Folder name", "Carpeta": "Folder",
   "elemento": "item", "elementos": "items", "Añadir a carpeta": "Add to folder", "Mover a otra carpeta": "Move to another folder",
   "Sacar de la carpeta": "Remove from folder", "Nueva carpeta…": "New folder…", "Renombrar carpeta": "Rename folder",
   "Eliminar carpeta": "Delete folder", "Lo que contiene vuelve a tu biblioteca.": "Its contents go back to your library.",
@@ -6302,7 +6308,11 @@ function setArtistBg(loUrl, hiUrl) {
   a.style.opacity = "";
   a.classList.toggle("on", !!(loUrl || hiUrl));
 }
-function clearArtistBg() { const a = $("abg"); a.classList.remove("on"); a.style.opacity = ""; }
+function clearArtistBg() {
+  const a = $("abg"); if (!a.classList.contains("on")) { a.style.opacity = ""; return; }
+  // sin fundido: al salir, sin su mascara de cabecera, se veia la foto a pantalla completa un instante (parpadeo)
+  a.style.transition = "none"; a.classList.remove("on"); a.style.opacity = ""; void a.offsetWidth; a.style.transition = "";
+}
 // al hacer scroll en la vista de artista la foto se desvanece (el contenido pasa por encima legible)
 document.querySelector("main").addEventListener("scroll", (e) => {
   if (view !== "artist") return;
@@ -6334,11 +6344,28 @@ function openArtist(browseId, push = true, seed = null) {
 function artistSeed(seed) {   // pinta de inmediato lo que ya sabemos (portada + nombre) + esqueleto shimmer
   const av = $("artistView"); av.innerHTML = "";
   const hero = document.createElement("div"); hero.className = "artist-hero2";
-  hero.innerHTML = '<div class="hero-bg lo"></div><div class="info"><h1></h1></div>';
+  hero.innerHTML = '<div class="hero-bg lo"></div><div class="info"><h1></h1><div class="maud"><span class="ln shimmer sk-maud"></span></div></div>';
   setArtistBg(seed.cover || "", null);
   hero.querySelector("h1").textContent = seed.title || "Artista";
+  const id = _artistId, aact = document.createElement("div"); aact.className = "col-actions";
+  aact.appendChild(saveBtn(() => ({ id, kind: "artists", title: seed.title, subtitle: "Artista", cover: seed.cover })));
+  const shb = document.createElement("button"); shb.className = "savebtn morebtn"; shb.setAttribute("aria-label", t("Compartir"));
+  shb.innerHTML = '<i class="ph ph-export"></i>';
+  shb.onclick = (e) => { e.stopPropagation(); shareItem(seed.kind === "profiles" ? "user" : "artist", id, seed.title, ""); };
+  aact.appendChild(shb);
+  hero.querySelector(".info").appendChild(aact);
   av.appendChild(hero);
-  for (let s = 0; s < 2; s++) {
+  // canciones mas escuchadas: filas como las de verdad (portada + titulo + reproducciones)
+  const top = document.createElement("section"); top.className = "ashelf";
+  const th = document.createElement("h3"); th.classList.add("static"); th.textContent = t("Canciones más escuchadas"); top.appendChild(th);
+  const tul = document.createElement("ul"); tul.className = "asongs askel";
+  for (let i = 0; i < 5; i++) {
+    const li = document.createElement("li"); li.className = "skelrow"; li.style.setProperty("--i", i);
+    li.innerHTML = '<div class="sq shimmer"></div><div class="meta"><div class="ln shimmer" style="width:' + (62 - (i % 3) * 12) + '%"></div><div class="ln shimmer" style="width:' + (34 - (i % 2) * 8) + '%;margin-top:8px"></div></div>';
+    tul.appendChild(li);
+  }
+  top.appendChild(tul); av.appendChild(top);
+  for (let s = 0; s < 1; s++) {
     const el = document.createElement("section"); el.className = "ashelf";
     const h = document.createElement("h3"); h.classList.add("static");
     h.innerHTML = '<span class="ln shimmer" style="display:inline-block;width:160px;height:16px;border-radius:calc(6px * var(--sq, 1)); corner-shape: squircle"></span>';
@@ -6578,8 +6605,12 @@ function navSnap() {   // antes de cambiar de pagina
   const a = $("abg");
   if (a.classList.contains("on") && +getComputedStyle(a).opacity > 0) {   // foto del artista (fija, fuera de main)
     const ar = a.getBoundingClientRect(), ac = a.cloneNode(true);
+    const acs = getComputedStyle(a);
     Object.assign(ac.style, { position: "absolute", inset: "auto", left: ar.left - mr.left + "px", top: ar.top - mr.top + "px",
-                              width: ar.width + "px", height: ar.height + "px", opacity: getComputedStyle(a).opacity, transition: "none" });
+                              width: ar.width + "px", height: ar.height + "px", opacity: acs.opacity, transition: "none",
+                              maskImage: acs.maskImage, webkitMaskImage: acs.webkitMaskImage || acs.maskImage });
+    ac.classList.add("abg-snap");
+    [...a.children].forEach((ch, i) => { if (ac.children[i]) ac.children[i].style.backgroundPosition = getComputedStyle(ch).backgroundPosition; });
     w.appendChild(ac);
   }
   const mm = document.createElement("main"); mm.style.padding = cs.padding;   // el relleno de la pagina que se va
@@ -6603,8 +6634,9 @@ function navFly(src) {
   const art = view === "artist";
   const tEl = art ? $("abg") : $("collectionView").querySelector(".col-hero .cov img");
   const tr = tEl && tEl.getBoundingClientRect(); if (!tr || !tr.width) return;
-  const f = document.createElement("img"); f.className = "nav-fly"; f.alt = ""; f.src = src.url;
+  const f = document.createElement("img"); f.className = "nav-fly" + (art ? " art" : ""); f.alt = ""; f.src = src.url;
   Object.assign(f.style, { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px" });
+  if (art) { const m = getComputedStyle(tEl).maskImage; if (m && m !== "none") { f.style.maskImage = m; f.style.webkitMaskImage = m; } }
   document.body.appendChild(f);
   const host = art ? document.body : $("collectionView"); host.classList.add("nav-flying");
   let an;
@@ -6650,8 +6682,8 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
     navFly(src);   // antes de mover nada: mide el sitio final de la portada (si no, aterrizaba mas abajo y saltaba)
     // debajo de la pagina nueva: sigue entera mientras la nueva aparece y luego se aleja y se apaga (nunca negro)
     w.style.zIndex = "0";
-    if (src) w.style.transformOrigin = `${src.left + src.width / 2 - w._mr.left}px ${src.top + src.height / 2 - w._mr.top}px`;
-    w.animate([{ opacity: 1, transform: "none" }, { opacity: 1, transform: "scale(.985)", offset: .3 }, { opacity: 0, transform: "scale(.96)" }],
+    // quieta (sin escala: cualquier escala movia la cuadricula y descuadraba la portada tocada); solo se apaga
+    w.animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0 }],
               { duration: 440, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.then(gone, gone);
     navKids().forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 12px, 0)" }, { opacity: 1, transform: "none" }],
                                             { duration: 380, delay: 30 + i * 30, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
@@ -6722,6 +6754,18 @@ function collectionSeed(seed) {   // pinta hero (portada/titulo/subtitulo) + fil
   hero.querySelector(".ct").textContent = t(isAlb ? "Álbum" : "Playlist");
   hero.querySelector("h1").textContent = seed.title || "";
   hero.querySelector(".cmeta").textContent = seed.subtitle || seed.creator || "";
+  // botones ya conocidos (biblioteca, descargar, opciones, aleatorio): al cargar se sustituyen por unos iguales
+  const kind = isAlb ? "albums" : "playlists", id = _colId;
+  const ent = () => ({ id, kind, title: seed.title || "", subtitle: seed.subtitle || "", cover: seedCov || "", creator: seed.creator || "" });
+  const act = document.createElement("div"); act.className = "col-actions";
+  act.appendChild(saveBtn(ent));
+  act.appendChild(dlBtn(ent, () => null));
+  const more = document.createElement("button"); more.className = "savebtn morebtn"; more.setAttribute("aria-label", "Opciones");
+  more.innerHTML = '<i class="ph ph-dots-three-outline"></i>';
+  more.onclick = (e) => { e.stopPropagation(); const r = more.getBoundingClientRect();
+    openCardMenu({ browseId: id, kind, title: seed.title, subtitle: seed.subtitle || "", cover: seedCov }, r.left, r.bottom + 6, more); };
+  act.appendChild(more); act.appendChild(shufBtn());
+  hero.lastElementChild.appendChild(act);
   cv.appendChild(hero);
   const ul = document.createElement("ul"); ul.className = "ctracks";
   for (let i = 0; i < 9; i++) {

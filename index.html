@@ -7022,7 +7022,7 @@ function cmGroup(o) {
   if (/push-pin|hand-tap/.test(ic)) return 0;
   if (/ph-trash|minus-circle/.test(ic) || /^(Quitar de |Eliminar)/.test(l)) return 9;
   if (/ph-play(\s|$)|ph-shuffle|ph-list-plus|ph-queue|ph-radio/.test(ic)) return 1;
-  if (/^(Ir a|Ver )/.test(l)) return 3;
+  if (/^(Ir a|Ver )/.test(l)) return 2;   // con biblioteca / carpetas: menos lineas, como Apple Music
   if (/ph-playlist|plus-circle|check-circle|ph-books|ph-plus\b|ph-folder/.test(ic)) return 2;
   return 4;
 }
@@ -7050,7 +7050,7 @@ function cmFill(m, opts, item) {
         const ic = k === "lib" ? (on ? "ph-fill ph-bookmark-simple" : "ph-bookmark-simple")
           : k === "pl" ? "ph-plus" : k === "dl" && !on && !/x-circle|pause|arrow-clockwise/.test(cmIc(o)) ? "ph-arrow-down" : cmIc(o);
         const b = cmBtn(m, [ic].concat(o.slice(1)), "cmq");
-        b.setAttribute("aria-label", t(o[1])); b.title = t(o[1]); b.querySelector("span").remove();
+        b.setAttribute("aria-label", t(o[1])); b.title = t(o[1]); b.querySelectorAll("span, .cm-caret").forEach(x => x.remove());
         row.appendChild(b);
       });
       m.appendChild(row);

@@ -1484,6 +1484,13 @@
   #plgrid.show { display: flex; }
   .nav-snap { position: fixed; pointer-events: none; overflow: hidden; will-change: transform, opacity; contain: strict; }
   .nav-snap > main { position: absolute; inset: 0; overflow: hidden !important; z-index: auto; }
+  /* las vistas y sus bloques viven siempre en su propia capa: al terminar una animacion de entrada el navegador las
+     devolvia a la capa de la pagina y la repintaba entera, y durante ese fotograma desaparecian los textos y las
+     animaciones de carga (solo se veian los botones). will-change: opacity no cambia el posicionamiento */
+  @media (max-width: 820px) {
+    #artistView, #collectionView, #gridView, #homeView, #artistView > *, #collectionView > *,
+    #artistView .artist-hero2 .info > * { will-change: opacity; }
+  }
   /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
   .nav-snap *, .nav-snap *::before, .nav-snap *::after { animation: none !important; transition: none !important; }
   @media (max-width: 820px) { .nav-snap .abg-snap::after { background: linear-gradient(to bottom, rgb(6 6 8 / .15) 0%, rgb(6 6 8 / 0) 30%, rgb(6 6 8 / .3) 100%); } }

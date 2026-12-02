@@ -1480,6 +1480,8 @@
             background: var(--grain), rgb(36 36 42 / .8); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
             box-shadow: 0 22px 60px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(255 255 255 / .12); will-change: transform; }
   #plgrid.show { display: flex; }
+  .nav-snap { position: fixed; pointer-events: none; overflow: hidden; will-change: transform, opacity; contain: strict; }
+  .nav-snap > main { position: absolute; inset: 0; overflow: hidden !important; z-index: auto; }
   /* encima del fondo ya difuminado (#ctxbk) el blur propio no se nota y cada cuadro de la animacion lo recalculaba */
   #ctxbk.on ~ #plgrid, #ctxbk.on ~ #ctxpv, #ctxbk.on ~ #ctxmenu { backdrop-filter: none; -webkit-backdrop-filter: none; }
   #ctxbk.on ~ #plgrid { background: var(--grain), rgb(38 38 45 / .9); }
@@ -1493,8 +1495,12 @@
   .pg-grid { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid;
              grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 16px 12px; padding: 16px 16px 24px; align-content: start;
              /* las portadas se desvanecen al llegar a los bordes al desplazar (sin corte seco) */
-             -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 20px), transparent 100%);
-             mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 20px), transparent 100%); }
+             contain: content; }
+  /* las portadas se desvanecen al llegar a los bordes al desplazar (sin corte seco); la mascara se pone cuando ya
+     termino de entrar (con ella, cada cuadro de la animacion habia que volver a recortar toda la cuadricula) */
+  #plgrid.ready .pg-grid { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 20px), transparent 100%);
+                           mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 20px), transparent 100%); }
+  #plgrid { will-change: transform, opacity; transform: translateZ(0); }
   .pg-grid::-webkit-scrollbar { display: none; }
   .pg-tile { border: none; background: none; color: var(--text); font: inherit; text-align: left; padding: 0; cursor: pointer; min-width: 0;
              display: flex; flex-direction: column; gap: 7px; -webkit-tap-highlight-color: transparent; }
@@ -6271,6 +6277,7 @@ document.querySelector("main").addEventListener("scroll", (e) => {
   a.style.opacity = Math.max(0, 1 - e.target.scrollTop / (innerHeight * .55)).toFixed(3);
 }, { passive: true });
 function openArtist(browseId, push = true, seed = null) {
+  const snap = push && browseId ? navSnap() : null;
   _main.scrollTop = 0;   // una vista nueva se abre desde el principio (si no, heredaba el scroll de la anterior)
   if (!browseId) return;
   _artistSeed = seed; _artistId = browseId;
@@ -6282,6 +6289,7 @@ function openArtist(browseId, push = true, seed = null) {
   bg.classList.remove("on"); $("backBtn").classList.add("show");   // artista: sin blur de fondo (usa su portada), muestra volver
   const av = $("artistView"); av.style.display = "block";
   if (seed && (seed.cover || seed.title)) artistSeed(seed); else av.innerHTML = '<div class="lempty">Cargando artista...</div>';
+  navAnim(snap, 1);
   const still = () => view === "artist" && _artistId === browseId;   // se cerro (o se abrio otro) mientras cargaba
   fetch("/artist?id=" + encodeURIComponent(browseId)).then(r => r.json()).then(d => {
     if (!still()) return;
@@ -6465,6 +6473,7 @@ async function openArtistGrid(title, items, more) {
   showGrid(title, list, true);
 }
 function showGrid(title, list, push = true) {
+  const snap = push ? navSnap() : null;
   _main.scrollTop = 0;   // una vista nueva se abre desde el principio (si no, heredaba el scroll de la anterior)
   if (push) pushHist({ t: "grid", title, items: list });
   if (_folderOpen) _fldLeft = { id: _folderOpen, at: Date.now() };
@@ -6480,10 +6489,70 @@ function showGrid(title, list, push = true) {
   const grid = document.createElement("div"); grid.className = "cardgrid";
   (list || []).forEach(it => grid.appendChild(itemCard(it, true)));
   gv.appendChild(grid);
+  navAnim(snap, 1);
+}
+/* ---------- transicion entre paginas (como Apple Music) ----------
+   Movil: al entrar en un album, playlist, artista o "ver todo", la pagina nueva llega desde la derecha mientras la
+   anterior (una copia: la real ya cambio) se aparta un poco a la izquierda y se apaga; al volver, la que se cierra
+   sale hacia la derecha con sombra y la anterior vuelve desde la izquierda. PC: la pagina nueva aparece con un
+   fundido corto */
+const NAV_EASE = "cubic-bezier(.32, .72, 0, 1)", NAV_MS = 520;
+const navKids = () => [..._main.children].filter(el => el.offsetParent !== null && getComputedStyle(el).position !== "fixed");
+function navSnap() {   // antes de cambiar de pagina
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+  if (!_mqMobile.matches) return { desk: true };
+  const kids = navKids(); if (!kids.length) return null;
+  const mr = _main.getBoundingClientRect(), cs = getComputedStyle(_main);
+  const w = document.createElement("div"); w.className = "nav-snap";
+  Object.assign(w.style, { left: mr.left + "px", top: mr.top + "px", width: mr.width + "px", height: mr.height + "px",
+                           background: getComputedStyle(document.body).backgroundColor });
+  const a = $("abg");
+  if (a.classList.contains("on") && +getComputedStyle(a).opacity > 0) {   // foto del artista (fija, fuera de main)
+    const ar = a.getBoundingClientRect(), ac = a.cloneNode(true);
+    Object.assign(ac.style, { position: "absolute", inset: "auto", left: ar.left - mr.left + "px", top: ar.top - mr.top + "px",
+                              width: ar.width + "px", height: ar.height + "px", opacity: getComputedStyle(a).opacity, transition: "none" });
+    w.appendChild(ac);
+  }
+  const mm = document.createElement("main"); mm.style.padding = cs.padding;   // el relleno de la pagina que se va
+  kids.forEach(k => mm.appendChild(k.cloneNode(true)));
+  w.appendChild(mm); w._st = _main.scrollTop;
+  return w;
+}
+function navAnim(w, dir) {   // despues de cambiar: dir 1 = entrar, -1 = volver
+  if (!w) return;
+  if (w.desk) {
+    const kids = navKids();
+    kids.forEach(el => el.animate([{ opacity: 0, transform: "translate3d(0, 12px, 0)" }, { opacity: 1, transform: "none" }],
+                                  { duration: 320, easing: "cubic-bezier(.2, .8, .2, 1)" }));
+    return;
+  }
+  document.body.appendChild(w); w.querySelector("main").scrollTop = w._st;
+  // se mueve la pagina entera (main) con fondo opaco: la anterior no se transparenta por debajo. En un artista el
+  // fondo es su foto (#abg, detras de main): main va transparente y la foto se mueve con ella
+  const a = $("abg"), abg = a.classList.contains("on"), o = { duration: NAV_MS, easing: NAV_EASE };
+  const bgc = getComputedStyle(document.body).backgroundColor;
+  _main.style.background = abg ? "" : bgc; _main.style.willChange = "transform";
+  if (dir > 0) {
+    w.style.zIndex = "0";   // debajo de main (z 1): se aparta a la izquierda y se apaga mientras la nueva la tapa
+    w.animate(abg ? [{ transform: "none", opacity: 1 }, { transform: "translate3d(-14%, 0, 0)", opacity: 0, offset: .5 }, { transform: "translate3d(-28%, 0, 0)", opacity: 0 }]
+                  : [{ transform: "none", opacity: 1 }, { transform: "translate3d(-28%, 0, 0)", opacity: .5 }], o);
+    _main.animate([{ transform: "translate3d(100%, 0, 0)", boxShadow: "-24px 0 48px rgb(0 0 0 / .5)" },
+                   { transform: "none", boxShadow: "-24px 0 48px rgb(0 0 0 / 0)" }], o);
+    if (abg) a.animate([{ transform: "translate3d(100%, 0, 0)" }, { transform: "none" }], o);
+  } else {
+    w.style.zIndex = "2";   // encima: la que se cierra sale hacia la derecha y la anterior vuelve desde la izquierda
+    w.animate([{ transform: "none", boxShadow: "-24px 0 48px rgb(0 0 0 / .5)" }, { transform: "translate3d(100%, 0, 0)", boxShadow: "-24px 0 48px rgb(0 0 0 / 0)" }], o);
+    _main.animate([{ transform: "translate3d(-28%, 0, 0)", opacity: .5 }, { transform: "none", opacity: 1 }], o);
+    if (abg) a.animate([{ transform: "translate3d(-28%, 0, 0)" }, { transform: "none" }], o);
+  }
+  clearTimeout(navAnim._t);
+  navAnim._t = setTimeout(() => { _main.style.background = ""; _main.style.willChange = ""; }, NAV_MS + 20);
+  setTimeout(() => w.remove(), NAV_MS + 40);
 }
 /* ---------- vista de album / playlist ---------- */
 let _colId = null, _colKind = null, _colEditable = false;
 function openCollection(browseId, push = true, seed = null) {
+  const snap = push && browseId ? navSnap() : null;
   _main.scrollTop = 0;   // una vista nueva se abre desde el principio (si no, heredaba el scroll de la anterior)
   if (!browseId) return;
   _colId = browseId;
@@ -6495,6 +6564,7 @@ function openCollection(browseId, push = true, seed = null) {
   clearArtistBg(); $("backBtn").classList.add("show");
   const cv = $("collectionView"); cv.style.display = "block";
   collectionSeed(seed || {});   // siempre muestra esqueleto (hero + filas) animado mientras carga
+  navAnim(snap, 1);
   const oc = offMeta().cols[browseId];
   if (offActive()) {   // sin conexion: la copia descargada (si la hay)
     if (oc) renderCollection(dlColData(oc));
@@ -8501,18 +8571,24 @@ function openPlGrid(s) {
     grid.appendChild(b);
   };
   tile(null, t("Nueva playlist…"), () => openPlModal());
-  getLibrary().filter(e => e.kind === "playlists" && e.editable).forEach(p => tile(p.ccover || p.cover || PL_EMPTY_COVER, p.title, () => addToPl(p, s)));
+  // primero solo lo que cabe en pantalla (menos portadas que pintar mientras entra); el resto, al terminar de entrar
+  const pls = getLibrary().filter(e => e.kind === "playlists" && e.editable);
+  const add = (l) => l.forEach(p => tile(p.ccover || p.cover || PL_EMPTY_COVER, p.title, () => addToPl(p, s)));
+  add(pls.slice(0, 14));
   const ptop = r1.bottom + 10;
   Object.assign(pg.style, { left: left + "px", top: ptop + "px", width: pw + "px", height: Math.min(H - sab - 12 - ptop, 680) + "px" });
-  pg.style.opacity = "0"; pg.classList.add("show");
+  pg.classList.remove("ready"); pg.style.opacity = "0"; pg.classList.add("show");
   const tok = CM.tok;
-  requestAnimationFrame(() => requestAnimationFrame(() => {   // montada y pintada: ahora la animacion va limpia
+  requestAnimationFrame(() => requestAnimationFrame(() => {   // montada y pintada: la animacion mueve una sola capa ya lista
     if (tok !== CM.tok || !pg.classList.contains("show")) return;
     pg.style.opacity = "";
-    pg.animate([{ opacity: 0, transform: "translate3d(0, 44px, 0)" }, { opacity: 1, offset: .3 }, { opacity: 1, transform: "none" }], CM_SPRING);
-    const vis = [...grid.children].filter(c => c.offsetTop < grid.clientHeight);   // solo lo que se ve al abrir
-    vis.forEach((c, i) => c.animate([{ opacity: 0, transform: "translate3d(0, 14px, 0)" }, { opacity: 1, transform: "none" }],
-      Object.assign({}, CM_SPRING, { delay: 60 + i * 24, fill: "backwards" })));
+    const an = pg.animate([{ opacity: 0, transform: "translate3d(0, 56px, 0)" }, { opacity: 1, offset: .25 }, { opacity: 1, transform: "translate3d(0, 0, 0)" }],
+                          Object.assign({}, CM_SPRING, { duration: 520 }));
+    an.finished.then(() => {
+      if (tok !== CM.tok) return;
+      pg.classList.add("ready");
+      add(pls.slice(14));
+    }, () => {});
   }));
 }
 async function addToPl(p, s) {
@@ -8665,7 +8741,10 @@ window.addEventListener("popstate", (e) => {
   if (e.state && e.state.t === "vermodal") return;   // "adelante" hacia ella: no se reabre sola
   if (npOpen) { closeNp(_npCloseKind); _npCloseKind = null; return; }   // la vista de debajo ya esta pintada
   if (e.state && e.state.t === "np") return;   // "adelante" hacia la vista completa: no se reabre sola
+  // volver: la pagina que se cierra sale hacia la derecha (las carpetas tienen su propia animacion)
+  const snap = document.body.dataset.mv === "folder" || (e.state && e.state.t === "folder") ? null : navSnap();
   applyHist(e.state);
+  navAnim(snap, -1);
 });
 history.replaceState({ t: "view", v: "home" }, "");
 document.addEventListener("keydown", (e) => {

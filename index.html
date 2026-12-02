@@ -1701,6 +1701,8 @@
   #gateBtn:disabled { opacity: .6; cursor: default; }
   .gate-box small { margin-top: 16px; color: rgb(255 255 255 / .5); font-size: .78rem; }
   body.gate-on #toast { z-index: 40; }
+  body.gate-on #wbar { left: 0; }   /* escritorio: la barra de la ventana sigue usable sobre la pantalla de inicio de sesion */
+  body.gate-on #gmodal { z-index: 41; }
   #iosBack { display: none; }
   #gateAlt { margin-top: 12px; border: none; background: none; color: rgb(255 255 255 / .75); font-size: .92rem;
              font-weight: 600; padding: 10px; cursor: pointer; }
@@ -2728,7 +2730,6 @@
     <h1 data-i18n>Bienvenido a Wave</h1>
     <p data-i18n>Inicia sesión con tu cuenta de Google para cargar tu música: tus me gusta, playlists, álbumes y artistas de YouTube Music.</p>
     <button id="gateBtn" disabled><i class="ph ph-google-logo" id="gateIco"></i><span id="gateLbl" data-i18n>Comprobando sesión…</span></button>
-    <button id="gateAlt" hidden data-i18n>Continuar sin cuenta</button>
     <small id="gateHint" data-i18n>Tu sesión se guarda solo en este dispositivo.</small>
   </div>
 </div>
@@ -5363,7 +5364,12 @@ const getFolders = () => { try { const l = JSON.parse(localStorage.getItem("wave
 const setFolders = (l) => { try { localStorage.setItem("wave.folders", JSON.stringify(l)); } catch (e) {} prefsTouch(); };
 const folderById = (fid) => getFolders().find(f => f.id === fid);
 const folderOf = (id) => getFolders().find(f => f.items.includes(id));
-const folderItems = (f) => { const lib = getLibrary(); return f.items.map(id => lib.find(e => e.id === id)).filter(Boolean); };
+// albumes/playlists/artistas de la biblioteca y canciones (guardadas en la propia carpeta: no son de la biblioteca)
+const folderItems = (f) => {
+  const lib = getLibrary(), so = f.songs || {};
+  return f.items.map(id => lib.find(e => e.id === id)
+    || (so[id] ? { k: "song", kind: "song", id, s: so[id], title: so[id].title, cover: so[id].cover } : null)).filter(Boolean);
+};
 const folderSub = (f) => { const n = folderItems(f).length; return t("Carpeta") + " • " + n + " " + t(n === 1 ? "elemento" : "elementos"); };
 let _folderOpen = null;
 async function newFolder(addId) {
@@ -5375,8 +5381,18 @@ async function newFolder(addId) {
   else { renderLibrary(); toast(t("Carpeta creada")); }
 }
 function moveToFolder(id, fid) {
-  const l = getFolders(); l.forEach(f => { f.items = f.items.filter(x => x !== id); });
-  const f = l.find(x => x.id === fid); if (f) { f.items.unshift(id); f.ts = Date.now(); }
+  const l = getFolders(); let song = null;
+  l.forEach(f => { if (f.songs && f.songs[id]) { song = f.songs[id]; delete f.songs[id]; } f.items = f.items.filter(x => x !== id); });
+  const pin = getPins().find(p => p.id === id);
+  if (!song && pin && pin.k === "song") song = pin.s || { id, title: pin.title, artist: pin.sub, cover: pin.cover };
+  const f = l.find(x => x.id === fid);
+  if (f) { f.items.unshift(id); if (song) (f.songs = f.songs || {})[id] = song; f.ts = Date.now(); }
+  // lo que entra en una carpeta deja de salir fijado arriba; una cancion que sale de su carpeta vuelve a los fijados
+  // (si no, desapareceria de la biblioteca)
+  let pins = getPins();
+  if (f && pin) pins = pins.filter(p => p.id !== id);
+  else if (!f && song && !pin) pins = [...pins, { k: "song", id, title: song.title, sub: song.artist, cover: song.cover, s: song }];
+  try { localStorage.setItem("wave.pins", JSON.stringify(pins)); } catch (e) {}
   setFolders(l);
   renderLibrary(); folderRefresh();
   toast(f ? t("Movido a") + " " + f.name : t("Sacado de la carpeta"));
@@ -5393,7 +5409,9 @@ async function deleteFolder(fid) {
   const ok = await askModal({ title: "Eliminar carpeta", icon: "ph-trash", message: "Lo que contiene vuelve a tu biblioteca.", okLabel: "Eliminar", danger: true });
   if (!ok) return;
   setFolders(getFolders().filter(x => x.id !== fid));
-  if (isPinned(fid)) try { localStorage.setItem("wave.pins", JSON.stringify(getPins().filter(p => p.id !== fid))); prefsTouch(); } catch (e) {}
+  // sus canciones vuelven a los fijados (no son de la biblioteca: si no, se perderian); la carpeta deja de estar fijada
+  const back = Object.values(f.songs || {}).filter(x => x && x.id && !isPinned(x.id)).map(x => ({ k: "song", id: x.id, title: x.title, sub: x.artist, cover: x.cover, s: x }));
+  try { localStorage.setItem("wave.pins", JSON.stringify([...getPins().filter(p => p.id !== fid), ...back])); prefsTouch(); } catch (e) {}
   renderLibrary();
   if (_folderOpen === fid) { if (_mqMobile.matches) openMobileLibrary(false); else setView("home"); }
 }
@@ -5427,7 +5445,7 @@ function folderRow(f) {
   b.innerHTML = '<span class="lib-cov fld-cov"><i class="ph-fill ph-folder-simple"></i></span><span class="lib-meta"><span class="lt2"></span><span class="la2"></span></span>';
   b.querySelector(".lt2").textContent = f.name; b.querySelector(".la2").textContent = folderSub(f);
   b.classList.toggle("active", _folderOpen === f.id && view === "grid");
-  b.onclick = () => openFolder(f.id);
+  b.onclick = () => openFolder(f.id, true, b);
   b.oncontextmenu = (ev) => { ev.preventDefault(); openFolderMenu(f, ev.clientX, ev.clientY, b); };
   return b;
 }
@@ -5436,12 +5454,18 @@ function folderCard(f) {
   c.appendChild(folderArt(f));
   c.insertAdjacentHTML("beforeend", '<div class="t"></div><div class="a"></div>');
   c.querySelector(".t").textContent = f.name; c.querySelector(".a").textContent = folderSub(f);
-  c.onclick = () => openFolder(f.id);
+  c.onclick = () => openFolder(f.id, true, c.firstElementChild);
   c.oncontextmenu = (e) => { e.preventDefault(); openFolderMenu(f, e.clientX, e.clientY, c); };
   return c;
 }
-function openFolder(fid, push = true) {
-  const f = folderById(fid);
+// origen de la animacion de una vista (gridView) en un punto de la pantalla
+function gvOrigin(gv, r) {
+  const g = gv.getBoundingClientRect();
+  gv.style.transformOrigin = `${r.left + r.width / 2 - g.left}px ${r.top + r.height / 2 - g.top}px`;
+}
+let _fldLeft = null;   // carpeta de la que se acaba de salir (para animar la vuelta a la biblioteca)
+function openFolder(fid, push = true, src) {
+  const f = folderById(fid), sr = src && src.isConnected ? src.getBoundingClientRect() : null;   // antes de repintar
   if (!f) { if (!push) { if (_mqMobile.matches) openMobileLibrary(false); else setView("home", false); } return; }
   showGrid(f.name, [], false);
   if (push) pushHist({ t: "folder", id: fid });
@@ -5454,6 +5478,12 @@ function openFolder(fid, push = true) {
   its.forEach(e => grid.appendChild(mlibCard(e)));
   syncMnav("folder");
   const lb = document.querySelector('#mnav button[data-mv="lib"]'); if (lb) lb.classList.add("active");
+  if (sr && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // se abre desde la carpeta tocada
+    gvOrigin(gv, sr);
+    gv.animate([{ opacity: 0, transform: "scale(.35)" }, { opacity: 1, offset: .35 }, { opacity: 1, transform: "none" }], CM_SPRING);
+    grid.querySelectorAll(".ccard").forEach((c, i) => c.animate([{ opacity: 0, transform: "translateY(14px) scale(.94)" }, { opacity: 1, transform: "none" }],
+      Object.assign({}, CM_SPRING, { delay: 60 + Math.min(i, 12) * 28, fill: "backwards" })));
+  }
   document.querySelectorAll(".lib-item[data-folder]").forEach(b => b.classList.toggle("active", b.dataset.folder === fid));
 }
 function folderRefresh() {
@@ -5469,7 +5499,8 @@ function folderRefresh() {
 const DRG = { p: null, s: null, eat: 0 };
 function drgItem(target) {
   const host = target && target.closest && target.closest("#libList .lib-item, #libPins .lib-item, #gridView .ccard");
-  if (!host || host.dataset.folder || !host.dataset.lib || !inLibrary(host.dataset.lib)) return null;
+  const id = host && host.dataset.lib;
+  if (!host || host.dataset.folder || !id || !(inLibrary(id) || isPinned(id) || folderOf(id))) return null;
   if (host.classList.contains("ccard") && !["lib", "folder"].includes(document.body.dataset.mv)) return null;
   return host;
 }
@@ -5482,17 +5513,21 @@ function cmDragOut() {
   closeMenu();
 }
 function drgStart(host, x, y, tid) {
-  const pv = $("ctxpv"), pr = $("ctxmenu").classList.contains("show") && pv.classList.contains("show") ? pv.getBoundingClientRect() : null;
+  const pv = $("ctxpv"), pr = $("ctxmenu").classList.contains("show") && pv.classList.contains("show")
+    ? { cover: (pv.querySelector("img, .pvart") || pv).getBoundingClientRect() } : null;
   if (pr) cmDragOut(); else closeMenu(true);
   const r = host.getBoundingClientRect(), gh = host.cloneNode(true);
   const ox = Math.max(0, Math.min(r.width, x - r.left)), oy = Math.max(0, Math.min(r.height, y - r.top));
   gh.removeAttribute("id"); gh.classList.remove("active", "menuopen", "cm-lift"); gh.classList.add("drg-ghost");
   Object.assign(gh.style, { left: (x - ox) + "px", top: (y - oy) + "px", width: r.width + "px", height: r.height + "px", visibility: "visible" });
   document.body.appendChild(gh);
-  if (pr) {   // de la vista previa del menu al tamano del elemento, bajo el dedo
-    const gl = x - ox + r.width / 2, gt = y - oy + r.height / 2;
-    gh.animate([{ transform: `translate(${pr.left + pr.width / 2 - gl}px, ${pr.top + pr.height / 2 - gt}px) scale(${pr.width / r.width})`, opacity: .9 },
-                { transform: "scale(1.06)", opacity: 1 }], Object.assign({}, CM_SPRING, { fill: "forwards" }));
+  if (pr) {   // la portada de la vista previa del menu se encoge sobre la portada del elemento, bajo el dedo
+    const pc = pr.cover, hc = (host.querySelector("img, .fld-art, .dl-art, .lib-cov") || host).getBoundingClientRect();
+    const gx = x - ox, gy = y - oy, cx = gx + r.width / 2, cy = gy + r.height / 2;   // centro del fantasma (origen)
+    const hx = gx + hc.left - r.left + hc.width / 2, hy = gy + hc.top - r.top + hc.height / 2;   // centro de su portada
+    const sc = pc.width / hc.width, tx = pc.left + pc.width / 2 - cx - sc * (hx - cx), ty = pc.top + pc.height / 2 - cy - sc * (hy - cy);
+    gh.animate([{ transform: `translate(${tx}px, ${ty}px) scale(${sc})`, opacity: .85 }, { transform: "scale(1.06)", opacity: 1 }],
+               Object.assign({}, CM_SPRING, { fill: "forwards" }));
   } else requestAnimationFrame(() => gh.classList.add("up"));
   const reorder = document.body.dataset.mv === "folder" && host.classList.contains("ccard");
   host.classList.add(reorder ? "drg-gap" : "drg-src"); document.body.classList.add("drg-on");
@@ -5699,6 +5734,7 @@ function libRow(p) {
     b.querySelector(".la2").textContent = t("Canción") + (s.artist ? " • " + s.artist : "");
     b.onclick = () => playFromList([s], 0);
     b.oncontextmenu = (ev) => { ev.preventDefault(); openTrackMenu(s, [s], 0, ev.clientX, ev.clientY, b); };
+    b.dataset.lib = s.id;   // se puede arrastrar a una carpeta
     return b;
   }
   const e = getLibrary().find(x => x.id === p.id) || (p.k ? { id: p.id, kind: p.k, title: p.title, subtitle: p.sub, cover: p.cover, creator: p.creator || "" } : p);
@@ -6379,6 +6415,7 @@ async function openArtistGrid(title, items, more) {
 function showGrid(title, list, push = true) {
   _main.scrollTop = 0;   // una vista nueva se abre desde el principio (si no, heredaba el scroll de la anterior)
   if (push) pushHist({ t: "grid", title, items: list });
+  if (_folderOpen) _fldLeft = { id: _folderOpen, at: Date.now() };
   _folderOpen = null; document.querySelectorAll(".lib-item[data-folder].active").forEach(b => b.classList.remove("active"));
   view = "grid"; syncMnav(view);
   document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
@@ -6658,9 +6695,10 @@ function openTrackMenu(s, songs, i, x, y, li, extra) {
   if (view === "collection" && _colKind === "playlist" && _authSt.logged_in && _colId && _colEditable)
     opts.push(["ph-minus-circle", "Quitar de esta playlist", () => removeFromPl(s)]);
   // fijar: solo canciones de tu biblioteca (Me gusta, descargadas, o vistas dentro de una playlist/album guardado)
-  if (isPinned(s.id) || isLiked(s.id) || dlSongState(s.id) === "done" || view === "liked" || view === "descargas"
-      || (view === "collection" && _colId && inLibrary(_colId)))
+  if (!folderOf(s.id) && (isPinned(s.id) || isLiked(s.id) || dlSongState(s.id) === "done" || view === "liked" || view === "descargas")
+      || (!folderOf(s.id) && view === "collection" && _colId && inLibrary(_colId)))
     opts.push(pinOpt({ k: "song", id: s.id, title: s.title, sub: s.artist, cover: s.cover, s: pinSong(s) }));
+  if (isPinned(s.id) || folderOf(s.id)) opts.push(...folderOpts(s.id));
   if (extra) opts.push(...extra);
   showMenu(opts, x, y, li, { cover: s.cover, title: s.title, sub: s.artist, open: () => playFromList(songs, i) });
 }
@@ -6878,6 +6916,13 @@ function openMobileLibrary(push = true) {
   sb.onclick = (ev) => { ev.stopPropagation(); libSortMenu(sb); };
   $("gridView").querySelector(".gridhead").after(sb);
   syncMnav("lib");
+  const fl = _fldLeft; _fldLeft = null;
+  const fc = fl && Date.now() - fl.at < 1500 && grid.querySelector(`.ccard[data-folder="${fl.id}"]`);
+  if (fc && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // cerrar carpeta: la biblioteca vuelve y ella "recoge" la vista
+    const gv = $("gridView"); gvOrigin(gv, fc.getBoundingClientRect());
+    gv.animate([{ opacity: 0, transform: "scale(1.18)" }, { opacity: 1, offset: .4 }, { opacity: 1, transform: "none" }], CM_SPRING);
+    fc.animate([{ transform: "scale(1.25)", opacity: .4 }, { transform: "none", opacity: 1 }], Object.assign({}, CM_SPRING, { delay: 40, fill: "backwards" }));
+  }
 }
 function mlibCard(p) {
   let c;
@@ -6893,7 +6938,7 @@ function mlibCard(p) {
     const f = folderById(p.id); c = f ? folderCard(f) : document.createElement("div");
   } else if (p.k === "song") {
     const s = p.s || { id: p.id, title: p.title, artist: p.sub, cover: p.cover };
-    c = itemCard(Object.assign({}, s, { subtitle: s.artist })); c.classList.remove("video");
+    c = itemCard(Object.assign({}, s, { subtitle: s.artist })); c.classList.remove("video"); c.dataset.lib = s.id;
   } else {
     const e = getLibrary().find(x => x.id === p.id) || (p.k ? { id: p.id, kind: p.k, title: p.title, subtitle: p.sub, cover: p.cover } : p);
     c = itemCard({ browseId: e.id, title: e.title, subtitle: e.subtitle, cover: e.ccover || e.cover || (e.kind === "playlists" ? PL_EMPTY_COVER : "") }, true);
@@ -7142,16 +7187,11 @@ function renderHome(force) {
     skelCards(homeSec(hv, "Para ti").row, 8);
     skelCards(homeSec(hv, "Artistas recomendados").row, 8, true);
   }
-  const nr = homeSec(hv, "Tendencias"); skelCards(nr.row, 8);   // lo que esta sonando ahora (siempre la ultima seccion)
   if (!seedId && !_firstSyncing) {
     const p = document.createElement("div"); p.className = "lempty";
     p.textContent = t("Reproduce tu primera canción y llenaremos Inicio con recomendaciones para ti.");
     hv.appendChild(p);
   }
-  fetch("/trending").then(r => r.json()).then(d => {
-    if (Array.isArray(d) && d.length) fillCards(nr.sec, nr.row, d.slice(0, 20).map(s => ({ id: s.id, title: s.title, subtitle: s.artist, cover: s.cover, artists: s.artists })), false, true);
-    else nr.sec.remove();
-  }).catch(() => nr.sec.remove());
   if (!seedId) return;
   fetch("/radio?id=" + encodeURIComponent(seedId)).then(r => r.json()).then(d => {
     if (!Array.isArray(d)) { pt.sec.remove(); return; }
@@ -7186,22 +7226,19 @@ function paintUserChip() {
 // que no asome la app vacia mientras llega /auth/status; escritorio/navegador no la usan
 const IS_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 function syncGate(checking) {
-  if (!IS_APP && !IOS_WEB) return;
-  let guest = false; try { guest = IOS_WEB && localStorage.getItem("lightning.guest") === "1"; } catch (e) {}
-  const need = !guest && !offActive() && (checking || !_authSt.logged_in);   // sin conexion se entra a las descargas
+  // sin cuenta de YouTube Music no se usa la app (PC, movil y navegador): no hay modo invitado
+  const need = !offActive() && (checking || !_authSt.logged_in);   // sin conexion se entra a las descargas
   $("gate").hidden = !need; document.body.classList.toggle("gate-on", need);
   $("gateBtn").disabled = !!checking;
   if (IOS_WEB) {   // Safari no puede capturar la cookie de Google: se vincula con un codigo de otro dispositivo
     $("gateIco").className = "ph ph-link";
     $("gateLbl").textContent = t(checking ? "Comprobando sesión…" : "Vincular con un código");
-    $("gateAlt").hidden = !!checking;
     $("gateHint").textContent = t("En un dispositivo donde ya iniciaste sesión, abre tu menú de usuario → Vincular dispositivo.");
     return;
   }
   $("gateLbl").textContent = t(checking ? "Comprobando sesión…" : _authSt.stale ? "Volver a iniciar sesión con Google" : "Continuar con Google");
 }
 syncGate(true);
-$("gateAlt").onclick = () => { try { localStorage.setItem("lightning.guest", "1"); } catch (e) {} syncGate(false); };
 $("gateBtn").onclick = async () => {
   if (IOS_WEB) { await linkEntry(); return; }
   $("gateBtn").disabled = true; $("gateLbl").textContent = t("Conectando…");

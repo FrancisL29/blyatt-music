@@ -2865,8 +2865,10 @@
 const $ = id => document.getElementById(id);
 const player = $("player"), bg = $("bg");
 // fondo general: la portada difuminada en un canvas de 48 px (sin filtro CSS); fundido entre los dos canvas
+const coverKey = (u) => String(u || "").replace(/=[^/=]*$/, "").replace(/\/(?:hq|mq|sd|maxres)?default\.jpg.*$/, "");
 function setBgCover(url) {
   if (!url || bg._url === url) return;
+  if (bg._url && coverKey(bg._url) === coverKey(url)) { bg._url = url; return; }   // misma portada, otro tamano
   bg._url = url;
   const im = new Image();
   im.onload = () => {
@@ -2877,7 +2879,10 @@ function setBgCover(url) {
     const x = cs[bg._i].getContext("2d"); x.clearRect(0, 0, 48, 48); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
     x.filter = "blur(2.5px)"; x.drawImage(sm, -6, -6, 60, 60); x.filter = "none";
     x.fillStyle = "rgba(0, 0, 0, .6)"; x.fillRect(0, 0, 48, 48);
-    cs[bg._i].classList.add("on"); cs[1 - bg._i].classList.remove("on");
+    // el nuevo encima y entrando; el anterior se quita cuando ya esta tapado (cruzarlos a la vez oscurecia: parpadeo)
+    const nw = cs[bg._i], od = cs[1 - bg._i];
+    nw.style.zIndex = "2"; od.style.zIndex = "1"; nw.classList.add("on");
+    clearTimeout(bg._t); bg._t = setTimeout(() => { if (nw.classList.contains("on")) od.classList.remove("on"); }, 450);
   };
   im.src = url;
 }
@@ -5348,13 +5353,32 @@ function libSortMenu(btn) {
   }]), r.left, r.bottom + 6);
 }
 // la cuadricula de la biblioteca del movil no la pinta renderLibrary: cualquier cambio la repinta tambien
-let _mlibT = 0;
+// Solo si algo de lo que se ve cambio (la sincronizacion la pedia a menudo y al repintar volvia arriba y
+// parpadeaba), y en el sitio: se cambian las tarjetas sin tocar el scroll ni la cabecera
+let _mlibT = 0, _mlibKey = "";
+function mlibKey() {
+  const oc = offMeta().cols;
+  return JSON.stringify([getPins().filter(pinShown).map(p => [p.id, p.cover]), getFolders().map(f => [f.id, f.name, f.items.length]),
+    libRest().map(e => [e.id, e.title, e.subtitle, e.ccover || e.cover, !!oc[e.id]]), getLiked().length, dlCount(), libSortKey(), DJ_OFF]);
+}
+function mlibCards() {
+  const out = [];
+  getPins().filter(pinShown).forEach(p => { const c = mlibCard(p); markPin(c, true); out.push(c); });   // fijados primero
+  if (!DJ_OFF) out.push(djLibCard());
+  libRest().forEach(e => out.push(mlibCard(e)));   // mismo criterio que renderLibrary
+  return out;
+}
 function mlibRefresh() {
   clearTimeout(_mlibT);
   _mlibT = setTimeout(() => {
-    if (document.body.dataset.mv !== "lib") return;
-    const st = _main.scrollTop; openMobileLibrary(false); _main.scrollTop = st;
-  }, 50);
+    if (document.body.dataset.mv !== "lib" || DRG.s) return;
+    const key = mlibKey(); if (key === _mlibKey) return;   // nada cambio: no se repinta
+    const grid = $("gridView").querySelector(".cardgrid"); if (!grid) return;
+    const st = _main.scrollTop;
+    _mlibKey = key; grid.replaceChildren(...mlibCards());
+    const sb = $("gridView").querySelector(".mlibsort span"); if (sb) sb.textContent = libSortName();
+    _main.scrollTop = st;
+  }, 120);
 }
 // tras editar (guardar/quitar, crear, renombrar, borrar): se confirma contra la cuenta unos segundos despues
 let _libRsT = 0;
@@ -6530,7 +6554,9 @@ const navMap = (O, src, tgt) => {
   const k = src.width / tgt.width;
   return `translate3d(${src.left - O.left + k * (O.left - tgt.left)}px, ${src.top - O.top + k * (O.top - tgt.top)}px, 0) scale(${k})`;
 };
+var _navSc = null;   // scroll de la pagina que se deja (antes de que la nueva lo ponga a 0)
 function navSnap() {   // antes de cambiar de pagina
+  _navSc = _main.scrollTop;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
   if (!_mqMobile.matches) return { desk: true };
   const kids = navKids(); if (!kids.length) return null;
@@ -6624,7 +6650,8 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
     navFly(src);   // antes de mover nada: mide el sitio final de la portada (si no, aterrizaba mas abajo y saltaba)
     // debajo de la pagina nueva: sigue entera mientras la nueva aparece y luego se aleja y se apaga (nunca negro)
     w.style.zIndex = "0";
-    w.animate([{ opacity: 1, transform: "none" }, { opacity: 1, transform: "scale(.975)", offset: .3 }, { opacity: 0, transform: "scale(.95)" }],
+    if (src) w.style.transformOrigin = `${src.left + src.width / 2 - w._mr.left}px ${src.top + src.height / 2 - w._mr.top}px`;
+    w.animate([{ opacity: 1, transform: "none" }, { opacity: 1, transform: "scale(.985)", offset: .3 }, { opacity: 0, transform: "scale(.96)" }],
               { duration: 440, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.then(gone, gone);
     navKids().forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 12px, 0)" }, { opacity: 1, transform: "none" }],
                                             { duration: 380, delay: 30 + i * 30, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
@@ -6685,14 +6712,16 @@ function openCollection(browseId, push = true, seed = null) {
 }
 function collectionSeed(seed) {   // pinta hero (portada/titulo/subtitulo) + filas esqueleto al instante
   const cv = $("collectionView"); cv.innerHTML = "";
-  const isAlb = (seed.kind === "albums" || seed.kind === "album");
+  const isAlb = seed.kind === "albums" || seed.kind === "album" || (!seed.kind && /^MPRE/.test(_colId || ""));
   const hero = document.createElement("div"); hero.className = "col-hero";
   hero.innerHTML = '<div class="cov"><img alt=""></div><div><div class="ct"></div><h1></h1><div class="cmeta"></div></div>';
   const seedCov = seed.ccover || seed.cover;
   if (seedCov) { hero.querySelector("img").src = seedCov; setBgCover(seedCov); bg.classList.add("on"); }
   else hero.querySelector(".cov").classList.add("shimmer");
-  hero.querySelector(".ct").textContent = seed.subtitle || (isAlb ? "Álbum" : "Playlist");
+  // cada texto en el sitio que tendra al cargar (antes el subtitulo iba arriba y luego cambiaba de golpe)
+  hero.querySelector(".ct").textContent = t(isAlb ? "Álbum" : "Playlist");
   hero.querySelector("h1").textContent = seed.title || "";
+  hero.querySelector(".cmeta").textContent = seed.subtitle || seed.creator || "";
   cv.appendChild(hero);
   const ul = document.createElement("ul"); ul.className = "ctracks";
   for (let i = 0; i < 9; i++) {
@@ -7029,13 +7058,20 @@ function renderCollection(d) {
     const lib = getLibrary(), e2 = lib.find(x => x.id === _colId);
     if (e2) { e2.subtitle = countSub; localStorage.setItem("lightning.library", JSON.stringify(lib)); }
   }
-  const cv = $("collectionView"); cv.innerHTML = "";
+  const cv = $("collectionView");
+  const old = cv.querySelector(".col-hero"), oldImg = old && old.querySelector(".cov img");
+  const oldTxt = old ? [".ct", "h1", ".cmeta"].map(q => (old.querySelector(q) || {}).textContent || "") : null;
+  cv.innerHTML = "";
   const hero = document.createElement("div"); hero.className = "col-hero";
   hero.innerHTML = '<div class="cov"><img alt=""><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div><div><div class="ct"></div><h1></h1><div class="cmeta"></div></div>';
   const heroCover = (libE && libE.ccover) || d.cover || (d.kind === "playlist" ? PL_EMPTY_COVER : "");
   _ctxMeta.col = { kind: d.kind === "album" ? "album" : "playlist", id: _colId, title: d.title || "", cover: heroCover };
   if (heroCover) {
-    hero.querySelector("img").src = heroCover;
+    const ni = hero.querySelector("img"); ni.src = heroCover;
+    if (oldImg && oldImg.src && oldImg.naturalWidth) {   // la portada que ya se ve se queda (sin parpadeo)
+      ni.replaceWith(oldImg);
+      if (oldImg.src !== ni.src) { const pre = new Image(); pre.onload = () => { if (oldImg.isConnected) oldImg.src = pre.src; }; pre.src = ni.src; }   // mas resolucion, ya decodificada
+    }
     setBgCover(heroCover); bg.classList.add("on");   // fondo blur = caratula de la coleccion
   }
   const covplayBtn = hero.querySelector(".covplay");
@@ -7048,6 +7084,10 @@ function renderCollection(d) {
     b.textContent = d.creator; cm.appendChild(b); cm.appendChild(document.createTextNode(" • "));
   }
   cm.appendChild(document.createTextNode(d.meta || ""));
+  if (oldTxt) [".ct", "h1", ".cmeta"].forEach((q, i) => {   // lo que cambia respecto al esqueleto: fundido corto, sin saltos
+    const el = hero.querySelector(q);
+    if (el && el.textContent !== oldTxt[i]) el.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+  });
   const act = document.createElement("div"); act.className = "col-actions";
   act.appendChild(saveBtn(() => ({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists",
     title: d.title, subtitle: countSub || d.subtitle || d.creator || "", cover: d.cover })));
@@ -7150,9 +7190,7 @@ function openMobileLibrary(push = true) {
   showGrid(t("Biblioteca"), [], false);
   if (push) pushHist({ t: "mlib" });
   const grid = $("gridView").querySelector(".cardgrid");
-  getPins().filter(pinShown).forEach(p => { const c = mlibCard(p); markPin(c, true); grid.appendChild(c); });   // fijados primero
-  if (!DJ_OFF) grid.appendChild(djLibCard());
-  libRest().forEach(e => grid.appendChild(mlibCard(e)));   // mismo criterio que renderLibrary
+  _mlibKey = mlibKey(); grid.append(...mlibCards());
   const sb = document.createElement("button"); sb.className = "mlibsort";
   sb.innerHTML = '<i class="ph ph-sliders-horizontal"></i><span></span>';
   sb.querySelector("span").textContent = libSortName();
@@ -8818,6 +8856,10 @@ $("sbToggle").onclick = () => {
 
 /* navegacion atras/adelante como una web: boton lateral del raton (via History API) + Alt+Flechas */
 function pushHist(s) {
+  // la pagina que se deja recuerda su scroll (al volver se reabre donde estaba). Se toma de antes de navegar
+  // (navSnap) o el actual
+  try { const sc = _navSc != null ? _navSc : _main.scrollTop; if (history.state) history.replaceState(Object.assign({}, history.state, { sc }), ""); } catch (e) {}
+  _navSc = null;
   try {
     if (_npReplace && history.state && history.state.t === "np") history.replaceState(s, "");
     else history.pushState(s, "");
@@ -8845,8 +8887,11 @@ window.addEventListener("popstate", (e) => {
   // (al salir de una carpeta, la biblioteca tiene su propia animacion: solo se desvanece la copia)
   const fromFolder = document.body.dataset.mv === "folder";
   const snap = e.state && e.state.t === "folder" ? null : navSnap();
+  _navSc = null;   // (navSnap lo apunto; volviendo no se guarda nada)
   const leaving = fromFolder ? null : _curZ;
   applyHist(e.state);
+  const sc = e.state && e.state.sc;
+  if (sc) { _main.scrollTop = sc; requestAnimationFrame(() => { _main.scrollTop = sc; }); }   // donde se estaba
   _curZ = (e.state && e.state.zsrc) || null;
   if (snap && fromFolder) snap._noKids = true;
   navAnim(snap, -1, leaving);

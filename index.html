@@ -1591,7 +1591,8 @@
      animaciones de carga (solo se veian los botones). will-change: opacity no cambia el posicionamiento */
   @media (max-width: 820px) {
     #artistView, #collectionView, #gridView, #homeView, #artistView > *, #collectionView > .col-hero,
-    #artistView .artist-hero2 .info > * { will-change: opacity; }
+    #collectionView > .col-top, #collectionView > .col-bar, #collectionView > ul.ctracks,
+    #artistView .artist-hero2 .info > * { will-change: opacity; }   /* (la lista desaparecia 2 fotogramas al acabar su fundido) */
   }
   /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
   .nav-snap *, .nav-snap *::before, .nav-snap *::after { animation: none !important; transition: none !important; }

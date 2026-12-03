@@ -7066,6 +7066,9 @@ function navFly(src) {
   };
   an.finished.then(done, done);
 }
+let _navEnd = 0;   // fin de la transicion en curso: lo que llega cargado espera a que acabe (como iOS, que no toca
+// la jerarquia de capas mientras anima; cambiarla a mitad obligaba a repintar y en frio salian fotogramas vacios)
+function navAfter(fn) { const w = _navEnd - performance.now(); if (w > 16) setTimeout(fn, w); else fn(); }
 let _navFresh = 0;   // acaba de abrirse una pagina: lo que llegue cargado entra con un fundido
 function navReveal(els) {
   if (!_navFresh || Date.now() - _navFresh > 6000 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -7089,7 +7092,7 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
     const src = w._src;
     _curZ = src && { left: src.left, top: src.top, width: src.width, height: src.height };
     try { history.replaceState(Object.assign({}, history.state, { zsrc: _curZ }), ""); } catch (e) {}
-    _navFresh = Date.now();
+    _navFresh = Date.now(); _navEnd = performance.now() + NAV_MS + 120;
     navFly(src);   // antes de mover nada: mide el sitio final de la portada (si no, aterrizaba mas abajo y saltaba)
     // debajo de la pagina nueva: sigue entera mientras la nueva aparece y luego se aleja y se apaga (nunca negro)
     w.style.zIndex = "0";
@@ -7154,7 +7157,7 @@ function openCollection(browseId, push = true, seed = null) {
   navAnim(snap, 1);
   const oc = offMeta().cols[browseId];
   if (offActive()) {   // sin conexion: la copia descargada (si la hay)
-    if (oc) renderCollection(dlColData(oc));
+    if (oc) navAfter(() => { if (view === "collection" && _colId === browseId) renderCollection(dlColData(oc)); });
     else cv.innerHTML = '<div class="lempty">' + esc(t("No disponible sin conexión. Solo puedes abrir lo que descargaste.")) + "</div>";
     return;
   }
@@ -7162,7 +7165,7 @@ function openCollection(browseId, push = true, seed = null) {
   fetch("/collection?id=" + encodeURIComponent(browseId)).then(r => r.json()).then(d => {
     if (!still()) return;
     if (d.error) throw new Error(d.error);
-    renderCollection(d);
+    navAfter(() => { if (still()) renderCollection(d); });
   }).catch(() => {
     if (!still()) return;
     const c2 = offMeta().cols[browseId];
@@ -7341,6 +7344,7 @@ function colBar(c) {
   const back = cbIcon("ph ph-caret-left", "Volver", () => history.back(), "cb-back");   // en modo busqueda: lo cierra (popstate)
   const tp = tools();
   top.append(back, tp, qbox("mob"));
+  bar._c = c; bar._sig = c.kind + "|" + !!c.editable;   // al cargar, si los botones son los mismos solo se cambia c
   return { bar, top };
 }
 // aplica busqueda, filtros y orden a la lista (sin volver a pedir nada)
@@ -7760,6 +7764,15 @@ document.addEventListener("scroll", (e) => {
   if ($("ctxbk").classList.contains("on") || $("ctxmenu").contains(e.target) || $("plgrid").contains(e.target)) return;
   closeMenu(true);
 }, true);
+function colBarSwap(cv, hero, oldBar, oldTop, cb) {
+  const keep = (o, n) => { if (o && o.isConnected) { o.replaceChildren(...n.childNodes); o.className = n.className; return o; } return null; };
+  const oq = oldTop && oldTop.querySelector(".cb-qbox.mob");
+  if (oq) {   // el buscador del esqueleto se queda (si ya se estaba escribiendo, no se cierra el teclado)
+    oldTop.querySelector(".cb-back").replaceWith(cb.top.querySelector(".cb-back"));
+    oldTop.querySelector(".cb-tools").replaceWith(cb.top.querySelector(".cb-tools"));
+  } else if (!keep(oldTop, cb.top)) cv.prepend(cb.top);
+  if (!keep(oldBar, cb.bar)) hero.after(cb.bar);
+}
 function renderCollection(d) {
   _colKind = d.kind;
   const libE = getLibrary().find(x => x.id === _colId);
@@ -7784,12 +7797,14 @@ function renderCollection(d) {
   hero.innerHTML = '<div class="cov"><img alt=""><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div><div class="cinfo"><div class="ct"></div><h1></h1><div class="cmeta"></div><p class="cdesc"></p></div>';
   const heroCover = (libE && libE.ccover) || d.cover || (d.kind === "playlist" ? PL_EMPTY_COVER : "");
   _ctxMeta.col = { kind: d.kind === "album" ? "album" : "playlist", id: _colId, title: d.title || "", cover: heroCover };
+  // como hace iOS: lo que ya esta en pantalla no se rehace, solo se actualiza. La portada del esqueleto (con su fundido
+  // de abajo, cara de pintar) se queda tal cual; rehacerla obligaba al WebView a repintarla y en frio salia sin nada 2 fotogramas
+  const oldCov = old && old.isConnected && oldImg ? old.querySelector(".cov") : null;
   if (heroCover) {
-    const ni = hero.querySelector("img"); ni.src = heroCover;
-    if (oldImg && oldImg.src && oldImg.naturalWidth) {   // la portada que ya se ve se queda (sin parpadeo)
-      ni.replaceWith(oldImg);
-      if (oldImg.src !== ni.src) { const pre = new Image(); pre.src = ni.src; pre.decode().then(() => { if (oldImg.isConnected) oldImg.src = pre.src; }, () => {}); }   // mas resolucion, ya decodificada
-    }
+    if (oldCov) {
+      if (oldImg.getAttribute("src") !== heroCover) { const pre = new Image(); pre.src = heroCover;   // mas resolucion, ya decodificada
+        pre.decode().then(() => { if (oldImg.isConnected) { oldImg.src = pre.src; oldCov.classList.remove("shimmer"); } }, () => {}); }
+    } else hero.querySelector("img").src = heroCover;
     setBgCover(heroCover); bg.classList.add("on");   // fondo blur = caratula de la coleccion
   }
   const covplayBtn = hero.querySelector(".covplay");
@@ -7802,10 +7817,7 @@ function renderCollection(d) {
     b.textContent = d.creator; cm.appendChild(b); cm.appendChild(document.createTextNode(" • "));
   }
   cm.appendChild(document.createTextNode(d.meta || ""));
-  if (oldTxt) [".ct", "h1", ".cmeta"].forEach((q, i) => {   // lo que cambia respecto al esqueleto: fundido corto, sin saltos
-    const el = hero.querySelector(q);
-    if (el && el.textContent !== oldTxt[i]) el.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
-  });
+
   // descripcion (dos lineas; "MAS" la despliega)
   const cd = hero.querySelector(".cdesc");
   if (d.description) {
@@ -7814,19 +7826,22 @@ function renderCollection(d) {
   } else cd.remove();
   // se reutiliza el elemento de la cabecera del esqueleto (misma capa): uno nuevo tardaba 2 fotogramas en pintarse
   // en Android y la cabecera desaparecia (solo quedaba la portada)
-  const navF = old && old.querySelector(".nav-fly");
-  if (old && old.isConnected) { old.replaceChildren(...hero.childNodes); old.className = hero.className; hero = old; }
+  if (oldCov) {   // textos en sus mismos nodos; la portada y su boton se quedan
+    const pb = hero.querySelector(".covplay"), ob = oldCov.querySelector(".covplay"); ob ? ob.replaceWith(pb) : oldCov.appendChild(pb);
+    [".ct", "h1", ".cmeta"].forEach((q, i) => { const o = old.querySelector(q), n = hero.querySelector(q); if (!o || !n) return;
+      if (o.innerHTML !== n.innerHTML) { o.replaceChildren(...n.childNodes);
+        if (oldTxt && o.textContent !== oldTxt[i]) o.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }); } });
+    const ocd = old.querySelector(".cdesc"), ncd = hero.querySelector(".cdesc");
+    if (ncd) { ocd ? ocd.replaceWith(ncd) : old.querySelector(".cinfo").appendChild(ncd); } else if (ocd) ocd.remove();
+    old.className = hero.className; hero = old;
+  } else if (old && old.isConnected) { old.replaceChildren(...hero.childNodes); old.className = hero.className; hero = old; }
   else cv.appendChild(hero);
-  if (navF && !navF.isConnected) { const nc = hero.querySelector(".cov"); if (nc) nc.appendChild(navF); }
-  const cb = colBar({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists", title: d.title, subtitle: countSub || d.subtitle || d.creator || "",
-                      cover: heroCover, creator: d.creator || "", editable: _colEditable, songs: () => songs });
-  const keep = (o, n) => { if (o && o.isConnected) { o.replaceChildren(...n.childNodes); o.className = n.className; return o; } return null; };
-  const oq = oldTop && oldTop.querySelector(".cb-qbox.mob");
-  if (oq) {   // el buscador del esqueleto se queda (si ya se estaba escribiendo, no se cierra el teclado)
-    oldTop.querySelector(".cb-back").replaceWith(cb.top.querySelector(".cb-back"));
-    oldTop.querySelector(".cb-tools").replaceWith(cb.top.querySelector(".cb-tools"));
-  } else if (!keep(oldTop, cb.top)) cv.prepend(cb.top);
-  if (!keep(oldBar, cb.bar)) hero.after(cb.bar);
+  const nc = { id: _colId, kind: d.kind === "album" ? "albums" : "playlists", title: d.title, subtitle: countSub || d.subtitle || d.creator || "",
+               cover: heroCover, creator: d.creator || "", editable: _colEditable, songs: () => songs };
+  if (oldBar && oldTop && oldBar._c && oldBar._sig === nc.kind + "|" + !!nc.editable) {
+    Object.assign(oldBar._c, nc);   // los mismos botones (ya pintados, con su vidrio): solo cambian los datos que usan
+    oldBar.querySelectorAll(".savebtn").forEach(b => b._sync && b._sync());
+  } else colBarSwap(cv, hero, oldBar, oldTop, colBar(nc));
   const hasPic = d.kind === "playlist";
   const fallbackArtists = d.creator && d.creatorId ? [{ name: d.creator, id: d.creatorId }] : null;
   const songs = d.tracks.map(t => ({ id: t.id, title: t.title, artist: t.artist || d.creator, cover: t.cover || d.cover, type: t.type, duration: t.duration, explicit: t.explicit, artists: (t.artists && t.artists.length) ? t.artists : fallbackArtists, album: d.kind === "album" ? null : t.album }));
@@ -7852,7 +7867,7 @@ function renderCollection(d) {
     sk.classList.add("noanim");   // vuelve encima donde estaba (sin repetir su entrada) y se apaga mientras entra la lista
     Object.assign(sk.style, { position: "absolute", left: skBox.l + "px", top: skBox.t + "px", width: skBox.w + "px", margin: "0", pointerEvents: "none", zIndex: "1" });
     cv.appendChild(sk);
-    sk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" }).finished.then(() => sk.remove(), () => sk.remove());
+    sk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 90, easing: "ease-out", fill: "forwards" })   // (la lista ya pintada debajo).finished.then(() => sk.remove(), () => sk.remove());
     // si la cabecera crecio (descripcion, creador...), la barra y la lista bajan con suavidad en vez de saltar
     const dy = skBox.y - nul.getBoundingClientRect().top, bar = cv.querySelector(".col-bar:not(.fly)");
     const by = bar && barY != null ? barY - bar.getBoundingClientRect().top : 0;

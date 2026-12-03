@@ -7085,8 +7085,11 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
     // debajo de la pagina nueva: sigue entera mientras la nueva aparece y luego se aleja y se apaga (nunca negro)
     w.style.zIndex = "0";
     // quieta (sin escala: cualquier escala movia la cuadricula y descuadraba la portada tocada); solo se apaga
-    w.animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0 }],
-              { duration: 440, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.then(gone, gone);
+    // sin portada que vuele (Me gusta, Descargas...): la anterior se aleja un poco y se apaga antes, para que las dos
+    // paginas no se vean superpuestas
+    (src && src.url ? w.animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: 440, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" })
+                    : w.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.96)" }], { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }))
+      .finished.then(gone, gone);
     // album/playlist: no se anima la vista entera (un transform en ella movia la portada que vuela) sino sus bloques;
     // el titulo (ya conocido) entra con la portada y los botones de arriba crecen a su sitio mientras vuela
     const cvx = $("collectionView"), colm = view === "collection" && !!cvx.offsetParent;

@@ -302,6 +302,43 @@ def search(query, filt=""):
     return val
 
 
+def suggest(query):
+    """Sugerencias mientras se escribe (las de YT Music): textos de busqueda + algunos resultados directos
+    (canciones, artistas, albumes). Cache 10 min por texto."""
+    q = (query or "").strip()
+    if not q:
+        return {"q": [], "items": []}
+    key = "sug:" + q.lower()
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    req = urllib.request.Request(YTM_URL.replace("/search?", "/music/get_search_suggestions?"),
+                                 data=json.dumps({"context": CTX, "input": q}).encode(),
+                                 headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        d = json.loads(r.read())
+    texts, items = [], []
+    for sec in d.get("contents", []):
+        for c in (sec.get("searchSuggestionsSectionRenderer") or {}).get("contents", []):
+            sr = c.get("searchSuggestionRenderer")
+            if sr:
+                t = "".join(x.get("text", "") for x in (sr.get("suggestion") or {}).get("runs", []))
+                if t and t not in texts:
+                    texts.append(t)
+                continue
+            it = c.get("musicResponsiveListItemRenderer")
+            if it:
+                try:
+                    v = _parse_any(it)
+                except Exception:
+                    v = None
+                if v:
+                    items.append(v)
+    val = {"q": texts[:7], "items": items[:5]}
+    _CACHE[key] = (time.time(), val)
+    return val
+
+
 def _ytm_search_raw(query, params=None):
     body = {"context": CTX, "query": query}
     if params:
@@ -1011,14 +1048,21 @@ def _collection(browse_id):
             tracks.append(t)
     if kind == "album":
         _use_album_audio(hdr, tracks)   # reemplaza music videos por el audio (ATV) de la lista de audio del album
+    creator = _runs_text(hdr.get("straplineTextOne"))
+    creator_id = next((((r.get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId", "")
+                       for r in (hdr.get("straplineTextOne", {}) or {}).get("runs", [])
+                       if ((r.get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId", "").startswith("UC")), "")
+    if not creator:   # playlists de usuarios: el autor va en la "facepile" (avatar + nombre -> su perfil)
+        fp = ((hdr.get("facepile") or {}).get("avatarStackViewModel") or {})
+        creator = (fp.get("text") or {}).get("content", "") or ""
+        creator_id = (((((fp.get("rendererContext") or {}).get("commandContext") or {}).get("onTap") or {})
+                       .get("innertubeCommand") or {}).get("browseEndpoint") or {}).get("browseId", "") or creator_id
     return {
         "kind": kind,
         "title": _runs_text(hdr.get("title")),
         "subtitle": _runs_text(hdr.get("subtitle")),       # "Album . 2013" / "Lista de reproduccion"
-        "creator": _runs_text(hdr.get("straplineTextOne")),  # artista o autor
-        "creatorId": next((((r.get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId", "")
-                           for r in (hdr.get("straplineTextOne", {}) or {}).get("runs", [])
-                           if ((r.get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId", "").startswith("UC")), ""),
+        "creator": creator,  # artista o autor
+        "creatorId": creator_id if creator_id.startswith("UC") else "",
         "meta": _runs_text(hdr.get("secondSubtitle")),     # "10 canciones . 44 min"
         "count": _int_or_none(re.match(r"\s*([\d.,]+)", _runs_text(hdr.get("secondSubtitle")) or "")),
         "description": _runs_text(hdr.get("description")),
@@ -5414,6 +5458,11 @@ class H(BaseHTTPRequestHandler):
                         return self._json(pl_collab(g("id"), g("on") == "1"))
                     if u.path == "/pljoin":
                         return self._json(pl_join(g("link")))
+            except Exception as e:
+                return self._json({"error": str(e)}, 502)
+        if u.path == "/suggest":
+            try:
+                return self._json(suggest(parse_qs(u.query).get("q", [""])[0]))
             except Exception as e:
                 return self._json({"error": str(e)}, 502)
         if u.path == "/search":

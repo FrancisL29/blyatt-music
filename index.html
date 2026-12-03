@@ -7803,8 +7803,8 @@ function renderCollection(d) {
   // en Android y la cabecera desaparecia (solo quedaba la portada)
   const navF = old && old.querySelector(".nav-fly");
   if (old && old.isConnected) { old.replaceChildren(...hero.childNodes); old.className = hero.className; hero = old; }
-  if (navF && !navF.isConnected) { const nc = hero.querySelector(".cov"); if (nc) nc.appendChild(navF); }
   else cv.appendChild(hero);
+  if (navF && !navF.isConnected) { const nc = hero.querySelector(".cov"); if (nc) nc.appendChild(navF); }
   const cb = colBar({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists", title: d.title, subtitle: countSub || d.subtitle || d.creator || "",
                       cover: heroCover, creator: d.creator || "", editable: _colEditable, songs: () => songs });
   const keep = (o, n) => { if (o && o.isConnected) { o.replaceChildren(...n.childNodes); o.className = n.className; return o; } return null; };

@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* iPhone con la app anclada al inicio: sin zoom automatico al tocar un campo de texto (letra <16px), que
+   se quedaba puesto y cortaba el borde derecho de toda la app; clase ios-pwa para ajustes solo de iOS */
+if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+    && (navigator.standalone || matchMedia("(display-mode: standalone)").matches)) {
+  document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1";
+  document.documentElement.classList.add("ios-pwa");
+}</script>
 <meta name="theme-color" content="#07090c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1684,6 +1691,7 @@
   /* barras del sistema: en iPhone/navegador salen de env(); la app Android (pantalla completa, barra de estado
      transparente) inyecta --sat/--sab con la altura real de sus barras (MainActivity) */
   :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+  html.ios-pwa { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* velo bajo la barra de estado: la hora e iconos siguen legibles sobre portadas claras al hacer scroll */
   body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(var(--sat) * 1.5); z-index: 12;   /* 0 en escritorio */
                  pointer-events: none; background: linear-gradient(180deg, rgb(0 0 0 / .42), rgb(0 0 0 / 0)); }
@@ -1927,6 +1935,9 @@
        env() vale 0 en Android y en navegadores sin notch */
     .topbar { padding-top: calc(20px + var(--sat)); }
     #mUser, body[data-mv="lib"] #mAdd { top: calc(22px + var(--sat)) !important; }
+    /* iPhone anclado: el hueco seguro de arriba ya deja aire bajo la isla dinamica -> menos margen extra */
+    html.ios-pwa .topbar { padding-top: calc(10px + var(--sat)); }
+    html.ios-pwa #mUser, html.ios-pwa body[data-mv="lib"] #mAdd, html.ios-pwa #iosBack.on { top: calc(12px + var(--sat)) !important; }
     body[data-mv="collection"] main, body[data-mv="liked"] main { padding-top: var(--sat); }
     /* iPhone instalado: sin boton ni gesto de "atras" del sistema -> boton flotante propio */
     #iosBack.on { display: flex; align-items: center; justify-content: center; position: fixed;
@@ -6806,9 +6817,9 @@ function artBar(A) {   // [Reproducir | aleatorio] [estrella | ...] (+ compartir
   const lp = document.createElement("div"); lp.className = "cb-l"; lp.append(play, shuf);
   const mid = document.createElement("div"); mid.className = "cb-m";
   const ent = () => ({ id: A.id, kind: "artists", title: A.name, subtitle: "Artista", cover: A.cover });
-  const fav = cbIcon("ph ph-star", "Añadir a la biblioteca", () => toggleLibrary(ent()), "savebtn");
+  const fav = cbIcon("ph ph-bookmark-simple", "Añadir a la biblioteca", () => toggleLibrary(ent()), "savebtn");
   fav._sync = () => { const on = inLibrary(A.id); fav.classList.toggle("on", on);
-    fav.querySelector("i").className = on ? "ph-fill ph-star" : "ph ph-star";
+    fav.querySelector("i").className = on ? "ph-fill ph-bookmark-simple" : "ph ph-bookmark-simple";
     fav.title = t(on ? "Quitar de la biblioteca" : "Añadir a la biblioteca"); };
   fav._sync();
   const dots = cbIcon("ph ph-dots-three", "Opciones", (b) => { const r = b.getBoundingClientRect();

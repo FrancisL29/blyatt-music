@@ -1607,7 +1607,10 @@
   .nav-fly { position: fixed; z-index: 18; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform;
              border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; box-shadow: 0 18px 40px rgb(0 0 0 / .35); }
   .nav-fly.art { z-index: 0; box-shadow: none; }   /* por debajo de la pagina (z 1): el nombre del artista queda encima */
-  #collectionView.nav-flying .col-hero .cov img:not(.nav-fly), body.nav-flying #abg { visibility: hidden; }
+  body.nav-flying #abg { visibility: hidden; }
+  /* la real se pinta (casi invisible) mientras vuela la otra: asi ya esta decodificada y rasterizada cuando se cambian
+     (con visibility: hidden a veces salia un fotograma sin portada) */
+  #collectionView.nav-flying .col-hero .cov img:not(.nav-fly) { opacity: .01; }
   /* album/playlist: la portada que vuela va dentro de la cabecera (z 0), asi el titulo y los botones de arriba quedan
      encima desde el primer fotograma en vez de aparecer al aterrizar */
   #collectionView { z-index: 1; }
@@ -7050,6 +7053,12 @@ function navFly(src) {
                    Object.assign({}, CM_SPRING, { duration: NAV_MS, fill: "forwards" }));
   }
   const done = () => {
+    if (!art) {   // album/playlist: cambio en el mismo fotograma, sin fundido (las dos con su fundido de abajo sumaban brillo)
+      const swap = () => { host.classList.remove("nav-flying"); f.remove(); };
+      const im = host.querySelector(".col-hero .cov img:not(.nav-fly)");
+      (im && im.decode ? Promise.race([im.decode(), new Promise(r => setTimeout(r, 500))]) : Promise.resolve()).then(swap, swap);
+      return;
+    }
     host.classList.remove("nav-flying");
     // artista: su foto de fondo tarda .45 s en aparecer debajo; la que vuela se desvanece cuando ya esta entera
     f.animate([{ opacity: 1 }, { opacity: 1, offset: art ? .6 : 0 }, { opacity: 0 }], { duration: art ? 760 : 90, fill: "forwards" })
@@ -7779,7 +7788,7 @@ function renderCollection(d) {
     const ni = hero.querySelector("img"); ni.src = heroCover;
     if (oldImg && oldImg.src && oldImg.naturalWidth) {   // la portada que ya se ve se queda (sin parpadeo)
       ni.replaceWith(oldImg);
-      if (oldImg.src !== ni.src) { const pre = new Image(); pre.onload = () => { if (oldImg.isConnected) oldImg.src = pre.src; }; pre.src = ni.src; }   // mas resolucion, ya decodificada
+      if (oldImg.src !== ni.src) { const pre = new Image(); pre.src = ni.src; pre.decode().then(() => { if (oldImg.isConnected) oldImg.src = pre.src; }, () => {}); }   // mas resolucion, ya decodificada
     }
     setBgCover(heroCover); bg.classList.add("on");   // fondo blur = caratula de la coleccion
   }

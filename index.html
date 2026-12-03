@@ -921,7 +921,7 @@
   /* PC con ventana estrecha (821-1100 px): el centro fijo de 360 px + los 7 botones de la derecha no cabian y se
      salian de la barra. Aqui la cancion se queda con una franja, el centro se adapta y todo se aprieta un poco */
   @media (min-width: 821px) and (max-width: 1100px) {
-    .controls { grid-template-columns: minmax(62px, 16%) minmax(0, 1fr) auto; gap: 10px; }
+    .controls { grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.2fr) auto; gap: 10px; }
     .center { width: auto; min-width: 0; justify-self: stretch; }
     .transport { gap: clamp(4px, 1.6vw - 8px, 10px); }
     .right-icons { gap: 0; }
@@ -1472,7 +1472,7 @@
            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .cdesc.open { -webkit-line-clamp: unset; }
   .col-top, .cb-qbox.mob { display: none; }
-  .col-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }
+  .col-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; flex-wrap: nowrap; }
   .cb-l, .cb-m, .cb-tools, .cb-qbox { display: flex; align-items: center; border-radius: 999px; corner-shape: round; height: 38px; box-sizing: border-box;
           background: var(--grain), rgb(255 255 255 / .07); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16); }
   .cb-l { padding: 0 4px; }
@@ -1487,8 +1487,8 @@
   .cb-play:hover, .cb-shuf:hover, .cbi:hover { background: rgb(255 255 255 / .09); }
   .col-bar .savebtn.cbi { border: none; background: none; backdrop-filter: none; padding: 0; }
   .col-bar .savebtn.dlbtn.on { color: var(--accent); }
-  .cb-r { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-  .cb-qbox { padding: 0 14px; gap: 8px; width: 210px; color: var(--muted); cursor: text; }
+  .cb-r { margin-left: auto; display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .cb-qbox { padding: 0 14px; gap: 8px; flex: 0 1 210px; min-width: 90px; color: var(--muted); cursor: text; }
   .cb-qbox input { border: none; background: none; outline: none; color: var(--text); font: inherit; font-size: .88rem; width: 100%; min-width: 0; padding: 0; }
   .cb-qbox input::-webkit-search-cancel-button { filter: invert(1) opacity(.5); }
   /* filas: boton de descargar; descargada = tinte de acento; descargando = el tinte se llena como una barra */
@@ -1509,11 +1509,11 @@
   .ctime { font-variant-numeric: tabular-nums; }
   #collectionView { container-type: inline-size; container-name: colv; }
   @container colv (min-width: 860px) {
-    #collectionView .ctracks.withpic .ctrack { grid-template-columns: 26px 42px minmax(0, 1.5fr) 58px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; }
+    #collectionView .ctracks.withpic .ctrack { grid-template-columns: 26px 42px minmax(0, 1fr) 64px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; gap: 24px; }
     #collectionView .ctracks.withpic .ccol { display: block; }
     #collectionView .ctracks.withpic .ca, #collectionView .ctracks.withpic .cextra, #collectionView .ctracks.withpic .cdur { display: none; }
     .ctracks.withpic .ct2 { font-weight: 500; }
-    .chead { display: grid; grid-template-columns: 26px 42px minmax(0, 1.5fr) 58px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; gap: 12px;
+    .chead { display: grid; grid-template-columns: 26px 42px minmax(0, 1fr) 64px minmax(0, 1fr) minmax(0, 1fr) 30px 26px 26px; gap: 24px;
              padding: 0 12px 10px; margin-bottom: 6px; border-bottom: 1px solid rgb(255 255 255 / .08); color: var(--muted); font-size: .8rem; font-weight: 600; }
   }
   .ctracks { display: grid; gap: 2px; }
@@ -2040,6 +2040,7 @@
     /* playlists (propias y de otros): sin numero ni like; portada pegada a la izquierda y
        duracion + (...) al borde derecho: todo el espacio restante para el nombre */
     .ctracks.withpic .ctrack { grid-template-columns: 46px minmax(0, 1fr) 30px 30px 18px; gap: 14px; padding: 8px 12px; }
+    .rdl { width: 22px; height: 22px; font-size: .68rem; }
     #collectionView .ctracks { gap: 6px; margin: 0; }
     #collectionView .ctrack > img { width: 46px; height: 46px; }
     #collectionView .ctrack .ct2 { font-size: .95rem; }
@@ -2078,7 +2079,7 @@
     .col-top .cb-back { width: 40px; height: 40px; border-radius: 50%; corner-shape: round; font-size: 1.2rem; }
     .col-top .cb-tools { height: 40px; padding: 0 6px; gap: 4px; }
     .col-top .cbi { width: 32px; height: 32px; }
-    .cb-qbox.mob { display: flex; width: 100%; height: 0; margin: 0; opacity: 0; overflow: hidden; padding: 0 14px;
+    .cb-qbox.mob { display: flex; flex: none; width: 100%; height: 0; margin: 0; opacity: 0; overflow: hidden; padding: 0 14px;
                    transition: height .3s cubic-bezier(.2,.8,.2,1), opacity .2s, margin .3s; }
     .cb-qbox.mob.open { height: 40px; opacity: 1; margin: 0 0 12px; }
     .ctrack .cdots, .ctrack .row-like { opacity: 1; }

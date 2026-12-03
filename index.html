@@ -7729,7 +7729,11 @@ function renderCollection(d) {
   const old = cv.querySelector(".col-hero"), oldImg = old && old.querySelector(".cov img");
   const oldBar = cv.querySelector(".col-bar:not(.fly)"), oldTop = cv.querySelector(".col-top"), oldMini = cv.querySelector(".col-mini");
   const oldTxt = old ? [".ct", "h1", ".cmeta"].map(q => (old.querySelector(q) || {}).textContent || "") : null;
-  [...cv.children].forEach(c => { if (![old, oldBar, oldTop, oldMini].includes(c) && !c.classList.contains("fly")) c.remove(); });   // lo del esqueleto se queda (ver abajo)
+  // filas esqueleto: se quedan hasta que la lista real esta pintada y luego se funden con ella (antes quedaba un hueco vacio)
+  const sk = cv.querySelector(":scope > ul.ctracks.skel");
+  const skBox = sk && { l: sk.offsetLeft, t: sk.offsetTop, w: sk.offsetWidth, y: sk.getBoundingClientRect().top };
+  const barY = oldBar && oldBar.getBoundingClientRect().top;
+  [...cv.children].forEach(c => { if (![old, oldBar, oldTop, oldMini, sk].includes(c) && !c.classList.contains("fly")) c.remove(); });   // lo del esqueleto se queda (ver abajo)
   let hero = document.createElement("div"); hero.className = "col-hero";
   hero.innerHTML = '<div class="cov"><img alt=""><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div><div class="cinfo"><div class="ct"></div><h1></h1><div class="cmeta"></div><p class="cdesc"></p></div>';
   const heroCover = (libE && libE.ccover) || d.cover || (d.kind === "playlist" ? PL_EMPTY_COVER : "");
@@ -7794,6 +7798,19 @@ function renderCollection(d) {
   prewarm(songs.slice(0, 2));   // lo mas probable es tocar las primeras: el server las deja listas en disco
   // recien abierta: solo lo nuevo (la lista) entra con un fundido corto en su sitio; la cabecera, la barra y los botones
   // ya estaban en el esqueleto y no se tocan (antes desaparecian un momento)
+  const nul = cv.querySelector(":scope > ul.ctracks");
+  if (skBox && nul && !sk.isConnected && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    _navFresh = 0;
+    sk.classList.add("noanim");   // vuelve encima donde estaba (sin repetir su entrada) y se apaga mientras entra la lista
+    Object.assign(sk.style, { position: "absolute", left: skBox.l + "px", top: skBox.t + "px", width: skBox.w + "px", margin: "0", pointerEvents: "none", zIndex: "1" });
+    cv.appendChild(sk);
+    sk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" }).finished.then(() => sk.remove(), () => sk.remove());
+    // si la cabecera crecio (descripcion, creador...), la barra y la lista bajan con suavidad en vez de saltar
+    const dy = skBox.y - nul.getBoundingClientRect().top, bar = cv.querySelector(".col-bar:not(.fly)");
+    const by = bar && barY != null ? barY - bar.getBoundingClientRect().top : 0;
+    if (by && bar) bar.animate([{ transform: `translate3d(0, ${by}px, 0)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2, .8, .2, 1)" });
+    nul.animate([{ opacity: 0, transform: `translate3d(0, ${dy}px, 0)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  } else if (sk && sk.isConnected) sk.remove();
   if (_navFresh && Date.now() - _navFresh < 6000) {
     _navFresh = 0;
     cv.querySelectorAll(":scope > ul.ctracks, :scope > .lempty").forEach(el => el.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 300, easing: "ease-out" }));

@@ -1525,7 +1525,8 @@
             grid-template-columns: 26px 1fr minmax(0, auto) 30px 26px 48px 26px; }
   .ctracks.withpic .ctrack { grid-template-columns: 26px 42px 1fr minmax(0, auto) 30px 26px 48px 26px; }
   .ctrack:hover, .ctrack.menuopen { background: rgb(255 255 255 / .05); }
-  .ctrack.skelrow { cursor: default; opacity: 0; animation: rise .4s ease forwards; animation-delay: calc(var(--i) * 45ms); }
+  /* (antes opacity: 0 + forwards: 'rise' solo tiene 'from', asi que acababa en 0 y el esqueleto no se veia nunca) */
+  .ctrack.skelrow { cursor: default; animation: rise .4s ease backwards; animation-delay: calc(var(--i) * 45ms); }
   .ctracks .ctrack:not(.skelrow) { animation: rise .35s ease both; animation-delay: calc(var(--i, 0) * 30ms); }
   .ctrack.playing .ct2 { color: var(--accent); }
   .cidx { color: var(--muted); font-size: .85rem; text-align: center; font-variant-numeric: tabular-nums; }
@@ -7040,6 +7041,9 @@ function navFly(src) {
   }
   const done = () => {
     host.classList.remove("nav-flying");
+    // los botones de arriba (atras, orden, buscar) quedaban tapados por la portada que vuela: entran con un fundido
+    const ct = !art && host.querySelector(".col-top");
+    if (ct) ct.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
     // artista: su foto de fondo tarda .45 s en aparecer debajo; la que vuela se desvanece cuando ya esta entera
     f.animate([{ opacity: 1 }, { opacity: 1, offset: art ? .6 : 0 }, { opacity: 0 }], { duration: art ? 760 : 90, fill: "forwards" })
       .finished.then(() => f.remove(), () => f.remove());
@@ -7363,8 +7367,9 @@ function collectionSeed(seed) {   // pinta hero (portada/titulo/subtitulo) + fil
   const ul = document.createElement("ul"); ul.className = "ctracks skel";
   for (let i = 0; i < 9; i++) {
     const li = document.createElement("li"); li.className = "ctrack skelrow"; li.style.setProperty("--i", i);
-    li.style.gridTemplateColumns = "26px 1fr";
-    li.innerHTML = `<span class="cidx">${i + 1}</span><div class="meta">`
+    li.style.gridTemplateColumns = isAlb ? "26px 1fr" : "46px 1fr";   // playlist: con portada, como sus filas
+    li.innerHTML = (isAlb ? `<span class="cidx">${i + 1}</span>` : '<div class="shimmer" style="width:46px;height:46px;border-radius:calc(8px * var(--sq, 1)); corner-shape: squircle"></div>')
+      + `<div class="meta">`
       + `<div class="shimmer" style="height:12px;border-radius:calc(6px * var(--sq, 1)); corner-shape: squircle;width:${55 - (i % 3) * 10}%"></div>`
       + `<div class="shimmer" style="height:10px;border-radius:calc(6px * var(--sq, 1)); corner-shape: squircle;width:${30 - (i % 2) * 8}%;margin-top:8px"></div></div>`;
     ul.appendChild(li);

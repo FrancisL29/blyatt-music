@@ -7085,7 +7085,11 @@ function navWarm() {
   w.innerHTML = '<img alt=""><div class="wp"></div><div class="shimmer"></div>';
   const im = w.querySelector("img"); im.src = src;
   document.body.appendChild(w);
-  const end = () => { w.remove(); navWarm._on = 0; };
+  // y la copia de la pagina (lo mas pesado del primer fotograma de cada transicion)
+  const sn = navSnap(); _navSc = null;
+  if (sn && sn.nodeType) { Object.assign(sn.style, { opacity: ".01", zIndex: "30" }); document.body.appendChild(sn);
+    sn.animate([{ transform: "none" }, { transform: "scale(.97)" }], { duration: 500 }); }
+  const end = () => { w.remove(); if (sn && sn.nodeType) sn.remove(); navWarm._on = 0; };
   (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => {
     im.animate([{ transform: "translate3d(40px, 300px, 0) scale(.3)" }, { transform: "none" }], { duration: 500, easing: NAV_EASE });
     w.animate([{ opacity: .01 }, { opacity: .02 }, { opacity: .01 }], { duration: 600 }).finished.then(end, end);

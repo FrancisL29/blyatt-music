@@ -1490,7 +1490,10 @@
   .cb-r { margin-left: auto; display: flex; gap: 10px; align-items: center; min-width: 0; }
   .cb-qbox { padding: 0 14px; gap: 8px; flex: 0 1 210px; min-width: 90px; color: var(--muted); cursor: text; }
   .cb-qbox input { border: none; background: none; outline: none; color: var(--text); font: inherit; font-size: .88rem; width: 100%; min-width: 0; padding: 0; }
-  .cb-qbox input::-webkit-search-cancel-button { filter: invert(1) opacity(.5); }
+  .cb-qbox input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+  .cb-qx { display: none; flex: none; border: none; background: none; color: var(--muted); padding: 0; margin: 0 -4px 0 0; font-size: 1.05rem; cursor: pointer; }
+  .cb-qbox.has .cb-qx { display: grid; place-items: center; }
+  .col-mini { display: none; }
   /* filas: boton de descargar; descargada = tinte de acento; descargando = el tinte se llena como una barra */
   .ctrack { position: relative; isolation: isolate; }
   .ctrack::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
@@ -2079,9 +2082,21 @@
     .col-top .cb-back { width: 40px; height: 40px; border-radius: 50%; corner-shape: round; font-size: 1.2rem; }
     .col-top .cb-tools { height: 40px; padding: 0 6px; gap: 4px; }
     .col-top .cbi { width: 32px; height: 32px; }
-    .cb-qbox.mob { display: flex; flex: none; width: 100%; height: 0; margin: 0; opacity: 0; overflow: hidden; padding: 0 14px;
-                   transition: height .3s cubic-bezier(.2,.8,.2,1), opacity .2s, margin .3s; }
-    .cb-qbox.mob.open { height: 40px; opacity: 1; margin: 0 0 12px; }
+    /* buscador: pastilla con la lupa sola; al tocarla crece en su sitio hasta el boton de atras (modo busqueda) */
+    .col-top .cb-tools { margin-left: auto; }
+    .col-top .cb-qbox.mob { display: flex; flex: 0 0 40px; min-width: 40px; height: 40px; margin: 0 0 0 8px; padding: 0 12px 0 0; gap: 0; overflow: hidden;
+      background: var(--grain), rgb(30 30 36 / .38); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
+      box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .18); color: var(--text); transition: flex-grow .42s cubic-bezier(.32, .72, 0, 1); }
+    .col-top .cb-qbox.mob > i { flex: none; width: 40px; text-align: center; font-size: 1.1rem; }
+    .col-top .cb-qbox.mob input { flex: 1 1 0; width: 0; font-size: 16px; }
+    #collectionView.qmode .col-top .cb-qbox.mob { flex-grow: 1; }
+    #collectionView.qmode .col-top { position: sticky; top: calc(10px + var(--sat)); margin-top: calc(10px + var(--sat)); }
+    #collectionView.qmode > .col-hero:not(.fly), #collectionView.qmode > .col-bar:not(.fly) { display: none; }
+    #collectionView .fly { position: absolute; z-index: 2; margin: 0; pointer-events: none; transform-origin: 0 0; }
+    #collectionView.qmode .col-mini { display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; }
+    .col-mini img { width: 46px; height: 46px; flex: none; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; object-fit: cover; background: #1a1a20; }
+    .col-mini div { min-width: 0; } .col-mini b, .col-mini span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-mini b { font-size: 1rem; } .col-mini span { font-size: .8rem; color: var(--muted); margin-top: 2px; }
     .ctrack .cdots, .ctrack .row-like { opacity: 1; }
     .ctrack .cdots { justify-self: end; }
     .ctracks { margin-right: -8px; }   /* los (...) mas cerca del borde derecho de la pantalla */
@@ -7146,8 +7161,71 @@ function colFiltMenu(b) {
             [f.dl ? "ph-check" : "", "Descargadas", () => { if (COLV) { COLV.f.dl = !COLV.f.dl; colApply(); } }]], r.left, r.bottom + 8);
 }
 function colSearch(v) {
-  document.querySelectorAll("#collectionView .cb-q").forEach(i => { if (i.value !== v) i.value = v; });
+  document.querySelectorAll("#collectionView .cb-q").forEach(i => { if (i.value !== v) i.value = v; i.parentNode.classList.toggle("has", !!v); });
   if (COLV) { COLV.q = v; colApply(); }
+}
+function colQOn() { return $("collectionView").classList.contains("qmode"); }
+function colMini(cv) {   // cabecera pequena del modo busqueda: portada + titulo, para saber donde se busca
+  let m = cv.querySelector(".col-mini");
+  if (!m) { m = document.createElement("div"); m.className = "col-mini"; m.innerHTML = '<img alt=""><div><b></b><span></span></div>'; }
+  const top = cv.querySelector(".col-top"); if (top && m.previousElementSibling !== top) top.after(m);
+  const h = cv.querySelector(".col-hero:not(.fly)"), hi = h && h.querySelector(".cov img");
+  const src = hi && hi.getAttribute("src"); if (src && m.querySelector("img").getAttribute("src") !== src) m.querySelector("img").src = src;
+  m.querySelector("b").textContent = h ? (h.querySelector("h1") || {}).textContent || "" : "";
+  m.querySelector("span").textContent = h ? (h.querySelector(".cmeta") || {}).textContent || "" : "";
+  return m;
+}
+// entra/sale del modo busqueda: la portada se encoge hasta la miniatura, la barra se apaga y la lista sube a su sitio
+function colQ(on, fromPop) {
+  const cv = $("collectionView"); if (on === colQOn()) return;
+  const inp = cv.querySelector(".col-top .cb-q");
+  if (!on && !fromPop && history.state && history.state.colq) { history.back(); return; }   // el popstate la cierra
+  const hero = cv.querySelector(".col-hero:not(.fly)"), bar = cv.querySelector(".col-bar:not(.fly)"), ul = () => cv.querySelector(":scope > ul.ctracks, :scope > .lempty");
+  const mini = colMini(cv), mimg = mini.querySelector("img");
+  const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ease = NAV_EASE, ms = 420;
+  if (on) {
+    try { history.pushState(Object.assign({}, history.state, { colq: 1 }), ""); } catch (e) {}
+    inp.focus({ preventScroll: true });   // dentro del toque: el teclado se abre
+    if (_main.scrollTop) _main.scrollTop = 0;
+    const l0 = ul() && ul().getBoundingClientRect().top;
+    const cvR = cv.getBoundingClientRect();
+    const clone = (el) => { if (!el) return null; const r = el.getBoundingClientRect(), k = el.cloneNode(true); k.classList.add("fly");
+      k.style.left = (r.left - cvR.left) + "px"; k.style.top = (r.top - cvR.top) + "px"; k.style.width = r.width + "px"; k.style.height = r.height + "px";
+      k.querySelectorAll("input").forEach(i => i.remove()); return k; };
+    const kh = quiet ? null : clone(hero), kb = quiet ? null : clone(bar);
+    cv.classList.add("qmode");
+    if (quiet) return;
+    if (kh) cv.appendChild(kh); if (kb) cv.appendChild(kb);
+    const done = (k) => () => k.remove();
+    const m1 = mimg.getBoundingClientRect(), c0 = kh && kh.querySelector(".cov");
+    if (kh && c0) {
+      const H = kh.getBoundingClientRect(), C = c0.getBoundingClientRect(), sc = m1.width / C.width;
+      const tx = m1.left - H.left - sc * (C.left - H.left), ty = m1.top - H.top - sc * (C.top - H.top);
+      kh.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: .55 }, { transform: `translate(${tx}px, ${ty}px) scale(${sc})`, opacity: 0 }],
+                 { duration: ms, easing: ease, fill: "forwards" }).finished.then(done(kh), done(kh));
+      mimg.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: ms, easing: "linear" });
+    }
+    if (kb) kb.animate([{ opacity: 1 }, { opacity: 0, transform: "translate3d(0, -14px, 0)" }], { duration: 200, easing: "ease-out", fill: "forwards" }).finished.then(done(kb), done(kb));
+    mini.querySelector("div").animate([{ opacity: 0, transform: "translate3d(0, 8px, 0)" }, { opacity: 0, offset: .4 }, { opacity: 1, transform: "none" }], { duration: ms, easing: ease });
+    const l = ul(); if (l && l0 != null) { const d = l0 - l.getBoundingClientRect().top; if (d) l.animate([{ transform: `translate3d(0, ${d}px, 0)` }, { transform: "none" }], { duration: ms, easing: ease }); }
+  } else {
+    inp.blur();
+    const m1 = mimg.getBoundingClientRect(), l0 = ul() && ul().getBoundingClientRect().top;
+    colSearch("");
+    cv.classList.remove("qmode");
+    if (_main.scrollTop) _main.scrollTop = 0;
+    if (quiet || !hero) return;
+    const H = hero.getBoundingClientRect(), c0 = hero.querySelector(".cov");
+    if (c0 && m1.width) {
+      const C = c0.getBoundingClientRect(), sc = m1.width / C.width;
+      const tx = m1.left - H.left - sc * (C.left - H.left), ty = m1.top - H.top - sc * (C.top - H.top);
+      hero.animate([{ transform: `translate(${tx}px, ${ty}px) scale(${sc})`, transformOrigin: "0 0", opacity: 0 }, { opacity: 1, offset: .4 }, { transform: "none", transformOrigin: "0 0", opacity: 1 }],
+                   { duration: ms, easing: ease });
+    }
+    if (bar) bar.animate([{ opacity: 0, transform: "translate3d(0, -14px, 0)" }, { opacity: 0, offset: .35 }, { opacity: 1, transform: "none" }], { duration: ms, easing: ease });
+    const l = ul(); if (l && l0 != null) { const d = l0 - l.getBoundingClientRect().top; if (d) l.animate([{ transform: `translate3d(0, ${d}px, 0)` }, { transform: "none" }], { duration: ms, easing: ease }); }
+  }
 }
 function colBar(c) {
   // c: { id, kind ("albums"/"playlists"), title, subtitle, cover, creator, editable, songs() }
@@ -7195,25 +7273,25 @@ function colBar(c) {
   };
   const qbox = (cls) => {
     const w = document.createElement("label"); w.className = "cb-qbox " + cls;
-    w.innerHTML = '<i class="ph ph-magnifying-glass"></i><input class="cb-q" type="search" autocomplete="off">';
-    const i = w.querySelector("input"); i.placeholder = t(c.kind === "albums" ? "Buscar en el álbum" : "Buscar en la playlist");
+    w.innerHTML = '<i class="ph ph-magnifying-glass"></i><input class="cb-q" type="search" autocomplete="off" enterkeyhint="search">'
+      + '<button class="cb-qx ph-fill ph-x-circle" type="button"></button>';
+    const i = w.querySelector("input"), x = w.querySelector(".cb-qx");
+    i.placeholder = t(c.kind === "albums" ? "Buscar en el álbum" : "Buscar en la playlist"); x.setAttribute("aria-label", t("Borrar"));
     i.oninput = () => colSearch(i.value);
+    i.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } };   // "buscar"/enter: se cierra el teclado
+    x.onpointerdown = x.onmousedown = (e) => e.preventDefault();   // borrar no toma el foco: con el teclado cerrado sigue cerrado
+    x.onclick = (e) => { e.preventDefault(); e.stopPropagation(); colSearch(""); };
+    if (cls === "mob") w.onclick = (e) => { if (!colQOn()) { e.preventDefault(); colQ(true); } };
     return w;
   };
   const right = document.createElement("div"); right.className = "cb-r"; right.append(tools(), qbox("desk"));
   bar.append(lp, mid, right);
   // movil: arriba sobre la portada (atras + orden/filtros/buscar) y el buscador bajo la barra
   const top = document.createElement("div"); top.className = "col-top";
-  const back = cbIcon("ph ph-caret-left", "Volver", () => history.back(), "cb-back");
+  const back = cbIcon("ph ph-caret-left", "Volver", () => history.back(), "cb-back");   // en modo busqueda: lo cierra (popstate)
   const tp = tools();
-  const mq = qbox("mob");
-  tp.appendChild(cbIcon("ph ph-magnifying-glass", "Buscar", () => {
-    const mq = document.querySelector("#collectionView .cb-qbox.mob"); if (!mq) return;   // (al cargar se reutiliza la del esqueleto)
-    const open = !mq.classList.contains("open"); mq.classList.toggle("open", open);
-    if (open) setTimeout(() => mq.querySelector("input").focus(), 30); else if (!mq.querySelector("input").value) colSearch("");
-  }));
-  top.append(back, tp);
-  return { bar, top, mq };
+  top.append(back, tp, qbox("mob"));
+  return { bar, top };
 }
 // aplica busqueda, filtros y orden a la lista (sin volver a pedir nada)
 function colApply() {
@@ -7280,7 +7358,8 @@ function collectionSeed(seed) {   // pinta hero (portada/titulo/subtitulo) + fil
   const libE = getLibrary().find(e => e.id === _colId);
   const cb = colBar({ id: _colId, kind: isAlb ? "albums" : "playlists", title: seed.title || "", subtitle: seed.subtitle || "",
                       cover: seedCov || "", creator: seed.creator || "", editable: !!(libE && libE.editable), songs: () => null });
-  cv.append(cb.top, hero, cb.bar, cb.mq);
+  cv.classList.remove("qmode");
+  cv.append(cb.top, hero, cb.bar);
   const ul = document.createElement("ul"); ul.className = "ctracks skel";
   for (let i = 0; i < 9; i++) {
     const li = document.createElement("li"); li.className = "ctrack skelrow"; li.style.setProperty("--i", i);
@@ -7643,9 +7722,9 @@ function renderCollection(d) {
   }
   const cv = $("collectionView");
   const old = cv.querySelector(".col-hero"), oldImg = old && old.querySelector(".cov img");
-  const oldBar = cv.querySelector(".col-bar"), oldTop = cv.querySelector(".col-top"), oldMq = cv.querySelector(".cb-qbox.mob");
+  const oldBar = cv.querySelector(".col-bar:not(.fly)"), oldTop = cv.querySelector(".col-top"), oldMini = cv.querySelector(".col-mini");
   const oldTxt = old ? [".ct", "h1", ".cmeta"].map(q => (old.querySelector(q) || {}).textContent || "") : null;
-  [...cv.children].forEach(c => { if (![old, oldBar, oldTop, oldMq].includes(c)) c.remove(); });   // lo del esqueleto se queda (ver abajo)
+  [...cv.children].forEach(c => { if (![old, oldBar, oldTop, oldMini].includes(c) && !c.classList.contains("fly")) c.remove(); });   // lo del esqueleto se queda (ver abajo)
   let hero = document.createElement("div"); hero.className = "col-hero";
   hero.innerHTML = '<div class="cov"><img alt=""><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div><div class="cinfo"><div class="ct"></div><h1></h1><div class="cmeta"></div><p class="cdesc"></p></div>';
   const heroCover = (libE && libE.ccover) || d.cover || (d.kind === "playlist" ? PL_EMPTY_COVER : "");
@@ -7685,10 +7764,12 @@ function renderCollection(d) {
   const cb = colBar({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists", title: d.title, subtitle: countSub || d.subtitle || d.creator || "",
                       cover: heroCover, creator: d.creator || "", editable: _colEditable, songs: () => songs });
   const keep = (o, n) => { if (o && o.isConnected) { o.replaceChildren(...n.childNodes); o.className = n.className; return o; } return null; };
-  if (!keep(oldTop, cb.top)) cv.prepend(cb.top);
+  const oq = oldTop && oldTop.querySelector(".cb-qbox.mob");
+  if (oq) {   // el buscador del esqueleto se queda (si ya se estaba escribiendo, no se cierra el teclado)
+    oldTop.querySelector(".cb-back").replaceWith(cb.top.querySelector(".cb-back"));
+    oldTop.querySelector(".cb-tools").replaceWith(cb.top.querySelector(".cb-tools"));
+  } else if (!keep(oldTop, cb.top)) cv.prepend(cb.top);
   if (!keep(oldBar, cb.bar)) hero.after(cb.bar);
-  const barEl = cv.querySelector(".col-bar");
-  if (!keep(oldMq, cb.mq)) barEl.after(cb.mq);
   const hasPic = d.kind === "playlist";
   const fallbackArtists = d.creator && d.creatorId ? [{ name: d.creator, id: d.creatorId }] : null;
   const songs = d.tracks.map(t => ({ id: t.id, title: t.title, artist: t.artist || d.creator, cover: t.cover || d.cover, type: t.type, duration: t.duration, explicit: t.explicit, artists: (t.artists && t.artists.length) ? t.artists : fallbackArtists, album: d.kind === "album" ? null : t.album }));
@@ -7702,7 +7783,8 @@ function renderCollection(d) {
     p.textContent = t("Esta playlist está vacía. Haz click derecho en cualquier canción y elige \"Añadir a playlist\".");
     cv.appendChild(p);
   }
-  COLV = { d, songs, hasPic, sort: "custom", f: { like: false, dl: false }, q: "" };
+  COLV = { d, songs, hasPic, sort: "custom", f: { like: false, dl: false }, q: (cv.querySelector(".col-top .cb-q") || {}).value || "" };
+  if (colQOn()) colMini(cv);
   colApply();
   prewarm(songs.slice(0, 2));   // lo mas probable es tocar las primeras: el server las deja listas en disco
   // recien abierta: solo lo nuevo (la lista) entra con un fundido corto en su sitio; la cabecera, la barra y los botones
@@ -9501,6 +9583,10 @@ window.addEventListener("popstate", (e) => {
   if (e.state && e.state.t === "vermodal") return;   // "adelante" hacia ella: no se reabre sola
   if (npOpen) { closeNp(_npCloseKind); _npCloseKind = null; return; }   // la vista de debajo ya esta pintada
   if (e.state && e.state.t === "np") return;   // "adelante" hacia la vista completa: no se reabre sola
+  if (colQOn() && view === "collection") {   // atras en modo busqueda: solo se sale de el
+    if (e.state && e.state.colq) return;
+    if (e.state && e.state.t === "collection" && e.state.id === _colId) { colQ(false, true); return; }
+  }
   // volver: la pagina que se cierra se encoge hacia la portada de la que salio y se desvanece encima de la anterior
   // (al salir de una carpeta, la biblioteca tiene su propia animacion: solo se desvanece la copia)
   const fromFolder = document.body.dataset.mv === "folder";

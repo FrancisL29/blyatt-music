@@ -142,6 +142,15 @@ def _parse_item(item):
             artists.append({"name": r.get("text", ""), "id": bid})
         elif (bid.startswith("MPRE") or bid.startswith("VL")) and not album:
             album = {"name": r.get("text", ""), "id": bid}
+    if not album:   # canciones de un artista: el album va en su propia columna (la 4a), no en el subtitulo
+        for ci in range(2, len(cols)):
+            for r in runs(ci):
+                bid = ((r.get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId", "")
+                if bid.startswith("MPRE"):
+                    album = {"name": r.get("text", ""), "id": bid}
+                    break
+            if album:
+                break
     artist = ", ".join(a["name"] for a in artists)
     if not artist:
         # sin runs enlazados (YT a veces no linkea al artista): primer run del subtitulo que no sea
@@ -668,7 +677,10 @@ def _artist(browse_id):
                      for c in sh.get("contents", []) if "musicResponsiveListItemRenderer" in c]
             items = [x for x in items if x]
             if items:
-                sections.append({"title": _runs_text(sh.get("title")), "kind": "songs", "items": items})
+                # "ver todas": la playlist con todas sus canciones populares (en el titulo o abajo del todo)
+                be = (((sh.get("title") or {}).get("runs") or [{}])[0].get("navigationEndpoint") or sh.get("bottomEndpoint") or {}).get("browseEndpoint") or {}
+                more = {"id": be["browseId"]} if str(be.get("browseId", "")).startswith("VL") else None
+                sections.append({"title": _runs_text(sh.get("title")), "kind": "songs", "items": items, "more": more})
         elif "musicCarouselShelfRenderer" in s:
             cs = s["musicCarouselShelfRenderer"]
             hd = cs.get("header", {}).get("musicCarouselShelfBasicHeaderRenderer", {})
@@ -722,6 +734,83 @@ def home_artists(items):
         out = list(ex.map(one, items[:10]))
     seen = set()
     return [x for x in out if x and x["image"] and not (x["id"] in seen or seen.add(x["id"]))]
+
+
+_ACAT_LOCK = threading.Lock()
+_ACAT_BUSY = {}
+
+
+def artist_catalog(browse_id):
+    """todas las canciones del artista (sus albumes, singles y EPs, sin repetir): el buscador de su pagina. La primera
+    vez son unas decenas de peticiones (una por lanzamiento, en paralelo); luego queda en memoria un dia. Dos busquedas
+    a la vez no lo piden dos veces: la segunda espera a la primera."""
+    key = "acat:" + browse_id
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < 86400:
+        return hit[1]
+    with _ACAT_LOCK:
+        ev = _ACAT_BUSY.get(key)
+        mine = ev is None
+        if mine:
+            ev = _ACAT_BUSY[key] = threading.Event()
+    if not mine:
+        ev.wait(90)
+        hit = _CACHE.get(key)
+        return hit[1] if hit else []
+    try:
+        val = _artist_catalog(browse_id)
+        if val:
+            _CACHE[key] = (time.time(), val)
+        return val
+    finally:
+        with _ACAT_LOCK:
+            _ACAT_BUSY.pop(key, None)
+        ev.set()
+
+
+def _artist_catalog(browse_id):
+    d = artist(browse_id)
+    rels = []
+    for s in d.get("sections") or []:
+        if s.get("kind") != "items" or s.get("promo"):
+            continue
+        if not re.match(r"(álbumes|albumes|albums|singles)", (s.get("title") or "").strip().lower()):
+            continue
+        items = s.get("items") or []
+        m = s.get("more") or {}
+        if m.get("id"):
+            try:
+                full = artist_list(m["id"], m.get("params", ""))
+                if isinstance(full, list) and full:
+                    items = full
+            except Exception:
+                pass
+        rels += [x for x in items if str(x.get("browseId", "")).startswith("MPRE")]
+    seen = set()
+    rels = [x for x in rels if not (x["browseId"] in seen or seen.add(x["browseId"]))][:150]
+
+    def one(r):
+        try:
+            return r, (collection(r["browseId"]) or {}).get("tracks") or []
+        except Exception:
+            return r, []
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        res = list(ex.map(one, rels))
+    out, ids, titles = [], set(), set()
+    for r, tracks in res:   # albumes primero: si una cancion sale tambien como single, se queda la del album
+        for t in tracks:
+            vid, title = t.get("id"), (t.get("title") or "").strip()
+            k = re.sub(r"\s+", " ", title.lower())
+            if not vid or not title or vid in ids or k in titles:
+                continue
+            ids.add(vid); titles.add(k)
+            x = {"id": vid, "title": title, "artist": t.get("artist") or d.get("name") or "",
+                 "cover": t.get("cover") or r.get("cover") or "", "album": {"name": r.get("title") or "", "id": r["browseId"]}}
+            for f in ("artists", "duration", "explicit", "type"):
+                if t.get(f):
+                    x[f] = t[f]
+            out.append(x)
+    return out
 
 
 def artist_list(browse_id, params):
@@ -5486,6 +5575,11 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(502); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers(); self.wfile.write(payload); return
+        elif u.path == "/artistcatalog":
+            try:
+                return self._json(artist_catalog(parse_qs(u.query).get("id", [""])[0]))
+            except Exception as e:
+                return self._json({"error": str(e)})
         elif u.path == "/artistlist":
             aq = parse_qs(u.query)
             try:

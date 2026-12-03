@@ -7167,7 +7167,7 @@ function colFiltMenu(b) {
 }
 function colSearch(v) {
   document.querySelectorAll("#collectionView .cb-q").forEach(i => { if (i.value !== v) i.value = v; i.parentNode.classList.toggle("has", !!v); });
-  if (COLV) { COLV.q = v; colApply(); }
+  if (COLV && COLV.q !== v) { COLV.q = v; colApply(); }   // (igual que antes: no se rehace la lista, eso trababa la animacion)
 }
 function colQOn() { return $("collectionView").classList.contains("qmode"); }
 function colMini(cv) {   // cabecera pequena del modo busqueda: portada + titulo, para saber donde se busca
@@ -7188,7 +7188,7 @@ function colQ(on, fromPop) {
   const hero = cv.querySelector(".col-hero:not(.fly)"), bar = cv.querySelector(".col-bar:not(.fly)"), ul = () => cv.querySelector(":scope > ul.ctracks, :scope > .lempty");
   const mini = colMini(cv), mimg = mini.querySelector("img");
   const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ease = NAV_EASE, ms = 420;
+  const ease = "cubic-bezier(.25, .8, .25, 1)", ms = 460;   // menos brusca al principio: un fotograma perdido no se come el gesto
   if (on) {
     try { history.pushState(Object.assign({}, history.state, { colq: 1 }), ""); } catch (e) {}
     inp.focus({ preventScroll: true });   // dentro del toque: el teclado se abre
@@ -7207,9 +7207,9 @@ function colQ(on, fromPop) {
     if (kh && c0) {
       const H = kh.getBoundingClientRect(), C = c0.getBoundingClientRect(), sc = m1.width / C.width;
       const tx = m1.left - H.left - sc * (C.left - H.left), ty = m1.top - H.top - sc * (C.top - H.top);
-      kh.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: .55 }, { transform: `translate(${tx}px, ${ty}px) scale(${sc})`, opacity: 0 }],
+      kh.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: .7 }, { transform: `translate(${tx}px, ${ty}px) scale(${sc})`, opacity: 0 }],
                  { duration: ms, easing: ease, fill: "forwards" }).finished.then(done(kh), done(kh));
-      mimg.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: ms, easing: "linear" });
+      mimg.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: ms, easing: "linear" });
     }
     if (kb) kb.animate([{ opacity: 1 }, { opacity: 0, transform: "translate3d(0, -14px, 0)" }], { duration: 200, easing: "ease-out", fill: "forwards" }).finished.then(done(kb), done(kb));
     mini.querySelector("div").animate([{ opacity: 0, transform: "translate3d(0, 8px, 0)" }, { opacity: 0, offset: .4 }, { opacity: 1, transform: "none" }], { duration: ms, easing: ease });
@@ -7217,7 +7217,17 @@ function colQ(on, fromPop) {
   } else {
     inp.blur();
     const m1 = mimg.getBoundingClientRect(), l0 = ul() && ul().getBoundingClientRect().top;
+    if (COLV && COLV.q && !quiet) {   // con texto: primero se rehace la lista entera y la animacion empieza despues (sin tirones)
+      colSearch("");
+      requestAnimationFrame(() => requestAnimationFrame(() => colQOut(cv, hero, bar, ul, m1, l0, ms, ease)));
+      return;
+    }
     colSearch("");
+    colQOut(cv, hero, bar, ul, m1, l0, ms, ease, quiet);
+  }
+}
+function colQOut(cv, hero, bar, ul, m1, l0, ms, ease, quiet) {
+  {
     cv.classList.remove("qmode");
     if (_main.scrollTop) _main.scrollTop = 0;
     if (quiet || !hero) return;

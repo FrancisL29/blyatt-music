@@ -824,8 +824,7 @@
   @media (max-width: 820px) {   /* movil: misma cabecera que Me gusta (portada grande centrada) */
     body[data-mv="descargas"] .topbar, body[data-mv="descargas"] #heading { display: none !important; }
     body[data-mv="descargas"] main { padding-top: var(--sat); }
-    #dlHead .dl-hero { flex-direction: column; align-items: flex-start; gap: 16px; padding-top: 26px; }
-    .dl-bigcov { width: 58vw; height: 58vw; align-self: center; font-size: 24vw; }
+    .dl-bigcov { width: 104px; height: 104px; align-self: center; font-size: 3rem; }
     .dl-bigcov .covplay { opacity: 0; }
     .dl-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
     .dl-art { font-size: 2rem; }
@@ -1607,9 +1606,11 @@
   .nav-fly { position: fixed; z-index: 18; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform;
              border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; box-shadow: 0 18px 40px rgb(0 0 0 / .35); }
   .nav-fly.art { z-index: 0; box-shadow: none; }   /* por debajo de la pagina (z 1): el nombre del artista queda encima */
-  #collectionView.nav-flying .col-hero .cov img, body.nav-flying #abg { visibility: hidden; }
-  /* el titulo queda debajo de la portada que vuela (su fundido de abajo lo apagaba): aparece cuando aterriza */
-  #collectionView.nav-flying .col-hero .cinfo { opacity: 0; }
+  #collectionView.nav-flying .col-hero .cov img:not(.nav-fly), body.nav-flying #abg { visibility: hidden; }
+  /* album/playlist: la portada que vuela va dentro de la cabecera (z 0), asi el titulo y los botones de arriba quedan
+     encima desde el primer fotograma en vez de aparecer al aterrizar */
+  #collectionView { z-index: 1; }
+  #collectionView .col-hero .nav-fly { z-index: 0; }
   body.nav-flying #abg { visibility: visible; opacity: 0 !important; }
   /* fondo difuminado de un album / playlist: se ilumina rapido y progresivo (antes .6 s, y tapado hasta el final) */
   #bg, #bg canvas { transition-duration: .4s; }
@@ -2010,10 +2011,12 @@
     /* Me gusta = misma estructura que una playlist: cabecera con portada grande y filas sin numero ni
        corazon (portada | nombre | duracion + ...) */
     body[data-mv="liked"] .topbar, body[data-mv="liked"] #heading { display: none !important; }
-    #likedHero { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding-top: 26px; }
+    /* portada pequena junto al titulo (la grande de 58vw se veia mal para un icono) */
+    #likedHero, #dlHead .dl-hero { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 16px; padding-top: 18px; }
+    #likedHero h1, #dlHead .dl-hero h1 { font-size: 1.7rem; margin: 2px 0 4px; }
     #likedHero[hidden], body:not([data-mv="liked"]) #likedHero { display: none; }
-    .liked-bigcov { width: 58vw; height: 58vw; align-self: center; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle; display: grid; place-items: center;
-                    background: linear-gradient(135deg, #4f46e5, #a855f7); color: #fff; font-size: 24vw;
+    .liked-bigcov { width: 104px; height: 104px; align-self: center; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle; display: grid; place-items: center;
+                    background: linear-gradient(135deg, #4f46e5, #a855f7); color: #fff; font-size: 3rem;
                     box-shadow: 0 16px 40px rgb(0 0 0 / .45); }
     .liked-bigcov .covplay { opacity: 0; }
     body[data-mv="liked"] #r { margin-right: -8px; }
@@ -2082,12 +2085,13 @@
     .col-top > * { pointer-events: auto; }
     .col-top .cb-back, .col-top .cb-tools { background: var(--grain), rgb(30 30 36 / .38); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
                                             box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .18); }
-    .col-top .cb-back { width: 40px; height: 40px; border-radius: 50%; corner-shape: round; font-size: 1.2rem; }
-    .col-top .cb-tools { height: 40px; padding: 0 6px; gap: 4px; }
+    .col-top { gap: 8px; }
+    .col-top .cb-back.cbi { flex: none; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; font-size: 1.1rem; }   /* (.cbi lo dejaba en 32 px) */
+    .col-top .cb-tools { flex: none; height: 40px; padding: 0 6px; gap: 4px; }
     .col-top .cbi { width: 32px; height: 32px; }
     /* buscador: pastilla con la lupa sola; al tocarla crece en su sitio hasta el boton de atras (modo busqueda) */
     .col-top .cb-tools { margin-left: auto; }
-    .col-top .cb-qbox.mob { display: flex; flex: 0 0 40px; min-width: 40px; height: 40px; margin: 0 0 0 8px; padding: 0 12px 0 0; gap: 0; overflow: hidden;
+    .col-top .cb-qbox.mob { display: flex; flex: 0 0 40px; min-width: 40px; height: 40px; margin: 0; padding: 0 12px 0 0; gap: 0; overflow: hidden;
       background: var(--grain), rgb(30 30 36 / .38); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
       box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .18); color: var(--text); transition: flex-grow .42s cubic-bezier(.32, .72, 0, 1); }
     .col-top .cb-qbox.mob > i { flex: none; width: 40px; text-align: center; font-size: 1.1rem; }
@@ -7028,7 +7032,7 @@ function navFly(src) {
   const tcs = getComputedStyle(tEl), m = tcs.maskImage || tcs.webkitMaskImage;
   if (m && m !== "none") { f.style.maskImage = m; f.style.webkitMaskImage = m; }   // con el mismo fundido de abajo que la real
   if (!art) { f.style.borderRadius = tcs.borderRadius; f.style.boxShadow = tcs.borderRadius === "0px" ? "none" : ""; }
-  document.body.appendChild(f);
+  (art ? document.body : tEl.parentNode).appendChild(f);
   const host = art ? document.body : $("collectionView"); host.classList.add("nav-flying");
   let an;
   if (art) {   // cuadrada -> foto ancha del artista: se anima la caja (la imagen se recorta como la de fondo)
@@ -7044,8 +7048,6 @@ function navFly(src) {
   }
   const done = () => {
     host.classList.remove("nav-flying");
-    // los botones de arriba (atras, orden, buscar) quedaban tapados por la portada que vuela: entran con un fundido
-    if (!art) host.querySelectorAll(".col-top, .col-hero .cinfo").forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }));
     // artista: su foto de fondo tarda .45 s en aparecer debajo; la que vuela se desvanece cuando ya esta entera
     f.animate([{ opacity: 1 }, { opacity: 1, offset: art ? .6 : 0 }, { opacity: 0 }], { duration: art ? 760 : 90, fill: "forwards" })
       .finished.then(() => f.remove(), () => f.remove());
@@ -7082,8 +7084,19 @@ function navAnim(w, dir, back) {   // despues de cambiar: dir 1 = entrar, -1 = v
     // quieta (sin escala: cualquier escala movia la cuadricula y descuadraba la portada tocada); solo se apaga
     w.animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0 }],
               { duration: 440, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.then(gone, gone);
-    navKids().forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 12px, 0)" }, { opacity: 1, transform: "none" }],
-                                            { duration: 380, delay: 30 + i * 30, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
+    // album/playlist: no se anima la vista entera (un transform en ella movia la portada que vuela) sino sus bloques;
+    // el titulo (ya conocido) entra con la portada y los botones de arriba crecen a su sitio mientras vuela
+    const cvx = $("collectionView"), colm = view === "collection" && !!cvx.offsetParent;
+    const kids = colm ? navKids().flatMap(el => el === cvx ? [...el.children].filter(c => !/col-hero|col-top/.test(c.className)) : [el]) : navKids();
+    kids.forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0, 12px, 0)" }, { opacity: 1, transform: "none" }],
+                                      { duration: 380, delay: 30 + i * 30, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
+    if (colm) {
+      const ci = cvx.querySelector(".col-hero .cinfo");
+      if (ci) ci.animate([{ opacity: 0, transform: "translate3d(0, 8px, 0)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" });
+      const tb = cvx.querySelector(".col-top");
+      if (tb) [...tb.children].forEach((b, i) => b.animate([{ opacity: 0, transform: "scale(.82)" }, { opacity: 1, transform: "none" }],
+                                                          { duration: 420, delay: 140 + i * 50, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
+    }
   } else {
     w.style.zIndex = "2";   // encima: la que se cierra se encoge hacia la portada de la que salio y se desvanece
     const src = back, tgt = w._tgt;
@@ -7382,7 +7395,7 @@ function collectionSeed(seed) {   // pinta hero (portada/titulo/subtitulo) + fil
                       cover: seedCov || "", creator: seed.creator || "", editable: !!(libE && libE.editable), songs: () => null });
   cv.classList.remove("qmode");
   cv.append(cb.top, hero, cb.bar);
-  const ul = document.createElement("ul"); ul.className = "ctracks skel";
+  const ul = document.createElement("ul"); ul.className = "ctracks cskel";   // (no .skel: esa es una rejilla de 2 columnas)
   for (let i = 0; i < 9; i++) {
     const li = document.createElement("li"); li.className = "ctrack skelrow"; li.style.setProperty("--i", i);
     li.style.gridTemplateColumns = isAlb ? "26px 1fr" : "46px 1fr";   // playlist: con portada, como sus filas
@@ -7748,7 +7761,7 @@ function renderCollection(d) {
   const oldBar = cv.querySelector(".col-bar:not(.fly)"), oldTop = cv.querySelector(".col-top"), oldMini = cv.querySelector(".col-mini");
   const oldTxt = old ? [".ct", "h1", ".cmeta"].map(q => (old.querySelector(q) || {}).textContent || "") : null;
   // filas esqueleto: se quedan hasta que la lista real esta pintada y luego se funden con ella (antes quedaba un hueco vacio)
-  const sk = cv.querySelector(":scope > ul.ctracks.skel");
+  const sk = cv.querySelector(":scope > ul.ctracks.cskel");
   const skBox = sk && { l: sk.offsetLeft, t: sk.offsetTop, w: sk.offsetWidth, y: sk.getBoundingClientRect().top };
   const barY = oldBar && oldBar.getBoundingClientRect().top;
   [...cv.children].forEach(c => { if (![old, oldBar, oldTop, oldMini, sk].includes(c) && !c.classList.contains("fly")) c.remove(); });   // lo del esqueleto se queda (ver abajo)
@@ -7786,7 +7799,9 @@ function renderCollection(d) {
   } else cd.remove();
   // se reutiliza el elemento de la cabecera del esqueleto (misma capa): uno nuevo tardaba 2 fotogramas en pintarse
   // en Android y la cabecera desaparecia (solo quedaba la portada)
+  const navF = old && old.querySelector(".nav-fly");
   if (old && old.isConnected) { old.replaceChildren(...hero.childNodes); old.className = hero.className; hero = old; }
+  if (navF && !navF.isConnected) { const nc = hero.querySelector(".cov"); if (nc) nc.appendChild(navF); }
   else cv.appendChild(hero);
   const cb = colBar({ id: _colId, kind: d.kind === "album" ? "albums" : "playlists", title: d.title, subtitle: countSub || d.subtitle || d.creator || "",
                       cover: heroCover, creator: d.creator || "", editable: _colEditable, songs: () => songs });

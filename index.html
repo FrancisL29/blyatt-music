@@ -1608,6 +1608,8 @@
              border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; box-shadow: 0 18px 40px rgb(0 0 0 / .35); }
   .nav-fly.art { z-index: 0; box-shadow: none; }   /* por debajo de la pagina (z 1): el nombre del artista queda encima */
   #collectionView.nav-flying .col-hero .cov img, body.nav-flying #abg { visibility: hidden; }
+  /* el titulo queda debajo de la portada que vuela (su fundido de abajo lo apagaba): aparece cuando aterriza */
+  #collectionView.nav-flying .col-hero .cinfo { opacity: 0; }
   body.nav-flying #abg { visibility: visible; opacity: 0 !important; }
   /* fondo difuminado de un album / playlist: se ilumina rapido y progresivo (antes .6 s, y tapado hasta el final) */
   #bg, #bg canvas { transition-duration: .4s; }
@@ -7042,8 +7044,7 @@ function navFly(src) {
   const done = () => {
     host.classList.remove("nav-flying");
     // los botones de arriba (atras, orden, buscar) quedaban tapados por la portada que vuela: entran con un fundido
-    const ct = !art && host.querySelector(".col-top");
-    if (ct) ct.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+    if (!art) host.querySelectorAll(".col-top, .col-hero .cinfo").forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }));
     // artista: su foto de fondo tarda .45 s en aparecer debajo; la que vuela se desvanece cuando ya esta entera
     f.animate([{ opacity: 1 }, { opacity: 1, offset: art ? .6 : 0 }, { opacity: 0 }], { duration: art ? 760 : 90, fill: "forwards" })
       .finished.then(() => f.remove(), () => f.remove());
@@ -7758,7 +7759,7 @@ function renderCollection(d) {
   cm.appendChild(document.createTextNode(d.meta || ""));
   if (oldTxt) [".ct", "h1", ".cmeta"].forEach((q, i) => {   // lo que cambia respecto al esqueleto: fundido corto, sin saltos
     const el = hero.querySelector(q);
-    if (el && el.textContent !== oldTxt[i]) el.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+    if (el && el.textContent !== oldTxt[i]) el.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
   });
   // descripcion (dos lineas; "MAS" la despliega)
   const cd = hero.querySelector(".cdesc");

@@ -7055,9 +7055,12 @@ function navFly(src) {
                    { duration: NAV_MS, easing: NAV_EASE, fill: "forwards" });
   } else {
     const k = src.width / tr.width, r0 = (src.round ? src.width / 2 : 10) / k;   // esquinas de la tarjeta, a escala
-    an = f.animate([{ transform: `translate3d(${src.left - tr.left}px, ${src.top - tr.top}px, 0) scale(${k})`, borderRadius: r0 + "px" },
-                    { transform: "none", borderRadius: tcs.borderRadius }],
+    // solo transform (va en el compositor, como el servidor de render de iOS: no se traba aunque el hilo principal este
+    // ocupado, p. ej. recien abierta la app). Las esquinas van aparte: con ellas en la misma animacion, toda corria en el
+    // hilo principal y la portada se quedaba quieta y saltaba
+    an = f.animate([{ transform: `translate3d(${src.left - tr.left}px, ${src.top - tr.top}px, 0) scale(${k})` }, { transform: "none" }],
                    Object.assign({}, CM_SPRING, { duration: NAV_MS, fill: "forwards" }));
+    f.animate([{ borderRadius: r0 + "px" }, { borderRadius: tcs.borderRadius }], Object.assign({}, CM_SPRING, { duration: NAV_MS, fill: "forwards" }));
   }
   const done = () => {
     if (!art) {   // album/playlist: cambio en el mismo fotograma, sin fundido (las dos con su fundido de abajo sumaban brillo)
@@ -7307,8 +7310,9 @@ function colQOut(cv, hero, bar, ul, m1, l0, ms, ease, quiet) {
     if (c0 && m1.width) {
       const C = c0.getBoundingClientRect(), sc = m1.width / C.width;
       const tx = m1.left - H.left - sc * (C.left - H.left), ty = m1.top - H.top - sc * (C.top - H.top);
-      hero.animate([{ transform: `translate(${tx}px, ${ty}px) scale(${sc})`, transformOrigin: "0 0", opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "none", transformOrigin: "0 0", opacity: 1 }],
-                   { duration: ms, easing: ease });
+      hero.style.transformOrigin = "0 0";   // (fuera de los fotogramas: si no, la animacion no iba en el compositor)
+      hero.animate([{ transform: `translate(${tx}px, ${ty}px) scale(${sc})`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "none", opacity: 1 }],
+                   { duration: ms, easing: ease }).finished.then(() => { hero.style.transformOrigin = ""; }, () => {});
     }
     if (bar) bar.animate([{ opacity: 0, transform: "translate3d(0, -14px, 0)" }, { opacity: 0, offset: .35 }, { opacity: 1, transform: "none" }], { duration: ms, easing: ease });
     const l = ul(); if (l && l0 != null) { const d = l0 - l.getBoundingClientRect().top; if (d) l.animate([{ transform: `translate3d(0, ${d}px, 0)` }, { transform: "none" }], { duration: ms, easing: ease }); }

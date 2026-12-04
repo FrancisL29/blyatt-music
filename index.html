@@ -303,11 +303,10 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #gmodal, #plmodal, #askmodal, #impmodal, #vermodal { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .55); display: flex; align-items: center; justify-content: center; }
   #vermodal[hidden] { display: none; }
   /* versiones de un album: tarjeta flotante con la portada del original arriba y las versiones en cuadricula */
-  #vermodal { animation: verFade .22s ease; }
-  @keyframes verFade { from { background: rgb(0 0 0 / 0); } }
-  #vermodal .gbox { width: min(720px, 94vw); max-height: 86vh; display: flex; flex-direction: column; padding: 22px 24px 24px;
-                    animation: verPop .3s cubic-bezier(.16,1,.3,1); }
-  @keyframes verPop { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+  /* "todas las versiones": la ventana mide lo que su contenido (hasta 4 portadas por fila); entra y sale con JS */
+  #vermodal { background: rgb(0 0 0 / .5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #vermodal .gbox { width: max-content; min-width: min(380px, 94vw); max-width: 94vw; max-height: 86vh; box-sizing: border-box;
+                    display: flex; flex-direction: column; padding: 22px 22px 20px; overflow: hidden; will-change: transform; }
   .verhead { display: flex; align-items: center; gap: 14px; padding-right: 34px; margin-bottom: 18px; }
   .verhead img { width: 64px; height: 64px; border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; object-fit: cover; background: #1a1a20; flex: none;
                  box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
@@ -315,13 +314,21 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .verhead .vn { font-size: 1.2rem; font-weight: 800; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .verhead .vs { color: var(--muted); font-size: .86rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .verhead > div { min-width: 0; }
-  .vergrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; overflow-y: auto;
+  @media (min-width: 821px) { #vermodal .verhead { width: 0; min-width: 100%; box-sizing: border-box; }   /* el ancho lo marca la cuadricula, no el titulo */
+    #vermodal .verhead .vn { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
+  .vergrid { display: grid; grid-template-columns: repeat(var(--cols, 4), 150px); justify-content: start; gap: 8px; overflow-y: auto;
              overscroll-behavior: contain; margin: 0 -6px; padding: 2px 6px 4px; scrollbar-width: thin; }
   .vercard { border: none; background: none; color: inherit; font: inherit; text-align: left; padding: 8px; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle;
              cursor: pointer; min-width: 0; transition: background .15s; }
   .vercard:hover, .vercard:focus-visible { background: rgb(255 255 255 / .07); outline: none; }
-  .vercard img { width: 100%; aspect-ratio: 1; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; object-fit: cover; background: #1a1a20; display: block;
-                 box-shadow: 0 6px 18px rgb(0 0 0 / .35); }
+  .vercard .vimg { position: relative; width: 100%; aspect-ratio: 1; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; background: #1a1a20; }
+  .vercard img { width: 100%; height: 100%; aspect-ratio: 1; border-radius: inherit; corner-shape: squircle; object-fit: cover; display: block;
+                 box-shadow: 0 6px 18px rgb(0 0 0 / .35); transition: transform .35s cubic-bezier(.32,.72,0,1); }
+  .vercard:hover img { transform: scale(1.025); }
+  .vercard.cur img { box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgb(0 0 0 / .35); }
+  .vcur { position: absolute; left: 7px; bottom: 7px; padding: 3px 8px; border-radius: 99px; corner-shape: round; font-size: .62rem; font-weight: 800;
+          letter-spacing: .06em; text-transform: uppercase; color: #fff; background: rgb(0 0 0 / .45); backdrop-filter: blur(12px) saturate(160%);
+          -webkit-backdrop-filter: blur(12px) saturate(160%); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .25); }
   .vercard .vt { font-weight: 700; font-size: .9rem; margin-top: 9px; display: -webkit-box; -webkit-line-clamp: 2;
                  -webkit-box-orient: vertical; overflow: hidden; }
   .vercard .va { color: var(--muted); font-size: .8rem; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -329,11 +336,11 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .verempty { color: var(--muted); text-align: center; padding: 34px 10px; }
   @media (max-width: 820px) {   /* movil: hoja inferior, dos columnas */
     #vermodal { align-items: flex-end; }
-    #vermodal .gbox { width: 100%; max-width: none; max-height: 88vh; box-sizing: border-box; border-radius: calc(24px * var(--sq, 1)) calc(24px * var(--sq, 1)) 0 0; corner-shape: squircle;
-                      padding: 26px 16px calc(16px + var(--sab)); animation: impSheet .34s cubic-bezier(.16,1,.3,1); }
+    #vermodal .gbox { width: 100%; min-width: 0; max-width: none; max-height: 88vh; box-sizing: border-box; border-radius: calc(24px * var(--sq, 1)) calc(24px * var(--sq, 1)) 0 0; corner-shape: squircle;
+                      padding: 26px 16px calc(16px + var(--sab)); }
     #vermodal .gbox::before { content: ""; position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
                               width: 40px; height: 4px; border-radius: 99px; corner-shape: round; background: rgb(255 255 255 / .22); }
-    .vergrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .vergrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     #verclose { display: none; }   /* en el movil se cierra deslizando o tocando fuera */
     .verhead { padding-right: 0; }
   }
@@ -1461,6 +1468,23 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .hrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); column-gap: 16px; row-gap: 0;
           grid-template-rows: auto; grid-auto-rows: 0; overflow: hidden; }
   .gridhead { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 22px; }
+  /* "ver todo" de una seccion del artista: titulo + artista a la izquierda; ordenar, filtrar y buscar a la derecha */
+  .ag-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; margin: 4px 0 22px; }
+  .ag-tt { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .ag-tt .gridhead { margin: 0; }
+  .ag-art { min-width: 0; color: var(--muted); font-weight: 600; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ag-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .ag-tools .cb-qbox { flex: 0 1 240px; width: 240px; }
+  .ag-empty { padding: 40px 0; text-align: center; color: var(--muted); }
+  @media (max-width: 820px) {
+    .ag-head { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 18px; }
+    .ag-tt { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .ag-art { font-size: .95rem; }
+    .ag-tools { margin-left: 0; flex-direction: row-reverse; }
+    .ag-tools .cb-qbox { flex: 1; width: auto; height: 40px; }
+    .ag-tools .cb-qbox input { font-size: 16px; }
+    .ag-tools .cb-tools { height: 40px; }
+  }
 
   /* ---------- vista de album / playlist ---------- */
   #collectionView { display: none; }
@@ -2850,7 +2874,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
 <div id="vermodal" hidden role="dialog" aria-modal="true" aria-labelledby="verName">
   <div class="gbox">
     <button class="gclose" id="verclose" aria-label="Cerrar"><i class="ph ph-x"></i></button>
-    <div class="verhead"><img id="verCover" alt=""><div><div class="vk" data-i18n>Otras versiones</div>
+    <div class="verhead"><img id="verCover" alt=""><div><div class="vk" data-i18n>Todas las versiones</div>
       <div class="vn" id="verName"></div><div class="vs" id="verSub"></div></div></div>
     <div class="vergrid" id="verGrid"></div>
   </div>
@@ -3380,7 +3404,7 @@ const EN = {
   "Ligera: transiciones cortas y suaves.": "Light: short, smooth transitions.",
   "Normal: mezclas de 8 a 16 golpes con intercambio de graves.": "Normal: 8 to 16 beat mixes with a bass swap.",
   "Agresiva: mezclas largas y marcadas; puede salir de la canción antes de su final si encuentra un buen punto.": "Aggressive: long, bold mixes; it can leave a song before its end if it finds a good spot.",
-  "Mezcla cada canción con la siguiente como un DJ: golpes alineados e intercambio de graves.": "Mixes each song into the next like a DJ: beat-matched with a bass swap.", "No se encontró en YouTube": "Not found on YouTube", "Ver otras versiones": "See other versions",
+  "Mezcla cada canción con la siguiente como un DJ: golpes alineados e intercambio de graves.": "Mixes each song into the next like a DJ: beat-matched with a bass swap.", "No se encontró en YouTube": "Not found on YouTube", "Ver otras versiones": "See other versions", "Ver todas las versiones": "See all versions", "Todas las versiones": "All versions", "versiones": "versions", "versión": "version", "Actual": "Current", "Ediciones especiales": "Special editions", "En la biblioteca": "In library", "Descargados": "Downloaded", "Predeterminado": "Default", "Más recientes": "Newest", "Más antiguos": "Oldest", "Más vistos": "Most viewed", "Buscar en": "Search", "Buscando versiones…": "Finding versions…", "Ningún elemento con este filtro.": "Nothing with this filter.", "Nada coincide con la búsqueda.": "Nothing matches your search.",
   "Otras versiones": "Other versions", "Este álbum no tiene otras versiones.": "This album has no other versions.", "Modo rendimiento": "Performance mode",
   "Modo rendimiento: activado": "Performance mode: on", "Modo rendimiento activado": "Performance mode on",
   "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Orden original": "Custom order", "Título": "Title", "Duración": "Duration",
@@ -6581,45 +6605,79 @@ const versionsCache = new Map();   // browseId -> Promise<array>
 function fetchVersions(browseId) {
   if (versionsCache.has(browseId)) return versionsCache.get(browseId);
   const p = fetch("/versions?id=" + encodeURIComponent(browseId)).then(r => r.json())
-    .then(d => Array.isArray(d) ? d : []).then(v => { _versN.set(browseId, v.length); return v; })
+    .then(d => Array.isArray(d) ? d : []).then(v => { _versN.set(browseId, v.length); _versL.set(browseId, v); return v; })
     .catch(() => { versionsCache.delete(browseId); return []; });
   versionsCache.set(browseId, p);
   return p;
 }
 // se saben las versiones de antemano (para ofrecer la opcion en el menu solo si hay). Antes salia un globo al pasar
 // el raton o al tocar; ahora se ven desde el menu de la tarjeta (clic derecho / mantener pulsado) en su ventana
-const _versN = new Map();   // album -> cuantas versiones (cuando se sabe)
+const _versN = new Map(), _versL = new Map();   // album -> cuantas versiones / cuales (cuando se sabe)
 function attachVersions(card, browseId) { fetchVersions(browseId); }
+/* "Ver todas las versiones": ventana que se ajusta a cuantas hay (en PC hasta 4 por fila; en el movil hoja inferior),
+   con la version que se estaba viendo primero y marcada. Entra con un muelle desde donde se pidio y, si cambia de
+   tamano (llegan las versiones), lo hace animando */
+const VER_SPRING = "cubic-bezier(.32, .72, 0, 1)";
+function verCard(v, cur) {
+  const c = document.createElement("button"); c.className = "vercard" + (cur ? " cur" : ""); c.type = "button";
+  c.innerHTML = '<div class="vimg"><img alt=""></div><div class="vt"></div><div class="va"></div>';
+  c.querySelector("img").src = v.cover || "";
+  if (cur) c.querySelector(".vimg").insertAdjacentHTML("beforeend", '<span class="vcur"></span>'), c.querySelector(".vcur").textContent = t("Actual");
+  c.querySelector(".vt").textContent = v.title || "";
+  c.querySelector(".va").innerHTML = expBadge(v) + esc(v.subtitle || "");
+  c.onclick = () => { closeVersions(true); openCollection(v.browseId, true, { kind: "album", title: v.title, subtitle: v.subtitle, cover: v.cover }); };
+  c.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openCardMenu(Object.assign({ kind: "albums" }, v), e.clientX, e.clientY, c); };
+  return c;
+}
+function verFill(it, vers) {
+  const grid = $("verGrid"), id = it.browseId || it.id;
+  const all = [{ browseId: id, title: it.title, subtitle: it.subtitle || "", cover: it.ccover || it.cover, explicit: it.explicit }]
+    .concat(vers.filter(v => v.browseId !== id));
+  grid.innerHTML = "";
+  grid.style.setProperty("--cols", Math.min(all.length, 4));
+  all.forEach((v, i) => grid.appendChild(verCard(v, !i)));
+  $("verSub").textContent = all.length + " " + t(all.length === 1 ? "versión" : "versiones");
+}
 function openVersions(it) {
   const id = it.browseId || it.id; if (!id) return;
-  const m = $("vermodal"), grid = $("verGrid");
+  const m = $("vermodal"), grid = $("verGrid"), box = m.querySelector(".gbox"), mob = _mqMobile.matches;
   $("verCover").src = it.ccover || it.cover || "";
   $("verName").textContent = it.title || "";
-  $("verSub").textContent = it.subtitle || it.creator || "";
-  grid.innerHTML = "";
-  for (let i = 0; i < 4; i++) {   // esqueletos mientras llegan
-    const c = document.createElement("div"); c.className = "vercard sk";
-    c.innerHTML = '<img alt="" class="shimmer"><div class="vt shimmer">·</div><div class="va shimmer">·</div>';
-    grid.appendChild(c);
+  $("verSub").textContent = "";
+  m._it = it;
+  const known = _versL.get(id);
+  if (known) verFill(it, known);
+  else {
+    grid.innerHTML = ""; grid.style.setProperty("--cols", Math.min((_versN.get(id) || 3) + 1, 4));
+    for (let i = 0; i < Math.min((_versN.get(id) || 3) + 1, 8); i++) {   // esqueletos mientras llegan
+      const c = document.createElement("div"); c.className = "vercard sk";
+      c.innerHTML = '<div class="vimg shimmer"></div><div class="vt shimmer">·</div><div class="va shimmer">·</div>';
+      grid.appendChild(c);
+    }
   }
   m.hidden = false;
-  m._closing = false; m.querySelector(".gbox").getAnimations().forEach(a => a.cancel()); m.getAnimations().forEach(a => a.cancel());
+  m._closing = false; box.getAnimations().forEach(a => a.cancel()); m.getAnimations().forEach(a => a.cancel());
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    m.animate([{ backgroundColor: "rgb(0 0 0 / 0)", backdropFilter: "blur(0px)" }, { backgroundColor: "rgb(0 0 0 / .5)", backdropFilter: "blur(6px)" }], { duration: 320, easing: "ease-out" });
+    if (mob) box.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 480, easing: VER_SPRING });
+    else {   // crece desde la tarjeta / vista previa del menu, si se sabe donde estaba
+      const src = (CM.pv && Date.now() - (CM.fromAt || 0) < 60000 && CM.pv) || null, r = box.getBoundingClientRect();
+      const ox = src ? src.left + src.width / 2 - r.left : r.width / 2, oy = src ? src.top + 20 - r.top : r.height / 2;
+      box.style.transformOrigin = `${ox}px ${oy}px`;
+      box.animate([{ opacity: 0, transform: "scale(.86)" }, { opacity: 1, offset: .4 }, { opacity: 1, transform: "none" }], { duration: 520, easing: VER_SPRING });
+    }
+  }
   if (!m._hist) { m._hist = true; m._prev = history.state; pushHist({ t: "vermodal" }); }
+  if (known) return;
   fetchVersions(id).then(vers => {
-    if (m.hidden || $("verName").textContent !== (it.title || "")) return;
-    grid.innerHTML = "";
-    if (!vers.length) { grid.innerHTML = '<div class="verempty">' + esc(t("Este álbum no tiene otras versiones.")) + "</div>"; return; }
-    vers.forEach((v, i) => {
-      const c = document.createElement("button"); c.className = "vercard"; c.type = "button";
-      c.innerHTML = '<img alt=""><div class="vt"></div><div class="va"></div>';
-      c.querySelector("img").src = v.cover || "";
-      c.querySelector(".vt").textContent = v.title || "";
-      c.querySelector(".va").innerHTML = expBadge(v) + esc(v.subtitle || "");
-      c.onclick = () => { closeVersions(true); openCollection(v.browseId, true, { kind: "album", title: v.title, subtitle: v.subtitle, cover: v.cover }); };
-      c.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openCardMenu(Object.assign({ kind: "albums" }, v), e.clientX, e.clientY, c); };
-      grid.appendChild(c);
-      if (!i) setTimeout(() => { if (!m.hidden && matchMedia("(hover: hover)").matches) c.focus({ preventScroll: true }); }, 60);
-    });
+    if (m.hidden || m._it !== it) return;
+    const r0 = box.getBoundingClientRect();
+    if (!vers.length) { grid.innerHTML = '<div class="verempty">' + esc(t("Este álbum no tiene otras versiones.")) + "</div>"; grid.style.setProperty("--cols", 1); }
+    else verFill(it, vers);
+    const r1 = box.getBoundingClientRect();   // cambio de tamano animado (FLIP sobre ancho y alto)
+    if (Math.abs(r1.height - r0.height) > 2 || Math.abs(r1.width - r0.width) > 2)
+      box.animate([{ width: r0.width + "px", height: r0.height + "px" }, { width: r1.width + "px", height: r1.height + "px" }], { duration: 420, easing: VER_SPRING });
+    grid.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
   });
 }
 // cierre: la tarjeta se va (en movil baja; en PC se encoge y desvanece) y despues se oculta. fromPop = ya llego el
@@ -6632,10 +6690,10 @@ function closeVersions(viaNav, fromPop, fromY) {
   const y0 = fromY || 0;
   const an = box.animate(mob
     ? [{ transform: `translateY(${y0}px)` }, { transform: "translateY(105%)" }]
-    : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(10px) scale(.97)" }],
-    { duration: mob ? 260 : 180, easing: mob ? "cubic-bezier(.4,0,1,1)" : "ease-in", fill: "forwards" });
-  const bg = m.animate([{ backgroundColor: "rgb(0 0 0 / .55)" }, { backgroundColor: "rgb(0 0 0 / 0)" }],
-    { duration: mob ? 260 : 180, easing: "ease-in", fill: "forwards" });
+    : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.92)" }],
+    { duration: mob ? 300 : 220, easing: mob ? "cubic-bezier(.4,0,.9,.6)" : "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+  const bg = m.animate([{ backgroundColor: "rgb(0 0 0 / .5)", backdropFilter: "blur(6px)" }, { backgroundColor: "rgb(0 0 0 / 0)", backdropFilter: "blur(0px)" }],
+    { duration: mob ? 300 : 220, easing: "ease-in", fill: "forwards" });
   const done = () => { m.hidden = true; m._closing = false; an.cancel(); bg.cancel(); box.style.transform = ""; };
   an.finished.then(done, done);
   if (!m._hist) return;
@@ -7181,7 +7239,7 @@ function renderArtist(d) {
         const h = document.createElement("h3");
         h.innerHTML = '<span></span><span class="unrel-k"></span><i class="ph ph-caret-right chev"></i>';
         h.firstChild.textContent = "Unreleased"; h.children[1].textContent = t("Sin publicar");
-        h.onclick = () => showGrid("Unreleased · " + name, all, true);   // ver todo (todos los documentados)
+        h.onclick = () => showGrid("Unreleased", all, true, { artist: name });   // ver todo (todos los documentados)
         el.appendChild(h);
         car = document.createElement("div"); car.className = "arow";
         el.appendChild(car);
@@ -7262,12 +7320,12 @@ async function openArtistGrid(title, items, more) {
       if (Array.isArray(d) && d.length) list = d;
     } catch (e) { /* usa los items del carrusel */ }
   }
-  showGrid(title, list, true);
+  showGrid(title, list, true, { artist: (_A && _A.name) || "" });
 }
-function showGrid(title, list, push = true) {
+function showGrid(title, list, push = true, meta) {
   const snap = push ? navSnap() : null;
   _main.scrollTop = 0;   // una vista nueva se abre desde el principio (si no, heredaba el scroll de la anterior)
-  if (push) pushHist({ t: "grid", title, items: list });
+  if (push) pushHist({ t: "grid", title, items: list, meta });
   if (_folderOpen) _fldLeft = { id: _folderOpen, at: Date.now() };
   _folderOpen = null; document.querySelectorAll(".lib-item[data-folder].active").forEach(b => b.classList.remove("active"));
   view = "grid"; syncMnav(view);
@@ -7276,12 +7334,125 @@ function showGrid(title, list, push = true) {
   $("r").style.display = "none"; $("empty").style.display = "none"; $("homeView").style.display = "none";
   $("artistView").style.display = "none"; $("collectionView").style.display = "none";
   bg.classList.remove("on"); clearArtistBg(); $("backBtn").classList.add("show");
-  const gv = $("gridView"); gv.style.display = "block"; gv.innerHTML = "";
+  const gv = $("gridView"); gv.style.display = "block"; gv.innerHTML = ""; AG = null;
+  if (meta) { agBuild(gv, title, list || [], meta); navAnim(snap, 1); return; }
   const h = document.createElement("div"); h.className = "gridhead"; h.textContent = title; gv.appendChild(h);
   const grid = document.createElement("div"); grid.className = "cardgrid";
   (list || []).forEach(it => grid.appendChild(itemCard(it, true)));
   gv.appendChild(grid);
   navAnim(snap, 1);
+}
+/* ---------- "ver todo" de una seccion del artista (albumes, singles y EP, videos, directos, unreleased, destacado
+   en, playlists): como Apple Music, cabecera con buscador + ordenar + filtrar. "Ediciones especiales" (albumes y
+   singles) muestra ademas todas las versiones de cada uno, justo detras del original ---------- */
+let AG = null;
+const agNz = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const agYear = it => { const m = String(it.subtitle || "").match(/\b(19|20)\d{2}\b/); return m ? +m[0] : 0; };
+function agViews(it) {   // "411 M de visualizaciones" / "1,6 M" / "23 mil" / "2.3K views" -> numero
+  const m = String(it.subtitle || "").match(/([\d.,]+)\s*(mil\s*M|mil|K|M|B)?\b[^•]*(visualizaci|views|reproducci)/i);
+  if (!m) return 0;
+  const n = parseFloat(m[1].replace(/\.(?=\d{3}\b)/g, "").replace(",", ".")) || 0, u = (m[2] || "").toLowerCase().replace(/\s+/g, "");
+  return n * ({ "milm": 1e9, b: 1e9, m: 1e6, mil: 1e3, k: 1e3 }[u] || 1);
+}
+const AG_SORTS = [["def", "Predeterminado"], ["new", "Más recientes"], ["old", "Más antiguos"], ["views", "Más vistos"], ["az", "Título"]];
+function agBuild(gv, title, list, meta) {
+  const cards = list.filter(x => x.browseId), songs = list.filter(x => !x.browseId && x.id);
+  const vers = list.length > 0 && list.every(x => x.browseId && x.browseId.startsWith("MPRE")) && !/destacad|featured|aparec/i.test(title);
+  AG = { title, base: list, meta, sort: "def", f: null, q: "", vers, vmap: new Map(), vbusy: 0,
+         hasYear: list.some(agYear), hasViews: list.some(agViews), songs: songs.length > cards.length };
+  const head = document.createElement("div"); head.className = "ag-head";
+  const tt = document.createElement("div"); tt.className = "ag-tt";
+  tt.innerHTML = '<h2 class="gridhead"></h2><span class="ag-art"></span>';
+  tt.firstChild.textContent = title; tt.lastChild.textContent = meta.artist || "";
+  const tools = document.createElement("div"); tools.className = "ag-tools";
+  const pill = document.createElement("div"); pill.className = "cb-tools";
+  pill.append(cbIcon("ph ph-arrows-down-up", "Ordenar", agSortMenu, "ag-sort"), cbIcon("ph ph-funnel-simple", "Filtrar", agFiltMenu, "ag-filt"));
+  const qb = document.createElement("label"); qb.className = "cb-qbox";
+  qb.innerHTML = '<i class="ph ph-magnifying-glass"></i><input class="cb-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"><button class="cb-qx ph-fill ph-x-circle" type="button" aria-label="Borrar"></button>';
+  const inp = qb.querySelector("input"); inp.placeholder = t("Buscar en") + " " + title;
+  inp.oninput = () => { qb.classList.toggle("has", !!inp.value); AG.q = inp.value; agApply(); };
+  inp.onkeydown = (e) => { if (e.key === "Enter") inp.blur(); else if (e.key === "Escape") { inp.value = ""; inp.oninput(); } };
+  const qx = qb.querySelector(".cb-qx");
+  qx.onpointerdown = (e) => e.preventDefault();
+  qx.onclick = (e) => { e.preventDefault(); inp.value = ""; inp.oninput(); };
+  tools.append(pill, qb);
+  head.append(tt, tools);
+  const grid = document.createElement("div"); grid.className = "cardgrid ag-grid";
+  const foot = document.createElement("div"); foot.className = "a-more ag-more"; foot.style.display = "none";
+  foot.innerHTML = '<i class="ph ph-circle-notch"></i><span></span>'; foot.lastChild.textContent = t("Buscando versiones…");
+  gv.append(head, grid, foot);
+  agApply(true);
+}
+function agList() {
+  if (!AG) return [];
+  let l = AG.base;
+  if (AG.f === "ed") {   // cada album seguido de sus versiones (sin repetir)
+    const seen = new Set(l.map(x => x.browseId)), out = [];
+    l.forEach(x => { out.push(x); (AG.vmap.get(x.browseId) || []).forEach(v => { if (!seen.has(v.browseId)) { seen.add(v.browseId); out.push(Object.assign({ kind: "albums", _ver: x.browseId }, v)); } }); });
+    l = out;
+  } else if (AG.f === "lib") l = l.filter(x => inLibrary(x.browseId || x.id));
+  else if (AG.f === "dl") l = l.filter(x => x.browseId ? (dlColState(x.browseId) || {}).done : dlSongState(x.id) === "done");
+  else if (AG.f === "like") l = l.filter(x => x.id && isLiked(x.id));
+  const ws = agNz(AG.q).split(/\s+/).filter(Boolean);
+  if (ws.length) l = l.filter(x => { const h = agNz((x.title || "") + " " + (x.subtitle || "")); return ws.every(w => h.includes(w)); });
+  const k = AG.sort;
+  if (k !== "def") {
+    l = l.map((x, i) => [x, i]).sort(([a, i], [b, j]) =>
+      (k === "new" ? agYear(b) - agYear(a) : k === "old" ? (agYear(a) || 9999) - (agYear(b) || 9999)
+        : k === "views" ? agViews(b) - agViews(a) : agNz(a.title).localeCompare(agNz(b.title))) || i - j).map(([x]) => x);
+  }
+  return l;
+}
+function agApply(first) {
+  if (!AG || view !== "grid") return;
+  const gv = $("gridView"), grid = gv.querySelector(".ag-grid"); if (!grid) return;
+  const l = agList();
+  // misma lista con elementos nuevos al final (llegan versiones): solo se anaden, lo que ya se ve no parpadea
+  const have = [...grid.children].filter(c => c._it).map(c => c._it);
+  const keep = have.length && have.length <= l.length && have.every((x, i) => x === l[i]);
+  if (!keep) grid.innerHTML = "";
+  const from = keep ? have.length : 0;
+  l.slice(from).forEach((it, i) => {
+    const c = itemCard(it, true);
+    if (it._ver) c.classList.add("ag-ver");
+    if (!first && keep) c.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: Math.min(i, 8) * 25, easing: "ease-out", fill: "backwards" });
+    grid.appendChild(c);
+  });
+  let em = gv.querySelector(".ag-empty");
+  if (!l.length && !(AG.f === "ed" && AG.vbusy)) {
+    if (!em) { em = document.createElement("div"); em.className = "lempty ag-empty"; grid.after(em); }
+    em.textContent = t(AG.f && !AG.q ? "Ningún elemento con este filtro." : "Nada coincide con la búsqueda.");
+  } else if (em) em.remove();
+  gv.querySelector(".ag-more").style.display = AG.f === "ed" && AG.vbusy ? "" : "none";
+  gv.querySelector(".ag-sort").classList.toggle("on", AG.sort !== "def");
+  gv.querySelector(".ag-filt").classList.toggle("on", !!AG.f);
+}
+function agSortMenu(b) {
+  if (!AG) return;
+  const r = b.getBoundingClientRect();
+  const ok = ([k]) => k === "def" || k === "az" || ((k === "new" || k === "old") && AG.hasYear) || (k === "views" && AG.hasViews);
+  showMenu(AG_SORTS.filter(ok).map(([k, l]) => [AG.sort === k ? "ph-check" : "", l, () => { AG.sort = k; agApply(); }]), r.left, r.bottom + 8);
+}
+function agFiltMenu(b) {
+  if (!AG) return;
+  const r = b.getBoundingClientRect(), o = (k, l) => [AG.f === k ? "ph-check" : "", l, () => agFilter(AG.f === k ? null : k)];
+  const opts = AG.songs ? [o("like", "Me gusta"), o("dl", "Descargados")] : [o("lib", "En la biblioteca"), o("dl", "Descargados")];
+  if (AG.vers) opts.push(o("ed", "Ediciones especiales"));
+  showMenu(opts, r.left, r.bottom + 8);
+}
+function agFilter(k) {
+  AG.f = k; agApply();
+  if (k !== "ed") return;
+  const A0 = AG, todo = A0.base.filter(x => !A0.vmap.has(x.browseId));
+  let i = 0, raf = 0;
+  const paint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (AG === A0) agApply(); }); };
+  const next = () => {   // de 5 en 5 (no saturar al servidor con un catalogo grande)
+    if (AG !== A0 || i >= todo.length) return;
+    const x = todo[i++]; A0.vbusy++;
+    fetchVersions(x.browseId).then(v => { A0.vmap.set(x.browseId, v); }).finally(() => { A0.vbusy--; paint(); next(); });
+  };
+  for (let n = 0; n < 5; n++) next();
+  paint();
 }
 /* ---------- transicion entre paginas (como Apple Music, zoom) ----------
    Movil: al tocar un album, playlist o artista, su pagina crece desde la portada tocada: la portada se agranda hasta
@@ -8029,6 +8200,7 @@ function showMenu(opts, x, y, li, pv) {
   m.style.left = left + "px"; m.style.top = (top + ph + gap) + "px";
   m.style.transformOrigin = "24px 0";
   CM.from = src ? { left: src.left, top: src.top, width: src.width, big } : null;
+  CM.pv = { left, top, width: pw, height: ph }; CM.fromAt = Date.now();   // donde estaba la vista previa (de ahi crecen las ventanas que abre)
   if (big) { li.classList.add("cm-lift"); el.animate([{ transform: `translate(${src.left - left}px, ${src.top - top}px) scale(${src.width / pw})` }, { transform: "none" }], CM_SPRING); }
   else el.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, offset: .3 }, { opacity: 1, transform: "none" }], CM_SPRING);
   m.animate([{ opacity: 0, transform: "translateY(-10px) scale(.6)" }, { opacity: 1, offset: .3 }, { opacity: 1, transform: "none" }],
@@ -8137,10 +8309,16 @@ function openCardMenu(it, x, y, el) {
   if (entry.kind !== "artists") {
     opts.push(...dlColOpts(Object.assign({}, entry, { cover: (libE && libE.ccover) || entry.cover })));
   }
-  if (entry.kind === "albums" && /^MPRE/.test(entry.id)) {
-    if (!_versN.has(entry.id)) fetchVersions(entry.id);   // la ventana ya la tendra cargada
-    if (_versN.get(entry.id) !== 0)
-      opts.push(["ph-books", "Ver otras versiones", () => openVersions(Object.assign({}, it, { browseId: entry.id, title: it.title || entry.title, cover: it.cover || entry.cover }))]);
+  if (entry.kind === "albums" && /^MPRE/.test(entry.id)) {   // solo si tiene versiones alternativas
+    const vo = ["ph-stack", "Ver todas las versiones", () => openVersions(Object.assign({}, it, { browseId: entry.id, title: it.title || entry.title, cover: it.cover || entry.cover }))];
+    if (_versN.get(entry.id) > 0) opts.push(vo);
+    else if (!_versN.has(entry.id)) {   // aun no se sabe: se pregunta y, si hay, aparece en el menu ya abierto
+      const at = opts.length;
+      fetchVersions(entry.id).then(v => {
+        if (!v.length || !CM.root || CM.root.opts !== opts || !$("ctxmenu").classList.contains("show")) return;
+        opts.splice(at, 0, vo); cmFill($("ctxmenu"), opts, CM.root.item);
+      });
+    }
   }
   const gto = cardGoOpt(entry, it); if (gto) opts.push(gto);
   opts.push(["ph-export", "Compartir", share]);
@@ -10081,7 +10259,7 @@ function applyHist(s) {
   if (!s || s.t === "view") setView(s ? s.v : "buscar", false);
   else if (s.t === "artist") openArtist(s.id, false);
   else if (s.t === "collection") openCollection(s.id, false);
-  else if (s.t === "grid") showGrid(s.title, s.items, false);
+  else if (s.t === "grid") showGrid(s.title, s.items, false, s.meta);
   else if (s.t === "mlib") openMobileLibrary(false);
   else if (s.t === "folder") openFolder(s.id, false);
 }

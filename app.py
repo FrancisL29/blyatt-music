@@ -5114,6 +5114,15 @@ def _kara():
     return karaoke
 
 
+def _vox():
+    """Volumen de la voz (vox.py): mascara de Spleeter por bloques para el reproductor."""
+    import vox
+    if vox.APP is None:
+        vox.K = _kara()
+        vox.APP = sys.modules[__name__]
+    return vox
+
+
 def _dj():
     """DJ de radio (dj.py)."""
     import dj
@@ -5676,6 +5685,37 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(502); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers(); self.wfile.write(payload); return
+        elif u.path == "/vox":
+            # volumen de la voz (como "Sing" de Apple Music): mascara de instrumental de un bloque de ~12 s
+            qs = parse_qs(u.query)
+            vid = qs.get("id", [""])[0]
+            try:
+                b = int(qs.get("b", ["-1"])[0])
+            except ValueError:
+                b = -1
+            if not re.fullmatch(r"[\w-]{6,20}", vid) or not 0 <= b < 400:
+                self.send_response(400); self.send_header("Content-Length", "0"); self.end_headers(); return
+            hd = {}
+            try:
+                data, nb = _vox().get(vid, b)
+                code, hd = 200, {"Content-Type": "application/octet-stream", "X-Vox-Blocks": str(nb),
+                                 "Cache-Control": "max-age=2592000, immutable"}
+            except IndexError:
+                code, data = 404, b""
+            except TimeoutError:
+                code, data, hd = 202, b"", {"Retry-After": "1"}
+            except Exception as e:
+                code, data, hd = 503, json.dumps({"error": str(e)[:200]}).encode(), {"Content-Type": "application/json", "Retry-After": "20"}
+            self.send_response(code)
+            for k, v in hd.items():
+                self.send_header(k, v)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            try:
+                self.wfile.write(data)
+            except Exception:
+                pass
+            return
         elif u.path == "/stream":
             # proxy de los bytes de audio (mismo origen) para decodificar con Web Audio (gapless real).
             # Cache en disco: repetida = lectura local; si no, se baja a disco reenviando por trozos

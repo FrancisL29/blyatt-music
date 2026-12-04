@@ -50,7 +50,7 @@ try {
         --add-data "$root\automix\stretch;automix\stretch" `
         --add-data "$bin\ffmpeg.exe;bin" --add-data "$bin\node.exe;bin" `
         --collect-data ytmusicapi --collect-all yt_dlp_ejs --collect-binaries onnxruntime `
-        --hidden-import dj --hidden-import karaoke --hidden-import lyrsync --collect-all edge_tts --collect-submodules automix `
+        --hidden-import dj --hidden-import karaoke --hidden-import lyrsync --hidden-import vox --collect-all edge_tts --collect-submodules automix `
         --exclude-module tkinter `
         "$root\main.py"
     if ($LASTEXITCODE) { throw "PyInstaller fallo" }

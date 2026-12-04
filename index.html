@@ -2138,6 +2138,33 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
       left: calc(10px + env(safe-area-inset-left, 0px)) !important; right: auto !important; width: calc(47% - 10px) !important; }
   }
 
+  /* volumen de la voz (como "Sing" de Apple Music): pastilla vertical a la derecha de la letra; el relleno es la voz */
+  #voxs { position: absolute; z-index: 6; right: 16px; bottom: 24px; width: 34px; height: 132px; border-radius: 999px; corner-shape: round;
+    overflow: hidden; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    background: var(--grain), rgb(24 24 28 / .34); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .24), 0 6px 18px rgb(0 0 0 / .22);
+    opacity: 0; pointer-events: none; transform-origin: 50% 100%;
+    transition: opacity .3s ease, scale .45s cubic-bezier(.32, .72, 0, 1); }
+  #lyricsPanel.show #voxs { opacity: 1; pointer-events: auto; }
+  #voxs .vx-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--vx, 1) * 100%); background: rgb(255 255 255 / .8);
+    transition: height .14s ease-out; }
+  #voxs.drag .vx-fill { transition: none; }
+  #voxs i { position: absolute; left: 50%; bottom: 9px; translate: -50% 0; font-size: 1.05rem; color: rgb(0 0 0 / .72); pointer-events: none; transition: color .2s; }
+  #voxs.lo i { color: rgb(255 255 255 / .94); text-shadow: 0 1px 4px rgb(0 0 0 / .45); }
+  #voxs.drag { scale: 1.14 1.04; }
+  #voxs.wait:not(.off) i { animation: vxWait .8s ease-in-out infinite alternate; }
+  @keyframes vxWait { to { opacity: .3; } }
+  #voxs:focus-visible { outline: 2px solid rgb(255 255 255 / .7); outline-offset: 3px; }
+  body.pw.pw-art #lyricsPanel #voxs, body.pw.lyr-q #lyricsPanel #voxs, body.kara-on #voxs, body.np-q #voxs { opacity: 0; pointer-events: none; }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+    body.np-lyr #voxs { right: 12px; bottom: 50px; width: 32px; height: 124px; }
+    body.np-lyr #lbody { padding-right: 50px; }
+  }
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
+    body.pw:not(.lyr-full) #voxs { right: 18px; bottom: calc(var(--pwctl, 220px) + 14px); }
+    body.pw:not(.lyr-full) #lbody { padding-right: 62px; }
+    body.lyr-full #voxs { right: max(22px, 2vw); bottom: max(30px, 9vh); width: 36px; height: 150px; }
+  }
+
   /* hoja inferior (temporizador): sube desde abajo; se cierra tocando fuera, deslizando o con Esc */
   .bsheet { position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center;
             background: rgb(0 0 0 / 0); transition: background .3s; will-change: background-color; }
@@ -3045,6 +3072,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
     <div class="lside"><img id="lcover" alt=""><div class="lst" id="lsideT"></div><div class="lsa" id="lsideA"></div><div id="lctl"></div></div>
     <div id="lbody"></div>
   </div>
+  <div id="voxs" role="slider" tabindex="0" aria-label="Volumen de la voz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-al><div class="vx-fill"></div><i class="ph-fill ph-microphone-stage"></i></div>
 </div>
 
 
@@ -3406,7 +3434,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
         <button id="djBtn" class="iconbtn djbtn" aria-label="DJ Lara" hidden><i class="ph-fill ph-radio"></i></button>
         <button id="addpl" class="iconbtn" aria-label="Añadir a playlist"><i class="ph ph-list-plus"></i></button>
         <button id="sleep" class="iconbtn" aria-label="Temporizador"><i class="ph ph-moon"></i></button>
-        <button id="pMore" class="iconbtn pmore" aria-label="Más opciones"><i class="ph-fill ph-dots-three"></i></button>
+        <button id="pMore" class="iconbtn pmore" aria-label="Más opciones"><i class="ph ph-dots-three"></i></button>
         <button id="like" class="iconbtn like" aria-label="Me gusta"><i class="ph ph-heart"></i></button>
         <button id="devBtn" class="iconbtn" aria-label="Dispositivos"><i class="ph ph-devices"></i></button>
         <div class="vol-row" id="volRow">
@@ -3546,7 +3574,7 @@ const EN = {
   "Pantalla completa": "Full screen", "Salir de pantalla completa": "Exit full screen", "Compuesta por": "Written by",
   "Karaoke": "Karaoke", "Escanea el código con el móvil para unirte y elegir canciones.": "Scan the code with your phone to join and pick songs.",
   "O abre": "Or open", "con el código": "with the code", "Jugadores": "Players", "Puntos": "Points", "Únete": "Join",
-  "Pulsa Espacio para continuar": "Press Space to continue", "Voz guía": "Guide vocals",
+  "Pulsa Espacio para continuar": "Press Space to continue", "Voz guía": "Guide vocals", "Volumen de la voz": "Vocal volume",
   "La voz guía ayuda, pero resta algo de puntuación (y el micrófono también la oye).": "Guide vocals help, but lower the score a bit (and the mic hears them too).",
   "Predeterminado del sistema": "System default", "Micrófono": "Microphone", "Micrófono bloqueado": "Microphone blocked",
   "Sin micrófono": "No microphone", "Puntuación activada: canta cerca del micrófono.": "Scoring on: sing close to the microphone.",
@@ -4151,7 +4179,7 @@ function warmAudio(id) {
 }
 function getBuffer(id) {
   if (bufCache.has(id)) return bufCache.get(id);
-  const p = loadAudio(id).then(analyzeSilence);
+  const p = loadAudio(id).then(analyzeSilence).then(b => { b._id = id; return b; });
   bufCache.set(id, p); bufOrder.push(id);
   while (bufOrder.length > 3) { const old = bufOrder.shift(); if (old !== id) bufCache.delete(old); }   // PCM decodificado pesa: cache pequena
   p.catch(() => bufCache.delete(id));
@@ -4584,6 +4612,9 @@ const _biq = (type, f, q) => { const b = AC.createBiquadFilter(); b.type = type;
 function _src(buf) {
   const n = AC.createBufferSource(), nn = AC.createGain(), g = AC.createGain();
   n.buffer = buf; nn.gain.value = _ng(buf);
+  // se apunta cuando y desde donde arranca (la voz se resta en sincronia de muestra con el plato)
+  const st0 = n.start;
+  n.start = function (w, o, d) { n._t0 = w || 0; n._o0 = o || 0; return d === undefined ? st0.call(n, n._t0, n._o0) : st0.call(n, n._t0, n._o0, d); };
   const full = AC.createGain(), side = AC.createGain(); side.gain.value = 0;
   const low = _biq("lowshelf", 220), mid = _biq("peaking", 1100, .8), high = _biq("highshelf", 3800);
   const hp = _biq("highpass", 10, .7), lp = _biq("lowpass", 22000, .7);
@@ -4614,7 +4645,7 @@ function _auxOff(n) {
 }
 function _kill(n) {
   if (!n) return; n.onended = null; try { n.stop(); } catch (e) {} n.disconnect();
-  _auxOff(n); if (n._mg) { try { n._mg.disconnect(); } catch (e) {} }
+  _auxOff(n); voxDrop(n); if (n._mg) { try { n._mg.disconnect(); } catch (e) {} }
   if (n._g) { n._n.disconnect(); n._g.disconnect(); }
   if (n._fx) { const f = n._fx; [f.full, f.side, f.low, f.mid, f.high, f.hp, f.lp, f.send, f.delay, f.fb, f.wet, ...f.vk].forEach(x => { try { x.disconnect(); } catch (e) {} }); }
   if (n._loops) { n._loops.forEach(x => { try { x.stop(); } catch (e) {} try { x.disconnect(); } catch (e) {} }); n._loops = null; }
@@ -4675,12 +4706,13 @@ function _stop() {
 function _startBuf(buf, offset) {
   pzTo(1, .12);   // tras una pausa (o una pausa a medio bajar) entra con un fundido corto, sin chasquido
   const lead = buf._lead || 0, eff = buf._eff || buf.duration;
-  const n = _src(buf);
-  n.start(0, lead + offset);                 // arranca en el audio real (omite el silencio de priming)
-  eng.node = n; eng.buf = buf; eng.dur = eff; eng.start = AC.currentTime - offset; eng.offset = offset; eng.playing = true; eng.tc = null; eng.rseg = null; eng.rsegBase = null; eng.mixWins = [];
+  const n = _src(buf), T0 = AC.currentTime + .04;   // a una hora exacta (no "ya"): asi se sabe donde va cada muestra
+  n.start(T0, lead + offset);                 // arranca en el audio real (omite el silencio de priming)
+  eng.node = n; eng.buf = buf; eng.dur = eff; eng.start = T0 - offset; eng.offset = offset; eng.playing = true; eng.tc = null; eng.rseg = null; eng.rsegBase = null; eng.mixWins = [];
   try { n.stop(eng.start + eff); } catch (e) {}   // corta antes del padding final
   _watchEnd(n);
   _scheduleBoundary();
+  setTimeout(voxSync, 0);
 }
 // el fin de pista lo dispara el evento onended del propio nodo (lo emite el hilo de audio): en
 // segundo plano Chromium estrangula los setTimeout (hasta 1/min) y el avance llegaba tarde o nunca.
@@ -4723,6 +4755,7 @@ function _onBoundary() {
     try { eng.node.stop(eng.start + eng.dur - mixTotal(eng.tc) - rsegTotal()); } catch (e) {}   // corta antes del padding de esta pista
     _watchEnd(eng.node);
     _scheduleBoundary();
+    setTimeout(voxSync, 0);
     if (eng.onAdvance) eng.onAdvance(g.song);   // actualizar UI/cola (sin tocar el audio: ya avanzo solo)
   } else { eng.playing = false; if (eng.onEnded) eng.onEnded(); }
 }
@@ -4994,7 +5027,7 @@ function automixSchedule(buf, song, voc, vocA) {
   const clubPair = A.fam === "club" && B.fam === "club";
   // (sin voces, como el hard techno, hasta +-20 %: cada una cambia como mucho ~10 % y sin voz ni melodia apenas se nota)
   const noVox = !(voc && voc.lyr) && !(vocA && vocA.lyr);
-  const match = grid && Math.abs(k - 1) <= (clubPair ? Math.max(P.tol, AUTOMIX === "light" ? .08 : noVox ? .2 : .18) : P.tol);
+  const match = !voxOn() && grid && Math.abs(k - 1) <= (clubPair ? Math.max(P.tol, AUTOMIX === "light" ? .08 : noVox ? .2 : .18) : P.tol);
   const cNow = now - eng.start + mixExtra(now);            // contenido actual de la saliente
   const pairK = ((current && current.id) || "") + "|" + ((song && song.id) || "") + "|" + AUTOMIX;
   const rnd = seedRnd(pairK);
@@ -5179,7 +5212,7 @@ function automixSchedule(buf, song, voc, vocA) {
       const needA = mode === "ins" ? [Math.max(0, cAt(midT - sw) - .5), Math.min(eng.dur, lastA.e + 2 * A.per)] : null;
       const needB = mode === "vox" ? [Math.max(0, off - .3), off + Lov + .6] : null;
       const askA = needA && !(ST && ST.triedA), askB = needB && !(ST && ST.triedB);   // cada lado se pide una vez
-      if ((askA || askB) && STEMS.ok !== false) { eng._stemNeed = { k: pairK, A: askA ? needA : null, B: askB ? needB : null }; _kill(inn); return "stems"; }
+      if ((askA || askB) && STEMS.ok !== false && !voxOn()) { eng._stemNeed = { k: pairK, A: askA ? needA : null, B: askB ? needB : null }; _kill(inn); return "stems"; }
       const cover = (x, nd) => x && nd && x.c0 <= nd[0] + .02 && x.c1 >= nd[1] - .02 ? x : null;
       const stA = cover(ST && ST.A, needA), stB = cover(ST && ST.B, needB);
       style = (mode === "vox" ? "voz primero" : mode === "ins" ? "instrumental primero" : "mezcla EQ") + (stA || stB ? " · voz aislada" : "");
@@ -5431,6 +5464,242 @@ function _isoWorker() {
     postMessage({ id, y }, [y.buffer]);
   };
 }
+/* ====== VOZ: su volumen, de normal a nada (como "Sing" de Apple Music) ======
+   El servidor (vox.py) manda por bloques de ~12 s la mascara de Spleeter: cuanto de cada frecuencia, en cada instante,
+   es instrumental. Aqui, en un hilo aparte, se aplica sobre el propio audio ya descodificado (la misma STFT) y sale la
+   voz con sus mismas muestras; esa voz se resta del plato (ganancia -(1 - nivel)) arrancando en sincronia de muestra
+   con el (a una hora que dista un numero entero de muestras de su arranque), asi que en 0 queda la instrumental sin
+   eco ni desfase. Se piden el bloque que suena y los dos siguientes (y los primeros de la siguiente cancion); con la
+   letra abierta se pide ya el que suena, para que al bajar la voz este listo. Medido: el primer bloque tarda 1-3 s
+   (el servidor arranca su proceso de IA), los demas ~0.6 s en un PC y ~1.5 s en el telefono-servidor; aplicarlo
+   aqui, 0.1-0.5 s. Con la voz bajada el Automix no cambia el tempo (la resta necesita la velocidad original) */
+const VOX = { g: 1, last: 0, songs: new Map(), err: 0, wait: false, log: [] };
+const voxOn = () => VOX.g < .995;
+const VX_N = 4096, VX_H = 1024, VX_T = 512, VX_SR = 44100;
+const VX_OK = typeof DecompressionStream === "function" && typeof Worker === "function";
+function _voxWorker() {
+  const N = 4096, H = 1024, F = 1024, T = 512, SRS = 44100, LV = 15, B = N / 2 + 1;
+  const rev = new Uint32Array(N);
+  for (let i = 0; i < N; i++) { let r = 0; for (let b = 0, x = i; b < 12; b++, x >>= 1) r = (r << 1) | (x & 1); rev[i] = r; }
+  const ct = new Float64Array(N / 2), st = new Float64Array(N / 2);
+  for (let i = 0; i < N / 2; i++) { ct[i] = Math.cos(2 * Math.PI * i / N); st[i] = Math.sin(2 * Math.PI * i / N); }
+  function fft(re, im, sg) {   // sg -1: directa; +1: inversa (sin escalar)
+    for (let i = 0; i < N; i++) { const j = rev[i]; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let size = 2; size <= N; size <<= 1) {
+      const h = size >> 1, step = N / size;
+      for (let i = 0; i < N; i += size) for (let j = 0, k = 0; j < h; j++, k += step) {
+        const wr = ct[k], wi = sg * st[k], a = i + j, b = a + h, tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+      }
+    }
+  }
+  const win = new Float64Array(N); for (let i = 0; i < N; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+  const re = new Float64Array(N), im = new Float64Array(N);
+  onmessage = (e) => {
+    const { id, L, R, sr, j0, j1, b, m } = e.data, k = sr / SRS, n = L.length, sc = 1 / (N * 1.5);
+    const oL = new Float32Array(n), oR = new Float32Array(n);
+    // cada franja del reproductor (a su frecuencia de muestreo) -> la del servidor (44.1 kHz)
+    const kb0 = new Int32Array(B), kbf = new Float32Array(B);
+    for (let q = 0; q < B; q++) { kb0[q] = Math.floor(q * sr / SRS); kbf[q] = q * sr / SRS - kb0[q]; }
+    const hiOf = (f) => { let s = 0; for (let q = F - 64; q < F; q++) s += m[f * F + q]; return s / 64; };   // por encima de 11 kHz
+    for (let j = j0; j < j1; j++) {
+      let ph = j / k - b * T; if (ph < 0) ph = 0; if (ph > T - 1) ph = T - 1;
+      const f0 = Math.floor(ph), f1 = Math.min(T - 1, f0 + 1), a1 = ph - f0, a0 = 1 - a1, h0 = hiOf(f0), h1 = hiOf(f1), r0 = f0 * F, r1 = f1 * F;
+      const o = (j - j0) * H;
+      // los dos canales en una sola FFT (L + iR): la mascara es real y simetrica, asi que se aplica a los dos a la vez
+      for (let i = 0; i < N; i++) { const w = win[i]; re[i] = L[o + i] * w; im[i] = R[o + i] * w; }
+      fft(re, im, -1);
+      for (let q = 0; q < B; q++) {
+        const c = kb0[q]; let v;
+        if (c >= F - 1) v = a0 * h0 + a1 * h1;
+        else { const t = kbf[q]; v = a0 * (m[r0 + c] + (m[r0 + c + 1] - m[r0 + c]) * t) + a1 * (m[r1 + c] + (m[r1 + c + 1] - m[r1 + c]) * t); }
+        const g = 1 - v / LV;   // voz = lo que no es instrumental
+        re[q] *= g; im[q] *= g;
+        if (q > 0 && q < N / 2) { re[N - q] *= g; im[N - q] *= g; }
+      }
+      fft(re, im, 1);
+      for (let i = 0; i < N; i++) { const w = win[i] * sc; oL[o + i] += re[i] * w; oR[o + i] += im[i] * w; }
+    }
+    postMessage({ id, L: oL, R: oR }, [oL.buffer, oR.buffer]);
+  };
+}
+let _vxW = null, _vxN = 0;
+const _vxP = new Map();
+function voxWork(msg, tr) {
+  if (!_vxW) {
+    _vxW = new Worker(URL.createObjectURL(new Blob(["(" + _voxWorker.toString() + ")();"], { type: "text/javascript" })));
+    _vxW.onmessage = (e) => { const r = _vxP.get(e.data.id); if (r) { _vxP.delete(e.data.id); r(e.data); } };
+    _vxW.onerror = () => { _vxP.forEach(r => r(null)); _vxP.clear(); try { _vxW.terminate(); } catch (e) {} _vxW = null; };
+  }
+  const id = ++_vxN;
+  return new Promise(res => { _vxP.set(id, res); _vxW.postMessage(Object.assign({ id }, msg), tr); });
+}
+function voxSong(id) {
+  let S = VOX.songs.get(id);
+  if (!S) {
+    S = { nb: null, masks: new Map(), stems: new Map() }; VOX.songs.set(id, S);
+    while (VOX.songs.size > 3) VOX.songs.delete(VOX.songs.keys().next().value);
+  }
+  return S;
+}
+// mascara de un bloque (Uint8Array 512 x 1024, niveles 0..15 de instrumental); null: fuera de la cancion
+function voxMask(id, b) {
+  const S = voxSong(id);
+  if (S.nb != null && b >= S.nb) return Promise.resolve(null);
+  if (S.masks.has(b)) return S.masks.get(b);
+  const p = (async () => {
+    for (let i = 0; i < 40; i++) {
+      const r = await fetch("/vox?id=" + encodeURIComponent(id) + "&b=" + b);
+      if (r.status === 202) continue;   // aun calculandose: el servidor espera ~40 s por peticion
+      if (r.status === 404) { if (S.nb == null || S.nb > b) S.nb = b; return null; }
+      if (!r.ok) throw new Error("vox " + r.status);
+      S.nb = +r.headers.get("X-Vox-Blocks") || S.nb;
+      return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+    }
+    throw new Error("vox");
+  })();
+  S.masks.set(b, p);
+  p.catch(() => { S.masks.delete(b); VOX.err = Date.now(); });
+  return p;
+}
+// voz separada de un bloque, en el reloj del buffer del reproductor: { buf, s0 (primera muestra) }
+function voxStem(buf, b) {
+  const S = voxSong(buf._id);
+  if (S.stems.has(b)) return S.stems.get(b);
+  const p = voxMask(buf._id, b).then(m => m && voxRun(buf, b, m));
+  S.stems.set(b, p);
+  p.catch(() => S.stems.delete(b));
+  return p;
+}
+async function voxRun(buf, b, m) {
+  const sr = buf.sampleRate, k = sr / VX_SR, nfr = Math.ceil(buf.length / VX_H) + 1;
+  // frames del reproductor (centrados en j*H) cuyo instante cae en los frames del bloque en el servidor
+  const j0 = Math.ceil(b * VX_T * k - 1e-9), j1 = Math.min(nfr, Math.ceil((b + 1) * VX_T * k - 1e-9));
+  if (j1 <= j0) return null;
+  const s0 = j0 * VX_H - VX_N / 2, n = (j1 - j0 - 1) * VX_H + VX_N;
+  const L = new Float32Array(n), R = new Float32Array(n), cL = buf.getChannelData(0), cR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : cL;
+  const a = Math.max(0, s0), e = Math.min(buf.length, s0 + n);
+  if (e <= a) return null;
+  L.set(cL.subarray(a, e), a - s0); R.set(cR.subarray(a, e), a - s0);
+  const y = await voxWork({ L, R, sr, j0, j1, b, m: m.slice() }, [L.buffer, R.buffer]);
+  if (!y) return null;
+  const o = a - s0, len = e - a, vb = AC.createBuffer(2, len, sr);
+  vb.copyToChannel(y.L.subarray(o, o + len), 0); vb.copyToChannel(y.R.subarray(o, o + len), 1);
+  return { buf: vb, s0: a };
+}
+function voxBus(n) {   // la voz se resta antes de los efectos y fundidos del plato (los sigue en una mezcla)
+  if (!n._vx) { n._vx = AC.createGain(); n._vx.gain.value = -(1 - VOX.g); n._vx.connect(mainGain(n)); }
+  return n._vx;
+}
+function voxDrop(n) {
+  if (!n) return;
+  (n._vox || []).forEach(x => { try { if (x.stop) x.stop(); } catch (e) {} try { x.disconnect(); } catch (e) {} });
+  n._vox = null; n._voxB = null; n._voxOk = null;
+  if (n._vx) { try { n._vx.disconnect(); } catch (e) {} n._vx = null; }
+}
+function voxPlay(n, b, st) {
+  if (!n._voxB) return;
+  if (!st || (n !== eng.node && n !== eng.gNode) || !voxOn()) { n._voxB.delete(b); return; }
+  const sr = st.buf.sampleRate, now = AC.currentTime + .03, rel = st.s0 / sr - n._o0;   // del arranque del plato a la voz
+  let k = Math.ceil(rel * sr - 1e-6), fade = false;
+  if (n._t0 + k / sr < now) { k = Math.ceil((now - n._t0) * sr); fade = true; }   // ya empezado: entra a mitad
+  const Tv = n._t0 + k / sr, ov = Math.max(0, k / sr - rel);
+  if (ov >= st.buf.duration - .02) return;
+  const s = AC.createBufferSource(), g = AC.createGain();
+  s.buffer = st.buf;
+  if (fade) { g.gain.setValueAtTime(0, 0); g.gain.setTargetAtTime(1, Tv, .012); }   // sin chasquido al entrar a mitad
+  s.connect(g); g.connect(voxBus(n)); s.start(Tv, ov);
+  (n._vox = n._vox || []).push(s, g);
+  (n._voxOk = n._voxOk || new Set()).add(b);
+  s.onended = () => { try { s.disconnect(); g.disconnect(); } catch (e) {} if (n._vox) n._vox = n._vox.filter(x => x !== s && x !== g); };
+  const T = VOX.tw && VOX.tw.n === n ? VOX.tw : null;
+  if (T && !T.done) { T.done = true; VOX.log.push({ song: n.buffer._id, b, ms: Math.round(performance.now() - T.t) }); console.info("[voz] lista en", Math.round(performance.now() - T.t), "ms"); }
+}
+// platos que pueden llevar la voz: con su cancion, arranque conocido y a su velocidad
+function voxPlates() {
+  const out = [], plain = (n) => n && n._t0 != null && n.buffer && n.buffer._id && Math.abs(n.playbackRate.value - 1) < 1e-6;
+  if (eng.playing && plain(eng.node) && !(eng.rseg && eng.rseg.some(g => g.r0 !== 1 || g.r1 !== 1))) out.push(eng.node);
+  const gi = eng.gInfo;
+  if (eng.playing && gi && plain(eng.gNode) && !gi.clip && !gi.inSeg) out.push(eng.gNode);
+  return out;
+}
+function voxSync() {
+  if (!VX_OK || typeof eng === "undefined") return;
+  const on = voxOn(), now = AC.currentTime, lp = $("lyricsPanel"), lyr = lp && lp.classList.contains("show");
+  for (const n of [eng.node, eng.gNode, ...eng.fading]) {
+    if (!n || !n._vx) continue;
+    if ((!on && n._vx.gain.value > -.002) || Math.abs(n.playbackRate.value - 1) > 1e-6) voxDrop(n);
+  }
+  let wait = false;
+  if ((on || lyr) && Date.now() - VOX.err > 15000) for (const n of voxPlates()) {
+    const buf = n.buffer, p = Math.max(n._o0, now - n._t0 + n._o0), blk = (t) => Math.floor(t * VX_SR / VX_H / VX_T);
+    const b0 = blk(p), b1 = blk(p + 22), S = voxSong(buf._id);
+    if (!on) { if (n === eng.node) voxMask(buf._id, b0).catch(() => {}); continue; }   // letra abierta: ya pedido
+    if (n === eng.node) {
+      for (const b of S.stems.keys()) if (b < b0 - 1 || b > b1 + 1) S.stems.delete(b);   // memoria: solo lo cercano
+      if (!(n._voxOk && n._voxOk.has(b0)) && !(S.nb != null && b0 >= S.nb)) wait = true;
+    }
+    for (let b = b0; b <= b1; b++) {
+      if (S.nb != null && b >= S.nb) break;
+      if (n._voxB && n._voxB.has(b)) continue;
+      (n._voxB = n._voxB || new Set()).add(b);
+      voxStem(buf, b).then(st => voxPlay(n, b, st)).catch(() => { if (n._voxB) n._voxB.delete(b); });
+    }
+  }
+  if (wait !== VOX.wait) { VOX.wait = wait; const el = $("voxs"); if (el) el.classList.toggle("wait", wait); }
+}
+function voxSet(g) {
+  g = g > .97 ? 1 : g < .03 ? 0 : g;
+  const was = voxOn();
+  VOX.g = g;
+  const t = AC.currentTime;
+  for (const n of [eng.node, eng.gNode, ...eng.fading]) if (n && n._vx) { const p = n._vx.gain; p.cancelScheduledValues(t); p.setTargetAtTime(-(1 - g), t, .035); }
+  if (voxOn() && !was) { VOX.tw = { n: eng.node, t: performance.now() }; voxSync(); }
+  const el = $("voxs");
+  if (el) { el.style.setProperty("--vx", g); el.classList.toggle("lo", g < .2); el.classList.toggle("off", g >= 1); el.setAttribute("aria-valuenow", Math.round(g * 100)); }
+}
+if (VX_OK) setInterval(voxSync, 1000);
+// pastilla vertical en la letra: se arrastra (relativo, como en iOS), un toque alterna entre voz normal y la ultima
+// bajada, rueda y flechas tambien
+function voxUI() {
+  const el = $("voxs");
+  if (!el) return;
+  if (!VX_OK) { el.remove(); return; }
+  voxSet(VOX.g);
+  let d = null;
+  const stop = (e) => e.stopPropagation();
+  ["touchstart", "touchmove", "mousedown", "click"].forEach(k => el.addEventListener(k, stop, { passive: true }));
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    e.stopPropagation(); e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    d = { y: e.clientY, g: VOX.g, h: el.clientHeight || 130, moved: false };
+    el.classList.add("drag");
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!d) return;
+    const dy = d.y - e.clientY;
+    if (!d.moved && Math.abs(dy) < 4) return;
+    d.moved = true;
+    voxSet(Math.max(0, Math.min(1, d.g + dy / d.h)));
+  });
+  const up = () => {
+    if (!d) return;
+    if (!d.moved) voxSet(voxOn() ? 1 : VOX.last);
+    else if (voxOn()) VOX.last = VOX.g;
+    if (voxOn()) VOX.last = VOX.g;
+    d = null; el.classList.remove("drag");
+  };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("wheel", (e) => { e.preventDefault(); e.stopPropagation(); voxSet(Math.max(0, Math.min(1, VOX.g - Math.sign(e.deltaY) * .08))); if (voxOn()) VOX.last = VOX.g; }, { passive: false });
+  el.addEventListener("keydown", (e) => {
+    const s = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1 }[e.key];
+    if (s == null) return;
+    e.preventDefault(); e.stopPropagation();
+    voxSet(Math.max(0, Math.min(1, VOX.g + s))); if (voxOn()) VOX.last = VOX.g;
+  });
+}
+voxUI();
 const STEMS = { ok: null };
 let _isoW = null, _isoN = 0;
 const _isoP = new Map();
@@ -5706,7 +5975,7 @@ async function engScheduleNext(song) {       // programa la siguiente pista de f
 }
 /* fachada compatible con el codigo existente (currentTime/duration/paused/volume/play/pause) */
 const audio = {
-  get currentTime() { return Math.min(eng.dur, eng.playing ? AC.currentTime - eng.start + mixExtra(AC.currentTime) : eng.offset); },
+  get currentTime() { return Math.max(0, Math.min(eng.dur, eng.playing ? AC.currentTime - eng.start + mixExtra(AC.currentTime) : eng.offset)); },
   // el motor arranca en el audio real (se salta el silencio/entrada muy suave del principio, hasta 2 s) y su
   // currentTime cuenta desde ahi. La letra esta cronometrada desde el principio del archivo: tiempo de la letra =
   // currentTime + lead (sin esto, en canciones con entrada suave la letra iba hasta ~1-2 s adelantada)
@@ -13632,7 +13901,7 @@ function dlMoreMenu(btn) {
 (() => {   // controles fijos de la vista Descargas y de la barra lateral
   const acts = $("dlActs");
   const more = document.createElement("button"); more.className = "savebtn morebtn"; more.setAttribute("aria-label", "Opciones");
-  more.innerHTML = '<i class="ph-fill ph-dots-three"></i>';
+  more.innerHTML = '<i class="ph ph-dots-three"></i>';
   more.onclick = (e) => { e.stopPropagation(); dlMoreMenu(more); };
   acts.appendChild(more); acts.appendChild(shufBtn());
   $("dlHead").querySelector(".covplay").onclick = () => {

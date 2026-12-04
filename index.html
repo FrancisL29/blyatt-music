@@ -201,6 +201,20 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     max-width: 0; opacity: 0; transform: translateX(-10px) scale(.85); margin-right: 0; padding: 0; overflow: hidden;
     transition: max-width .32s cubic-bezier(.16,1,.3,1), opacity .32s, transform .32s, margin-right .32s; }
   .back-fab.show { max-width: 44px; opacity: 1; transform: none; margin-right: 12px; }
+  /* PC: atras / adelante como un navegador (pastilla glass); en el movil navega el gesto del sistema */
+  .nav-pill { flex: none; display: flex; align-items: center; height: 40px; margin-right: 12px; border-radius: 999px; corner-shape: round;
+    border: 1px solid rgb(255 255 255 / .12); background: var(--grain), linear-gradient(150deg, rgb(255 255 255 / .10), rgb(255 255 255 / .03));
+    backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 8px 24px rgb(0 0 0 / .35); }
+  .nav-pill button { width: 42px; height: 100%; display: grid; place-items: center; padding: 0; border: none; background: none; color: var(--text);
+    font-size: 1.1rem; cursor: pointer; border-radius: 999px 0 0 999px; transition: background .15s, color .15s, opacity .2s; }
+  .nav-pill button + button { border-radius: 0 999px 999px 0; box-shadow: inset .5px 0 0 rgb(255 255 255 / .14); }
+  .nav-pill button:hover:not(:disabled) { background: rgb(255 255 255 / .09); }
+  .nav-pill button:active:not(:disabled) i { transform: scale(.85); }
+  .nav-pill button:disabled { color: var(--muted); opacity: .4; cursor: default; }
+  .nav-pill i { transition: transform .15s; }
+  /* PC: la barra de busqueda solo en la pagina Buscar (en el resto queda la pastilla de navegacion) */
+  @media (min-width: 821px) { body:not([data-mv="buscar"]) .topbar form, body:not([data-mv="buscar"]) #sugg { display: none; } }
   .back-fab:hover { color: #fff; background: var(--grain), linear-gradient(150deg, rgb(255 255 255 / .18), rgb(255 255 255 / .06)); }
   .back-fab:active { transform: scale(.9); }
   form i.search { color: var(--muted); font-size: 1.15rem; }
@@ -1098,6 +1112,8 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                 mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
   .mq .mqw { display: inline-flex; gap: 44px; animation: mqrun var(--mqt, 10s) linear infinite; will-change: transform; }
   @keyframes mqrun { 0%, 25% { transform: translateX(0); } 100% { transform: translateX(var(--mqd)); } }
+  #mlibTools { display: none; }
+  .mlib-empty { padding: 40px 10px; text-align: center; color: var(--muted); }
   .mlibsort { display: inline-flex; align-items: center; gap: 7px; margin: -4px 0 14px; padding: 7px 12px; border: none;
               border-radius: 999px; corner-shape: round; background: rgb(255 255 255 / .07); color: var(--text); font: 600 .8rem/1.2 inherit; cursor: pointer; }
   .mlibsort i { font-size: 1rem; color: var(--muted); }
@@ -1409,6 +1425,15 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .ccard img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; background: #1a1a20;
                box-shadow: 0 8px 22px rgb(0 0 0 / .4); }
   .ccard.artist img { border-radius: 50%; corner-shape: round; }
+  /* con varias versiones: dos copias de la portada, oscurecidas y algo mas estrechas, asoman por arriba (mazo) */
+  .ccard.stacked { --cp: 8px; isolation: isolate; }
+  .ccard.stacked img, .ccard.stacked .pin-wrap { position: relative; z-index: 1; }
+  .ccard.stacked::before, .ccard.stacked::after { content: ""; position: absolute; height: 40px; pointer-events: none;
+    border-radius: calc(10px * var(--sq, 1)) calc(10px * var(--sq, 1)) 0 0; corner-shape: squircle;
+    background: var(--cov) center 30% / cover no-repeat, #1a1a20; box-shadow: inset 0 .5px 0 rgb(255 255 255 / .18); }
+  .ccard.stacked::before { z-index: 0; top: calc(var(--cp) - 4px); left: calc(var(--cp) + 5%); right: calc(var(--cp) + 5%); filter: brightness(.5) saturate(.85); }
+  .ccard.stacked::after { z-index: -1; top: calc(var(--cp) - 8px); left: calc(var(--cp) + 10%); right: calc(var(--cp) + 10%); filter: brightness(.3) saturate(.7); }
+  .ccard .vcount { color: var(--muted); }
   .ccard.artist { text-align: center; }
   .ccard .t, .ccard .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ccard .t { font-weight: 600; font-size: .9rem; margin-top: 9px; }
@@ -1984,7 +2009,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     /* filas de canciones: artista / album del subtitulo no son enlaces (al tocar suena la cancion; para navegar,
        "Ir al artista" / "Ir al álbum" en el menu ...) */
     li .lnk { pointer-events: none; }
-    #backBtn { display: none !important; }   /* en movil navega el boton fisico/gesto de Android */
+    #backBtn, #navPill { display: none !important; }   /* en movil navega el boton fisico/gesto de Android */
     /* iPhone (app de inicio, barra de estado translucida): nada fijo arriba debe quedar bajo el notch.
        env() vale 0 en Android y en navegadores sin notch */
     .topbar { padding-top: calc(20px + var(--sat)); }
@@ -2011,7 +2036,13 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
              top: 22px; right: 14px; z-index: 5; width: 38px; height: 38px; padding: 0; box-sizing: border-box; border-radius: 50%; corner-shape: round;
              border: 1px solid var(--line); background: var(--grain), rgb(11 11 15 / .7); color: var(--text); font-size: 1.3rem;
              backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); cursor: pointer; }
-    body[data-mv="lib"] .topbar form { margin-right: 46px; }
+    body[data-mv="lib"] .topbar form { margin-right: 46px; margin-left: 8px; flex: 1 1 0; min-width: 0; width: auto; box-sizing: border-box; }
+    body[data-mv="lib"] .topbar form input { min-width: 0; width: 100%; }
+    /* biblioteca: ordenar / filtrar a la izquierda del buscador (que ahi busca dentro de la biblioteca) */
+    body[data-mv="lib"] #mlibTools { display: flex; flex: none; margin-left: 46px; height: 44px; padding: 0 4px;
+      border: 1px solid rgb(255 255 255 / .12); background: var(--grain), linear-gradient(150deg, rgb(255 255 255 / .10), rgb(255 255 255 / .03));
+      backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 12px 34px rgb(0 0 0 / .4); }
+    #mlibTools .cbi { width: 36px; height: 36px; }
     /* avatar y (+) se esconden y vuelven JUNTO con la barra de busqueda (misma animacion) */
     #mUser, #mAdd { transition: transform .4s cubic-bezier(.16,1,.3,1), opacity .4s; }
     body.top-hidden #mUser, body.top-hidden #mAdd { transform: translateY(-140%); opacity: 0; pointer-events: none; }
@@ -2046,6 +2077,8 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     /* biblioteca y cuadriculas: 3 por fila, texto compacto */
     .cardgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
     .cardgrid > .ccard { padding: 0; }
+    .cardgrid > .ccard.stacked, .hrow > .ccard.stacked, .arow > .ccard.stacked { --cp: 0px; }
+    .hrow, .arow { padding-top: 8px; margin-top: -8px; }   /* sitio para el mazo de las portadas con versiones */
     .cardgrid > .ccard .t { font-size: .8rem; margin-top: 6px; }
     .cardgrid > .ccard .a { font-size: .7rem; }
     .gridhead { font-size: 1.45rem; margin-bottom: 16px; }
@@ -2691,7 +2724,8 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
 <main>
   <div class="topbar">
     <div class="searchrow">
-      <button id="backBtn" class="back-fab" aria-label="Volver"><i class="ph ph-arrow-left"></i></button>
+      <div id="navPill" class="nav-pill"><button id="backBtn" aria-label="Atrás" title="Atrás" disabled><i class="ph ph-caret-left"></i></button><button id="fwdBtn" aria-label="Adelante" title="Adelante" disabled><i class="ph ph-caret-right"></i></button></div>
+      <div id="mlibTools" class="cb-tools"><button class="cbi" id="mlibSortB" aria-label="Ordenar"><i class="ph ph-arrows-down-up"></i></button><button class="cbi" id="mlibFiltB" aria-label="Filtrar"><i class="ph ph-funnel-simple"></i></button></div>
       <form id="f">
         <i class="ph ph-magnifying-glass search"></i>
         <input id="q" placeholder="Buscar canciones, artistas o álbumes..." data-i18n-ph autocomplete="off">
@@ -3409,7 +3443,7 @@ const EN = {
   "Modo rendimiento: activado": "Performance mode: on", "Modo rendimiento activado": "Performance mode on",
   "Modo rendimiento desactivado": "Performance mode off", "Compartir": "Share", "Orden original": "Custom order", "Título": "Title", "Duración": "Duration",
   "Reproducidas recientemente": "Recently played", "Descargadas": "Downloaded", "Filtrar": "Filter", "Ordenar": "Sort",
-  "Buscar en el álbum": "Search album", "Buscar en la playlist": "Search playlist", "Ninguna canción coincide.": "No matching songs.", "Al tocar": "Tap action", "Ir a la playlist": "Go to playlist", "Ir al álbum": "Go to album", "Ir al artista": "Go to artist", "Ir al perfil": "Go to profile", "No se encontró el artista": "Artist not found", "Esta playlist no tiene perfil": "This playlist has no profile", "Video": "Video", "Aleatorio": "Shuffle", "Canciones más escuchadas": "Top songs", "Nueva carpeta": "New folder", "Nombre de la carpeta": "Folder name", "Carpeta": "Folder",
+  "Buscar en el álbum": "Search album", "Buscar en la playlist": "Search playlist", "Ninguna canción coincide.": "No matching songs.", "Al tocar": "Tap action", "Ir a la playlist": "Go to playlist", "Ir al álbum": "Go to album", "Ir al artista": "Go to artist", "Ir al perfil": "Go to profile", "Buscar en tu biblioteca": "Search your library", "Nada en tu biblioteca coincide con la búsqueda.": "Nothing in your library matches.", "No hay nada de este tipo en tu biblioteca.": "Nothing of this type in your library.", "Carpetas": "Folders", "Canciones": "Songs", "Artistas": "Artists", "Álbumes": "Albums", "No se encontró el artista": "Artist not found", "Esta playlist no tiene perfil": "This playlist has no profile", "Video": "Video", "Aleatorio": "Shuffle", "Canciones más escuchadas": "Top songs", "Nueva carpeta": "New folder", "Nombre de la carpeta": "Folder name", "Carpeta": "Folder",
   "elemento": "item", "elementos": "items", "Añadir a carpeta": "Add to folder", "Mover a otra carpeta": "Move to another folder",
   "Sacar de la carpeta": "Remove from folder", "Nueva carpeta…": "New folder…", "Renombrar carpeta": "Rename folder",
   "Eliminar carpeta": "Delete folder", "Lo que contiene vuelve a tu biblioteca.": "Its contents go back to your library.",
@@ -5725,14 +5759,56 @@ let _mlibT = 0, _mlibKey = "";
 function mlibKey() {
   const oc = offMeta().cols;
   return JSON.stringify([getPins().filter(pinShown).map(p => [p.id, p.cover, p.tap]), getFolders().map(f => [f.id, f.name, f.items.length]),
-    libRest().map(e => [e.id, e.title, e.subtitle, e.ccover || e.cover, !!oc[e.id]]), getLiked().length, dlCount(), libSortKey(), DJ_OFF]);
+    libRest().map(e => [e.id, e.title, e.subtitle, e.ccover || e.cover, !!oc[e.id]]), getLiked().length, dlCount(), libSortKey(), DJ_OFF, MLIB.f, MLIB.q]);
 }
 function mlibCards() {
-  const out = [];
-  getPins().filter(pinShown).forEach(p => { const c = mlibCard(p); markPin(c, true); c.dataset.pin = p.id; pinDeco(c, p); out.push(c); });   // fijados primero
-  if (!DJ_OFF) out.push(djLibCard());
-  libRest().forEach(e => out.push(mlibCard(e)));   // mismo criterio que renderLibrary
+  const out = [], on = !!(MLIB.f || MLIB.q.trim());
+  getPins().filter(pinShown).forEach(p => { if (on && !mlibMatch(p.k || p.kind, p.id, p.title, p.sub)) return;
+    const c = mlibCard(p); markPin(c, true); c.dataset.pin = p.id; pinDeco(c, p); out.push(c); });   // fijados primero
+  if (!DJ_OFF && !on) out.push(djLibCard());
+  libRest().forEach(e => { if (!on || mlibMatch(e.kind, e.id, e.title || (e.id === "liked" ? t("Me gusta") : e.id === "descargas" ? t("Descargas") : ""), e.subtitle)) out.push(mlibCard(e)); });   // mismo criterio que renderLibrary
   return out;
+}
+/* biblioteca del movil: buscar (en el campo de arriba, que en esta pantalla busca aqui) y filtrar por tipo */
+const MLIB = { on: false, f: null, q: "", saved: "" };
+const MLIB_F = [["playlists", "Playlists"], ["albums", "Álbumes"], ["artists", "Artistas"], ["song", "Canciones"], ["folder", "Carpetas"], ["dl", "Descargados"]];
+function mlibMatch(kind, id, title, sub) {
+  const k = id === "liked" ? "playlists" : id === "descargas" ? "dl-fixed" : kind === "songs" ? "song" : kind;
+  if (MLIB.f === "dl") { if (!(id === "descargas" || offMeta().cols[id] || (k === "song" && dlSongState(id) === "done"))) return false; }
+  else if (MLIB.f && k !== MLIB.f) return false;
+  const nz = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let txt = title || "", sb = sub || "";
+  if (k === "folder") { const f = folderById(id); if (f) txt = f.name; }
+  const h = nz(txt + " " + sb);
+  return nz(MLIB.q).split(/\s+/).filter(Boolean).every(w => h.includes(w));
+}
+function mlibEmpty() {
+  const gv = $("gridView"), grid = gv.querySelector(".cardgrid"); if (!grid) return;
+  let em = gv.querySelector(".mlib-empty");
+  if (!grid.children.length && (MLIB.f || MLIB.q.trim())) {
+    if (!em) { em = document.createElement("div"); em.className = "mlib-empty"; grid.after(em); }
+    em.textContent = t(MLIB.q.trim() ? "Nada en tu biblioteca coincide con la búsqueda." : "No hay nada de este tipo en tu biblioteca.");
+  } else if (em) em.remove();
+  $("mlibSortB").classList.toggle("on", libSortKey() !== "recent");
+  $("mlibFiltB").classList.toggle("on", !!MLIB.f);
+}
+function mlibPaint() {
+  if (document.body.dataset.mv !== "lib") return;
+  const grid = $("gridView").querySelector(".cardgrid"); if (!grid) return;
+  _mlibKey = mlibKey(); grid.replaceChildren(...mlibCards()); mlibEmpty();
+}
+$("mlibSortB").onclick = (e) => { e.stopPropagation(); libSortMenu($("mlibSortB")); };
+$("mlibFiltB").onclick = (e) => {
+  e.stopPropagation();
+  const r = $("mlibFiltB").getBoundingClientRect();
+  showMenu(MLIB_F.map(([k, l]) => [MLIB.f === k ? "ph-check" : "", l, () => { MLIB.f = MLIB.f === k ? null : k; mlibPaint(); }]), r.left, r.bottom + 8);
+};
+// el campo de arriba cambia de papel al entrar / salir de la biblioteca (movil); lo escrito en cada sitio se guarda
+function mlibQMode(on) {
+  if (on === MLIB.on) return;
+  const q = $("q"); MLIB.on = on; sugHide();
+  if (on) { MLIB.saved = q.value; q.value = MLIB.q; q.placeholder = t("Buscar"); }
+  else { MLIB.q = q.value; q.value = MLIB.saved || ""; q.placeholder = t("Buscar canciones, artistas o álbumes..."); }
 }
 function mlibRefresh() {
   clearTimeout(_mlibT);
@@ -5741,8 +5817,7 @@ function mlibRefresh() {
     const key = mlibKey(); if (key === _mlibKey) return;   // nada cambio: no se repinta
     const grid = $("gridView").querySelector(".cardgrid"); if (!grid) return;
     const st = _main.scrollTop;
-    _mlibKey = key; grid.replaceChildren(...mlibCards());
-    const sb = $("gridView").querySelector(".mlibsort span"); if (sb) sb.textContent = libSortName();
+    _mlibKey = key; grid.replaceChildren(...mlibCards()); mlibEmpty();
     _main.scrollTop = st;
   }, 120);
 }
@@ -6614,6 +6689,34 @@ function fetchVersions(browseId) {
 // el raton o al tocar; ahora se ven desde el menu de la tarjeta (clic derecho / mantener pulsado) en su ventana
 const _versN = new Map(), _versL = new Map();   // album -> cuantas versiones / cuales (cuando se sabe)
 function attachVersions(card, browseId) { fetchVersions(browseId); }
+/* albumes / singles / EP con varias versiones: detras de la portada asoman otras dos (copias oscurecidas, como un
+   mazo) y el subtitulo dice cuantas hay. Se pregunta solo por las tarjetas que se ven (de 4 en 4) */
+const _verQ = [], _verIO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  _verIO.unobserve(e.target); _verQ.push(e.target); verPump();
+}), { rootMargin: "200px" }) : null;
+let _verRun = 0;
+function verPump() {
+  while (_verRun < 4 && _verQ.length) {
+    const c = _verQ.shift(); if (!c.isConnected) continue;
+    _verRun++;
+    fetchVersions(c._verId).then(v => verDeco(c, v.length)).finally(() => { _verRun--; verPump(); });
+  }
+}
+function verWatch(c, id) {
+  c._verId = id;
+  if (_versN.has(id)) { Promise.resolve().then(() => verDeco(c, _versN.get(id))); return; }
+  if (_verIO) _verIO.observe(c);
+}
+function verDeco(c, n) {
+  if (!n || c.classList.contains("stacked") || c.classList.contains("alat") || c.classList.contains("artist")) return;
+  const im = c.querySelector("img"); if (!im) return;
+  c.style.setProperty("--cov", "url(" + JSON.stringify(im.getAttribute("src") || "") + ")");
+  c.classList.add("stacked");
+  const a = c.querySelector(".a");
+  if (a && !a.querySelector(".vcount")) { const sp = document.createElement("span"); sp.className = "vcount";
+    sp.textContent = (a.textContent.trim() ? " • " : "") + (n + 1) + " " + t("versiones"); a.appendChild(sp); }
+}
 /* "Ver todas las versiones": ventana que se ajusta a cuantas hay (en PC hasta 4 por fila; en el movil hoja inferior),
    con la version que se estaba viendo primero y marcada. Entra con un muelle desde donde se pidio y, si cambia de
    tamano (llegan las versiones), lo hace animando */
@@ -7291,7 +7394,7 @@ function itemCard(it, allowVersions) {
     const s = itemSong(it);
     openTrackMenu(s, [s], 0, e.clientX, e.clientY, c);
   };
-  if (allowVersions && it.browseId && it.browseId.startsWith("MPRE")) attachVersions(c, it.browseId);   // solo en cuadricula de albumes, no en carruseles del artista
+  if (it.browseId && it.browseId.startsWith("MPRE")) verWatch(c, it.browseId);   // con versiones: portadas apiladas + "N versiones"
   if (it._unres) {   // inédito sin buscar todavia: se busca al tocarlo
     c.onclick = async () => { const s = await unresGet(it, c); if (s) playFromList([s], 0); };
     c.oncontextmenu = async (e) => { e.preventDefault(); const x = e.clientX, y = e.clientY; const s = await unresGet(it, c); if (s) openTrackMenu(s, [s], 0, x, y, c); };
@@ -8531,7 +8634,8 @@ $("likedHero").querySelector(".covplay").onclick = () => {
   playFromList(l, shuffle ? Math.floor(Math.random() * l.length) : 0);
 };
 function syncMnav(v) {
-  document.body.dataset.mv = v;   // permite CSS por vista en movil (p.ej. ocultar topbar en collection)
+  document.body.dataset.mv = v;
+  mlibQMode(v === "lib" && matchMedia("(max-width: 820px)").matches);   // permite CSS por vista en movil (p.ej. ocultar topbar en collection)
   // movil: el campo de busqueda enfocado (autofocus al abrir) cuenta como "escribiendo" y la barra nunca
   // se escondia al hacer scroll; fuera de Buscar se suelta el foco
   if (v !== "buscar" && document.activeElement === $("q") && matchMedia("(max-width: 820px)").matches) $("q").blur();
@@ -8549,12 +8653,7 @@ function openMobileLibrary(push = true) {
   if (push) pushHist({ t: "mlib" });
   const grid = $("gridView").querySelector(".cardgrid");
   _mlibKey = mlibKey(); grid.append(...mlibCards());
-  const sb = document.createElement("button"); sb.className = "mlibsort";
-  sb.innerHTML = '<i class="ph ph-sliders-horizontal"></i><span></span>';
-  sb.querySelector("span").textContent = libSortName();
-  sb.onclick = (ev) => { ev.stopPropagation(); libSortMenu(sb); };
-  $("gridView").querySelector(".gridhead").after(sb);
-  syncMnav("lib");
+  syncMnav("lib"); mlibEmpty();
   const fl = _fldLeft; _fldLeft = null;
   const fc = fl && Date.now() - fl.at < 1500 && grid.querySelector(`.ccard[data-folder="${fl.id}"]`);
   if (fc && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // cerrar carpeta: la biblioteca vuelve y ella "recoge" la vista
@@ -8597,6 +8696,7 @@ function tabIn(dir) {
 }
 document.querySelectorAll("#mnav button").forEach(b => b.onclick = () => {
   const v = b.dataset.mv, from = MNAV_ORD.indexOf(document.body.dataset.mv === "folder" ? "lib" : document.body.dataset.mv), to = MNAV_ORD.indexOf(v);
+  if (v !== "lib") { if (MLIB.on) $("q").value = ""; MLIB.q = ""; MLIB.f = null; }   // volver a Inicio / Buscar: la biblioteca se olvida de su busqueda
   if (v === "lib") openMobileLibrary();
   else setView(v);
   if (from !== to) tabIn(from < 0 ? 0 : to > from ? 1 : -1);
@@ -10243,7 +10343,24 @@ $("sbToggle").onclick = () => {
   localStorage.setItem("lightning.sbCollapsed", on ? "1" : "0");
 };
 
-/* navegacion atras/adelante como una web: boton lateral del raton (via History API) + Alt+Flechas */
+/* navegacion atras/adelante como una web: boton lateral del raton (via History API) + Alt+Flechas.
+   Cada entrada del historial lleva su posicion (_n) para saber si hay algo atras / adelante (pastilla de PC) */
+const NAVH = { cur: (history.state && history.state._n) || 0, max: (history.state && history.state._n) || 0, dir: 0 };
+(() => {
+  const P = history.pushState.bind(history), R = history.replaceState.bind(history);
+  const tag = (st, n) => st && typeof st === "object" ? Object.assign({}, st, { _n: n }) : st;
+  history.pushState = (st, ti, u) => { NAVH.cur++; NAVH.max = NAVH.cur; P(tag(st, NAVH.cur), ti, u); navSync(); };
+  history.replaceState = (st, ti, u) => { R(tag(st, NAVH.cur), ti, u); };
+  addEventListener("popstate", (e) => {   // (se registra antes que el resto: los demas ya ven NAVH.dir)
+    const n = (e.state && e.state._n) || 0;
+    NAVH.dir = Math.sign(n - NAVH.cur); NAVH.cur = n; if (n > NAVH.max) NAVH.max = n;
+    navSync();
+  });
+})();
+function navSync() {
+  const b = $("backBtn"), f = $("fwdBtn"); if (!b || !f) return;
+  b.disabled = NAVH.cur <= 0; f.disabled = NAVH.cur >= NAVH.max;
+}
 function pushHist(s) {
   // la pagina que se deja recuerda su scroll (al volver se reabre donde estaba). Se toma de antes de navegar
   // (navSnap) o el actual
@@ -10264,14 +10381,15 @@ function applyHist(s) {
   else if (s.t === "folder") openFolder(s.id, false);
 }
 $("backBtn").onclick = () => history.back();
+$("fwdBtn").onclick = () => history.forward();
 $("iosBack").onclick = () => history.back();
 window.addEventListener("popstate", (e) => {
   const vm = $("vermodal");
   if (vm._skipPop) { vm._skipPop = false; return; }   // el "atras" que consume su propia entrada: la vista de debajo no se toca
   if (!vm.hidden && !vm._closing) { closeVersions(false, true); return; }   // atras con la ventana abierta: solo se cierra
-  if (e.state && e.state.t === "vermodal") return;   // "adelante" hacia ella: no se reabre sola
+  if (e.state && e.state.t === "vermodal") { if (NAVH.dir > 0) history.forward(); return; }   // "adelante" hacia ella: no se reabre sola (se salta)
   if (npOpen) { closeNp(_npCloseKind); _npCloseKind = null; return; }   // la vista de debajo ya esta pintada
-  if (e.state && e.state.t === "np") return;   // "adelante" hacia la vista completa: no se reabre sola
+  if (e.state && e.state.t === "np") { if (NAVH.dir > 0) history.forward(); return; }   // "adelante" hacia la vista completa: no se reabre sola (se salta)
   if (colQOn() && view === "collection") {   // atras en modo busqueda: solo se sale de el
     if (e.state && e.state.colq) return;
     if (e.state && e.state.t === "collection" && e.state.id === _colId) { colQ(false, true); return; }
@@ -10294,6 +10412,7 @@ window.addEventListener("popstate", (e) => {
   navAnim(snap, -1, leaving);
 });
 history.replaceState({ t: "view", v: "home" }, "");
+navSync();
 document.addEventListener("keydown", (e) => {
   if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); history.back(); }
   else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); history.forward(); }
@@ -12764,6 +12883,7 @@ document.addEventListener("keydown", (e) => {
 /* ---------- busqueda ---------- */
 let searchFilter = "";
 async function runSearch() {
+  if (MLIB.on) { $("q").blur(); return; }   // en la biblioteca del movil el campo filtra la biblioteca (ya filtrado al escribir)
   const q = $("q").value.trim();
   sugHide();
   if (!q) return;
@@ -12845,6 +12965,7 @@ function sugRender(q, d) {
   sugPlace(); b.hidden = false;
 }
 function sugAsk() {
+  if (MLIB.on) { sugHide(); if (MLIB.q !== $("q").value) { MLIB.q = $("q").value; mlibPaint(); } return; }
   clearTimeout(SUG.t);
   const q = $("q").value.trim();
   if (!q || offActive()) { sugHide(); return; }

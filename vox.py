@@ -5,8 +5,9 @@ instante, es instrumental). El reproductor la aplica sobre su propio audio ya de
 voz exacta de sus mismas muestras; la voz se resta de la cancion en sincronia de muestra (Web Audio), asi que al
 quitarla del todo no queda eco ni desfase. Una mascara (un canal, 16 niveles, comprimida) ocupa ~100 KB por bloque.
 
-Medido: un bloque tarda ~0.5 s en un PC (4 hilos) y ~1.4 s en el servidor del telefono (Unisoc T606, 4 hilos):
-de 8 a 25 veces mas rapido que la cancion. El primer bloque llega en 1-3 s; los siguientes se piden por delante.
+Medido: un bloque tarda ~0.6 s en un PC y ~2 s en el servidor del telefono (Unisoc T606, 6 hilos): de 6 a 20 veces
+mas rapido que la cancion. En frio (arrancar el proceso, cargar el modelo, descodificar) el primero tarda 3 s en el
+PC y ~7 s en el telefono: por eso el reproductor pide el bloque que suena en cuanto se abre la letra.
 Todo en un proceso aparte de prioridad baja (el resto del servidor no se traba) que se cierra solo sin trabajo.
 Lo calculado se guarda en disco (DATA/vox/<videoId>/<bloque>.z): la segunda vez es inmediato.
 """
@@ -21,7 +22,7 @@ N, H, F, T = 4096, 1024, 1024, 512   # STFT y bloque de Spleeter (los mismos que
 SR = 44100
 LEVELS = 15
 MAX_SECS = 12 * 60
-IDLE_EXIT = 120   # s sin trabajo: el proceso de IA se cierra (libera ~300 MB)
+IDLE_EXIT = 600   # s sin trabajo: el proceso de IA se cierra (libera ~400 MB); vivo, el primer bloque no espera
 CACHE_MB = 400
 _LOCK = threading.Lock()
 _JOBS = {}         # (vid, b) -> {"ev": Event, "t": cuando se pidio, "r": resultado | Exception}
@@ -221,7 +222,10 @@ class _Model:
         self.np = np
         so = ort.SessionOptions()
         so.log_severity_level = 3
-        so.intra_op_num_threads = max(1, (os.cpu_count() or 4) // 2)   # la mitad: el resto sigue libre
+        # PC: la mitad de los nucleos (la pantalla y el resto siguen libres). Telefono-servidor (8 nucleos pequenos, sin
+        # pantalla que cuidar): medido, con 4 hilos sin espera activa un bloque tardaba 3.2 s; con 6, 1.4 s
+        nc = os.cpu_count() or 4
+        so.intra_op_num_threads = max(1, nc // 2) if sys.platform == "win32" else max(2, nc - 2)
         so.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.v = ort.InferenceSession(os.path.join(d, "vocals.onnx"), so, providers=["CPUExecutionProvider"])
         self.a = ort.InferenceSession(os.path.join(d, "accompaniment.onnx"), so, providers=["CPUExecutionProvider"])

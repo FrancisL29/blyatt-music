@@ -1283,10 +1283,6 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.lyr-full #lyricsPanel { left: 0; top: 0; right: 0; bottom: 0; width: auto !important; z-index: 7;
                                  border: 0; border-radius: 0; box-shadow: none; }
     body.dtapp.lyr-full #lyricsPanel { padding-top: 22px; }
-    /* la portada se inclina un poco hacia el raton, como una tarjeta (--lrx/--lry los pone el JS, con inercia);
-       el osciloscopio del DJ va encima de ella y se inclina igual */
-    body.lyr-full .lside > img, body.lyr-full .lside > #djScope {
-      transform: perspective(1100px) rotateX(var(--lrx, 0deg)) rotateY(var(--lry, 0deg)); }
     body.lyr-full #lyricsPanel .resizer, body.lyr-full .lmeta { visibility: hidden; }
     body.lyr-full .lside { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
                            width: 42%; padding: 0 3vw 24px 5vw; text-align: center; --lw: min(28vw, 44vh, 420px); }
@@ -1329,14 +1325,17 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.lyr-full .lside #player .right-icons .iconbtn:hover { color: #fff; }
     body.lyr-full .lside #player .right-icons .iconbtn.on { color: var(--accent); }
     body.lyr-full .lside #player .right-icons .like, body.lyr-full .lside #player .right-icons .like.on { color: #fff; }
-    body.lyr-full #lyricsClose, body.lyr-full .lside #player #lyricsBtn { display: none; }
+    body.lyr-full #lyricsClose, body.lyr-full .lside #player #lyricsBtn, body.lyr-full .lside #player #queueBtn { display: none; }
     /* ventana: el mismo #player (movido por pwOpen) al pie: titulo y artista con me gusta y "...", progreso,
        transporte grande y volumen (como Apple Music) */
     body.pw:not(.lyr-full) .lside #player { position: static; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0;
       background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
       opacity: 1; translate: none; pointer-events: auto; transition: none; }
-    body.pw:not(.lyr-full) .lside #player .controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
-      grid-template-areas: "now like more" "center center center" "vol vol vol"; align-items: center; gap: 12px 0; }
+    body.pw:not(.lyr-full) .lside #player .controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;
+      grid-template-areas: "now vol like more" "center center center center"; align-items: center; gap: 12px 0; }
+    body.pw:not(.lyr-full) .lside #player .now { transition: opacity .2s ease; }
+    /* volumen junto a me gusta: al pasar el raton la barra sale hacia la izquierda y el titulo se aparta */
+    body.pw:not(.lyr-full) .lside #player .controls:has(#volRow:hover, #volRow:focus-within) .now { opacity: 0; }
     body.pw:not(.lyr-full) .lside #player .now { grid-area: now; display: block; min-width: 0; text-align: left; overflow: hidden; }
     body.pw:not(.lyr-full) .lside #player .now > :not(.meta), body.pw:not(.lyr-full) .lside #player .now .meta > :not(.t):not(.a) { display: none; }
     body.pw:not(.lyr-full) .lside #player .now .t { font-size: 1.02rem; font-weight: 700; }
@@ -1348,10 +1347,11 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.pw:not(.lyr-full) .lside #player #like, body.pw:not(.lyr-full) .lside #player #pMore { font-size: 1.35rem; padding: 6px; color: rgb(255 255 255 / .85); }
     body.pw:not(.lyr-full) .lside #player #like:hover, body.pw:not(.lyr-full) .lside #player #pMore:hover { color: #fff; }
     body.pw:not(.lyr-full) .lside #player #pMore.on { color: var(--accent); }
-    body.pw:not(.lyr-full) .lside #player #volRow { display: flex; grid-area: vol; gap: 10px; align-items: center; position: static; }
-    body.pw:not(.lyr-full) .lside #player #volRow #muteBtn { padding: 0; font-size: 1.05rem; color: rgb(255 255 255 / .6); }
-    body.pw:not(.lyr-full) .lside #player #volRow #muteBtn:hover { color: #fff; }
-    body.pw:not(.lyr-full) .lside #player #vol { position: static; translate: none; width: auto; flex: 1; opacity: 1; pointer-events: auto; }
+    body.pw:not(.lyr-full) .lside #player #volRow { display: flex; grid-area: vol; align-items: center; position: relative; align-self: stretch; }
+    body.pw:not(.lyr-full) .lside #player #volRow #muteBtn { padding: 6px; font-size: 1.35rem; color: rgb(255 255 255 / .85); }
+    body.pw:not(.lyr-full) .lside #player #volRow #muteBtn:hover, body.pw:not(.lyr-full) .lside #player #volRow:hover #muteBtn { color: #fff; }
+    body.pw:not(.lyr-full) .lside #player #vol { left: auto; right: calc(100% + 4px); }
+    body.pw:not(.lyr-full) .lside #player #volRow:hover #vol, body.pw:not(.lyr-full) .lside #player #volRow:focus-within #vol { width: 160px; }
     body.pw:not(.lyr-full) .lside #player .center { grid-area: center; width: 100%; gap: 12px; }
     body.pw:not(.lyr-full) .lside #player .seekrow { order: -1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px 10px; }
     body.pw:not(.lyr-full) .lside #player .seekrow time { grid-row: 2; width: auto; color: rgb(255 255 255 / .6); font-size: .74rem; }
@@ -1361,7 +1361,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.pw:not(.lyr-full) .lside #player .seekrow .mixlbl { display: block; position: static; grid-row: 2; grid-column: 2; transform: translateY(-3px); }
     body.pw.mixing:not(.lyr-full) .lside #player .seekrow .mixlbl { transform: none; }
     /* mezcla: las dos caratulas tambien sobre la portada grande (con su misma inclinacion, que vuelve a recta) */
-    body.lyr-full .lside > .mixdeck.lyr { display: block; transform: perspective(1100px) rotateX(var(--lrx, 0deg)) rotateY(var(--lry, 0deg)); }
+    body.lyr-full .lside > .mixdeck.lyr { display: block; }
     body.lyr-full .lside .mixdeck.lyr img { width: 100%; height: 100%; margin: 0; box-shadow: 0 30px 80px rgb(0 0 0 / .55); }
     body.lyr-full .mdk-on > #lcover { opacity: 0; }
     body.pw:not(.lyr-full) .lside #player .transport { width: 100%; justify-content: space-between; gap: 0; }
@@ -1391,7 +1391,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.pw #lbody { transition: opacity .5s ease .08s, transform .75s cubic-bezier(.32, .72, 0, 1) .08s, filter .5s ease .08s; }
     body.pw.lyr-q #lbody { opacity: 0; transform: translateY(-18px) scale(.985); filter: blur(10px); pointer-events: none;
       transition: opacity .24s ease, transform .32s cubic-bezier(.5, 0, .75, 0), filter .24s ease; }
-    body.lyr-full #queue { z-index: 8; left: 42%; right: 6vw; top: 64px; bottom: 22px; width: auto !important; border: 0; border-radius: 0;
+    body.lyr-full #queue { z-index: 8; left: 42%; right: 6vw; top: var(--pwfs-top, 80px); bottom: max(28px, 13vh); width: auto !important; border: 0; border-radius: 0;
       background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
       transform: none; filter: none; opacity: 1; transition: visibility 0s; }
     body.pw #queue.qin > .npq-ctrls, body.pw #queue.qin #qlist :is(.qitem, .qsec, .lempty) {
@@ -1479,7 +1479,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.pw .npq-from div { min-width: 0; }
     body.pw .npq-from small { display: block; font-size: .76rem; color: rgb(255 255 255 / .62); }
     body.pw .npq-from b { display: block; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    body.lyr-full #queue > .npq-from { width: min(560px, 100%); margin-inline: auto; }
+    body.lyr-full #queue > .npq-from, body.lyr-full #queue > #qlist { width: min(820px, 100%); margin-inline: auto; }
     /* pantalla completa: la pastilla sobre la columna de la letra; sin minirreproductor */
     body.lyr-full #pwMini { visibility: hidden; }
     body.lyr-full .pwsegw { position: absolute; grid-column: auto; top: 18px; left: calc(42% + (58% - 6vw) / 2); translate: -50% 0; }
@@ -3005,7 +3005,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
 <div id="lyricsPanel" class="sidepanel" aria-label="Letra">
   <canvas class="lbg" width="48" height="48" aria-hidden="true"></canvas>
   <div class="lhead">
-    <button id="pwMini" aria-label="Minirreproductor"><i class="ph ph-square-half-bottom"></i></button>
+    <button id="pwMini" aria-label="Minirreproductor"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.2"/><path d="M3.6 14.6h16.8" stroke-linecap="round"/><rect x="3" y="14.6" width="18" height="4.9" rx="0" fill="currentColor" stroke="none" opacity=".28" clip-path="inset(0 round 0 0 3.2px 3.2px)"/></svg></button>
     <div class="pwsegw">
       <div class="pwseg" role="tablist">
         <button data-m="lyr" aria-label="Letra"><i class="ph ph-chat-centered-text"></i></button>
@@ -11736,7 +11736,6 @@ function setPerf(on, quiet) {
   try { localStorage.setItem("lightning.perf", PERF.on ? "1" : "0"); } catch (e) {}
   if (PERF.on) {
     FLUIDS.forEach(f => { if (f.raf) { cancelAnimationFrame(f.raf); f.raf = 0; } });
-    try { if (LTILT.raf) { cancelAnimationFrame(LTILT.raf); LTILT.raf = 0; } } catch (e) {}   // pueden no existir aun al arrancar
     try { if (_djRaf) { cancelAnimationFrame(_djRaf); _djRaf = 0; } } catch (e) {}
   } else FLUIDS.forEach(f => { if (f._alive) f.run(f._alive, f._vis); });
   if (!quiet) toast(PERF.on ? "Modo rendimiento activado" : "Modo rendimiento desactivado");
@@ -12040,31 +12039,6 @@ new ResizeObserver(plGap).observe(player);
 new MutationObserver(plGap).observe(player, { attributes: true, attributeFilter: ["class"] });
 addEventListener("resize", plGap);
 plGap();
-/* pantalla completa (PC): la portada se inclina hacia el raton como una tarjeta. Sutil (max ~5-7 grados) y con
-   inercia: sigue al raton con algo de retraso y vuelve sola al centro cuando el raton sale de la ventana */
-const LTILT = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
-function lTiltStep() {
-  const k = LTILT, s = document.querySelector(".lside");
-  k.x += (k.tx - k.x) * .07; k.y += (k.ty - k.y) * .07;
-  s.style.setProperty("--lrx", (-k.y * 5).toFixed(2) + "deg"); s.style.setProperty("--lry", (k.x * 7).toFixed(2) + "deg");
-  k.raf = Math.abs(k.tx - k.x) + Math.abs(k.ty - k.y) > .002 ? requestAnimationFrame(lTiltStep) : 0;
-}
-function lTilt(tx, ty) {
-  if (PERF.on) return;
-  LTILT.mx = tx; LTILT.my = ty;   // donde esta el raton (para seguirlo otra vez tras una mezcla)
-  if (MDK.live) tx = ty = 0;      // mezcla en curso: recta, para que se vea la animacion de las dos caratulas
-  LTILT.tx = tx; LTILT.ty = ty; if (!LTILT.raf) LTILT.raf = requestAnimationFrame(lTiltStep);
-}
-document.addEventListener("pointermove", e => {
-  if (e.pointerType !== "mouse" || !document.body.classList.contains("lyr-full") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const im = $("lcover"), r = im.parentNode.getBoundingClientRect();
-  if (!im.offsetWidth) return;
-  // respecto al centro de la portada (sin la inclinacion), normalizado a media ventana: toda la pantalla la mueve
-  const cx = r.left + im.offsetLeft + im.offsetWidth / 2, cy = r.top + im.offsetTop + im.offsetHeight / 2;
-  const cl = v => Math.max(-1, Math.min(1, v));
-  lTilt(cl((e.clientX - cx) / (innerWidth / 2)), cl((e.clientY - cy) / (innerHeight / 2)));
-}, { passive: true });
-document.documentElement.addEventListener("mouseleave", () => lTilt(0, 0));
 /* ---------- PC: ventana de reproduccion ----------
    La letra de siempre hecha ventana (como Apple Music): arriba minirreproductor | letra · portada · cola | pantalla
    completa; al pie el mismo #player (movido, ya conectado). La barra de abajo se transforma en la ventana y al
@@ -12080,6 +12054,8 @@ function pwMeasure() {
   st.setProperty("--pwq-top", Math.round(h.bottom + 2) + "px");
   st.setProperty("--pwq-bot", Math.round(innerHeight - sd.top + 2) + "px");
   st.setProperty("--pwctl", Math.round(r.bottom - sd.top) + "px");
+  const sg = lp.querySelector(".pwsegw").getBoundingClientRect();   // pantalla completa: la cola empieza bajo la pastilla
+  if (sg.height) st.setProperty("--pwfs-top", Math.round(sg.bottom + 18) + "px");
 }
 { const ro = new ResizeObserver(() => pwMeasure()); ro.observe($("lyricsPanel")); ro.observe(document.querySelector("#lyricsPanel .lside")); }
 function pwMode(m) {
@@ -12152,10 +12128,6 @@ $("pwHist").onclick = () => $("histBtn").click();
 document.querySelectorAll(".pwseg button").forEach(x => x.onclick = () => pwMode(x.dataset.m));
 function lyrFull(on) {
   if (on && matchMedia(MOBQ).matches) on = false;   // movil: el panel ya es pantalla completa
-  if (!on) {   // la proxima vez empieza recta
-    cancelAnimationFrame(LTILT.raf); Object.assign(LTILT, { x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
-    const s = document.querySelector(".lside"); s.style.removeProperty("--lrx"); s.style.removeProperty("--lry");
-  }
   if (on && !pwOn()) pwOpen(PW.m);   // la pantalla completa es la ventana de reproduccion en grande
   if (!on && !pwOn()) lyrQ(false, true);
   document.body.classList.toggle("lyr-full", on);
@@ -12408,7 +12380,6 @@ function mdkStart(pair) {
     mdkPlace(e);
     e.d.classList.add("on"); e.img.parentElement.classList.add("mdk-on");
   }
-  lTilt(LTILT.mx || 0, LTILT.my || 0);   // la portada grande deja de seguir al raton y vuelve a recta
   // un fotograma con la que sale tal cual (encima de la real: no se nota) y luego se abre el abanico
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!MDK.on) return;
@@ -12427,11 +12398,10 @@ function mdkEnd(ok) {
     e.img.parentElement.classList.remove("mdk-on"); e.d.classList.remove("on");
     setTimeout(() => { if (!MDK.on) { e.d.classList.remove("fan", "settle", "enter"); MDK.live = false; } }, 400);
   });
-  const resume = () => { if (!MDK.on && document.body.classList.contains("lyr-full")) lTilt(LTILT.mx || 0, LTILT.my || 0); };
-  if (!ok) { hide(); setTimeout(resume, 420); return; }   // mezcla anulada (salto, pausa...): fuera sin mas
+  if (!ok) { hide(); return; }   // mezcla anulada (salto, pausa...): fuera sin mas
   MDK.els.forEach(e => { e.d.classList.remove("enter"); e.d.classList.add("settle"); });
-  // la que entra ya esta en el sitio de la real: se cruzan sin salto; luego la portada vuelve a seguir al raton
-  MDK.t = setTimeout(() => { hide(); setTimeout(resume, 420); }, 880);
+  // la que entra ya esta en el sitio de la real: se cruzan sin salto
+  MDK.t = setTimeout(hide, 880);
 }
 const _ui = { cur: "", dur: "", pct: -1, last: 0, mix: false };
 function uiTick(now) {

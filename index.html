@@ -60,7 +60,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   body.app-hidden *, body.app-hidden *::before, body.app-hidden *::after { animation-play-state: paused !important; }
   /* secciones de Inicio y del artista fuera de la pantalla: el navegador no las pinta hasta acercarse (mismo aspecto,
      menos trabajo al desplazarse); auto recuerda su alto real para que el scroll no salte */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     #homeView .home-sec, #artistView .ashelf { content-visibility: auto; contain-intrinsic-size: auto 340px;
       margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
   }
@@ -178,7 +178,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   /* ---------- MAIN ---------- */
   main { position: relative; z-index: 1; overflow-y: auto; padding: 0 28px 160px; }
   main::-webkit-scrollbar { width: 10px; }
-  @media (max-width: 820px) { main { scrollbar-width: none; } main::-webkit-scrollbar { display: none; width: 0; } }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) { main { scrollbar-width: none; } main::-webkit-scrollbar { display: none; width: 0; } }
   main::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .1); border-radius: 999px; corner-shape: round; border: 3px solid transparent; background-clip: content-box; }
 
   /* barra de busqueda glass flotante: bajada del borde y mas pequena (no ocupa todo el ancho) */
@@ -214,7 +214,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .nav-pill button:disabled { color: var(--muted); opacity: .4; cursor: default; }
   .nav-pill i { transition: transform .15s; }
   /* PC: la barra de busqueda solo en la pagina Buscar (en el resto queda la pastilla de navegacion) */
-  @media (min-width: 821px) { body:not([data-mv="buscar"]) .topbar form, body:not([data-mv="buscar"]) #sugg { display: none; } }
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) { body:not([data-mv="buscar"]) .topbar form, body:not([data-mv="buscar"]) #sugg { display: none; } }
   .back-fab:hover { color: #fff; background: var(--grain), linear-gradient(150deg, rgb(255 255 255 / .18), rgb(255 255 255 / .06)); }
   .back-fab:active { transform: scale(.9); }
   form i.search { color: var(--muted); font-size: 1.15rem; }
@@ -227,7 +227,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
           background: var(--grain), rgb(16 16 22 / .84); backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%);
           box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 18px 50px rgb(0 0 0 / .55); transform-origin: 50% 0; animation: sugIn .2s cubic-bezier(.16,1,.3,1); }
   #sugg[hidden] { display: none; }
-  @media (min-width: 821px) { #sugg { min-width: 400px; } }
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) { #sugg { min-width: 400px; } }
   #sugg::-webkit-scrollbar { display: none; }
   @keyframes sugIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
   .sg-row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 10px; border-radius: 9px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -246,7 +246,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .sg-n, .sg-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sg-n { font-size: .92rem; font-weight: 600; }
   .sg-s { margin-top: 2px; font-size: .8rem; color: var(--muted); }
-  @media (max-width: 820px) { .sg-row { min-height: 46px; } .sg-fill { opacity: .85; } .sg-row:hover { background: none; } .sg-row:active { background: rgb(255 255 255 / .08); } }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) { .sg-row { min-height: 46px; } .sg-fill { opacity: .85; } .sg-row:hover { background: none; } .sg-row:active { background: rgb(255 255 255 / .08); } }
 
   h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin: 14px 2px 16px; }
 
@@ -295,7 +295,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                  display: flex; align-items: center; gap: 4px; }
   #r > li.ssec.go { cursor: pointer; } #r > li.ssec i { font-size: 1rem; color: var(--muted); }
   #r > li.shelf .hrow { padding-bottom: 4px; }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     .stop-songs { grid-template-columns: minmax(0, 1fr); }
     .stop-songs > li { grid-template-columns: auto minmax(0, 1fr) auto 18px; gap: 10px; padding: 6px 0; }
     .stop-songs > li > .row-like, .stop-songs > li > .cdur { display: none; }
@@ -328,7 +328,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .verhead .vn { font-size: 1.2rem; font-weight: 800; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .verhead .vs { color: var(--muted); font-size: .86rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .verhead > div { min-width: 0; }
-  @media (min-width: 821px) { #vermodal .verhead { width: 0; min-width: 100%; box-sizing: border-box; }   /* el ancho lo marca la cuadricula, no el titulo */
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) { #vermodal .verhead { width: 0; min-width: 100%; box-sizing: border-box; }   /* el ancho lo marca la cuadricula, no el titulo */
     #vermodal .verhead .vn { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
   .vergrid { display: grid; grid-template-columns: repeat(var(--cols, 4), 150px); justify-content: start; gap: 8px; overflow-y: auto;
              overscroll-behavior: contain; margin: 0 -6px; padding: 2px 6px 4px; scrollbar-width: thin; }
@@ -348,7 +348,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .vercard .va { color: var(--muted); font-size: .8rem; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vercard.sk img, .vercard.sk .vt, .vercard.sk .va { color: transparent; }
   .verempty { color: var(--muted); text-align: center; padding: 34px 10px; }
-  @media (max-width: 820px) {   /* movil: hoja inferior, dos columnas */
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {   /* movil: hoja inferior, dos columnas */
     #vermodal { align-items: flex-end; }
     #vermodal .gbox { width: 100%; min-width: 0; max-width: none; max-height: 88vh; box-sizing: border-box; border-radius: calc(24px * var(--sq, 1)) calc(24px * var(--sq, 1)) 0 0; corner-shape: squircle;
                       padding: 26px 16px calc(16px + var(--sab)); }
@@ -461,7 +461,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .fixrow.miss > .improw .mline { color: #f87171; }
   .fixrow.miss > .improw .pub { color: var(--text); border-color: rgb(255 255 255 / .3); }
   /* movil: hoja inferior */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     #impmodal { align-items: flex-end; }
     #impmodal .gbox { width: 100%; max-width: none; max-height: 92vh; box-sizing: border-box; border-radius: calc(24px * var(--sq, 1)) calc(24px * var(--sq, 1)) 0 0; corner-shape: squircle;
                       padding: 26px 18px calc(18px + var(--sab)); animation: impSheet .34s cubic-bezier(.16,1,.3,1); }
@@ -723,7 +723,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .djl { font-size: .9rem; line-height: 1.4; margin-top: 2px; }
   .djbtn.on { color: var(--accent); }
   .np-src.dj { color: var(--accent); }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     #djcap { left: 50%; bottom: calc(58px + var(--sab, 0px) + 96px); max-width: calc(100vw - 32px); }
   }
   body.np-open #djcap { left: 50%; bottom: auto; top: calc(var(--sat, 0px) + 64px); max-width: calc(100vw - 32px); z-index: 16; }
@@ -765,7 +765,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .mdk-on > #pcover, .mdk-on > #npCover { opacity: 0; }
   #pcover, #npCover, #lcover { transition: opacity .3s ease; }
   .mixdeck.lyr { display: none; border-radius: calc(14px * var(--sq, 1)); corner-shape: squircle; }
-  @media (max-width: 820px) { .mixdeck { border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; } .mixdeck.big { border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; } }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) { .mixdeck { border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle; } .mixdeck.big { border-radius: calc(10px * var(--sq, 1)); corner-shape: squircle; } }
   @media (prefers-reduced-motion: reduce) {
     .mixdeck img, .mixdeck.fan img, .mixdeck.settle img { transition: opacity .5s ease !important; }
     .mixdeck.fan .md-a, .mixdeck.fan .md-b, .mixdeck.settle .md-b, .mixdeck .md-b { transform: none !important; filter: none !important; }
@@ -876,7 +876,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .dl-sec { font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 12px; }
   .dl-cols { margin-bottom: 26px; }
   .dl-cols .ccard .a .dlic { font-size: .9em; }
-  @media (max-width: 820px) {   /* movil: misma cabecera que Me gusta (portada grande centrada) */
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {   /* movil: misma cabecera que Me gusta (portada grande centrada) */
     body[data-mv="descargas"] .topbar, body[data-mv="descargas"] #heading { display: none !important; }
     body[data-mv="descargas"] main { padding-top: var(--sat); }
     .dl-bigcov { width: 104px; height: 104px; align-self: center; font-size: 3rem; }
@@ -936,7 +936,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .np-times { position: relative; }
   .np-times .mixlbl { top: 50%; transform: translate(-50%, -40%); }
   body.mixing .np-times .mixlbl { transform: translate(-50%, -50%); }
-  @media (max-width: 820px) { #player .mixlbl { display: none; } }   /* en el movil se ve en la vista Reproduciendo */
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) { #player .mixlbl { display: none; } }   /* en el movil se ve en la vista Reproduciendo */
   /* PC, barra de abajo: bajo el artista, junto a las dos caratulas de la mezcla (bajo el progreso se salia de la barra) */
   #player .seekrow .mixlbl { display: none; }
   .now .mixlbl { position: static; display: block; width: max-content; max-width: 100%; transform: translateY(-3px);
@@ -974,7 +974,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .vol-row { display: flex; align-items: center; gap: 8px; }
   /* PC con ventana estrecha (821-1100 px): el centro fijo de 360 px + los 7 botones de la derecha no cabian y se
      salian de la barra. Aqui la cancion se queda con una franja, el centro se adapta y todo se aprieta un poco */
-  @media (min-width: 821px) and (max-width: 1100px) {
+  @media (min-width: 821px) and (max-width: 1100px) and (pointer: fine), (min-width: 821px) and (max-width: 1100px) and (min-height: 501px) {
     .controls { grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.2fr) auto; gap: 10px; }
     .center { width: auto; min-width: 0; justify-self: stretch; }
     .transport { gap: clamp(4px, 1.6vw - 8px, 10px); }
@@ -1008,7 +1008,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   /* ---------- PC: misma barra de siempre con el toque de Apple Music ----------
      play sin circulo, progreso y volumen finos y neutros. Aleatorio, repetir, playlist, temporizador y DJ pasan al
      menu "..." (tambien en la letra a pantalla completa) */
-  @media (min-width: 821px) {
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
     #addpl, #sleep, #djBtn { display: none !important; }
     #pMore { display: grid; }
     #pMore.on { color: var(--accent); }   /* temporizador / DJ activos */
@@ -1018,6 +1018,9 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     /* derecha en una fila: ... | me gusta | dispositivos | volumen | letra | cola. Al pasar por el volumen la barra
        se despliega hacia la derecha encima del hueco de letra y cola, que se apartan (no se mueve nada mas) */
     .right { flex-direction: row; align-items: center; justify-content: flex-end; }
+    .right-icons { gap: clamp(6px, 1.4vw - 6px, 16px); }
+    .right-icons > .iconbtn, .right-icons .vol-row #muteBtn { font-size: 1.45rem; padding: 6px; }
+    @media (max-width: 1100px) { .right-icons > .iconbtn, .right-icons .vol-row #muteBtn { font-size: 1.3rem; padding: 4px; } }
     .right-icons .vol-row { position: relative; gap: 0; align-self: stretch; }
     .vol-row #muteBtn { padding: 6px; display: grid; place-items: center; transition: color .2s; }
     .vol-row:hover #muteBtn { color: var(--text); }
@@ -1051,7 +1054,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   /* PC: tarjetas flotantes de esquinas redondeadas, alineadas a la derecha con la barra de reproduccion y siempre
      ENCIMA de ella (--plgap: alto medido de la barra, lo pone el JS). Aparecen y se van en su sitio: fundido +
      desenfoque + un leve deslizamiento */
-  @media (min-width: 821px) {
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
     .sidepanel { top: 12px; right: 22px; bottom: var(--plgap, 18px); overflow: hidden;
       border: 1px solid rgb(255 255 255 / .1); border-radius: calc(22px * var(--sq, 1)); corner-shape: squircle;
       box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 24px 70px rgb(0 0 0 / .55);
@@ -1145,7 +1148,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     .ccard:hover { background: none; }
   }
   /* teclado abierto en el movil: solo sube la barra de reproduccion; la de navegacion se queda bajo el teclado */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     body.kb-open #mnav { display: none; }
     body.kb-open #player { bottom: 8px; }
   }
@@ -1274,7 +1277,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   @keyframes lspin { to { rotate: 360deg; } }
   .lsrc { font-size: .72rem; color: rgb(255 255 255 / .35); padding: 26px 0 8px; }
   /* escritorio: letra a pantalla completa, portada a la izquierda (como Apple Music en Mac) */
-  @media (min-width: 821px) {
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
     body.lyr-full #lyricsPanel { left: 0; top: 0; right: 0; bottom: 0; width: auto !important; z-index: 7;
                                  border: 0; border-radius: 0; box-shadow: none; }
     body.dtapp.lyr-full #lyricsPanel { padding-top: 22px; }
@@ -1291,47 +1294,54 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     body.lyr-full .lside .lsa { color: rgb(255 255 255 / .62); font-weight: 600; max-width: var(--lw);
                                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    /* la barra de reproduccion (el mismo #player, movido aqui por lyrFull) bajo la portada, sin tarjeta:
-       progreso, transporte grande al centro y una fila discreta con volumen y el resto de botones */
-    body.lyr-full .lside #player { position: static; width: var(--lw); margin-top: 20px; padding: 0; border: 0; border-radius: 0;
+    /* la barra de reproduccion (el mismo #player, movido aqui por pwOpen) al pie de la ventana o bajo la portada:
+       titulo y artista con me gusta y "...", progreso, transporte grande y volumen (como Apple Music) */
+    body.pw .lside #player { position: static; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0;
       background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
-      opacity: 1; translate: none; pointer-events: auto; transition: none; animation: lctlIn .5s cubic-bezier(.22,.9,.25,1) both; }
+      opacity: 1; translate: none; pointer-events: auto; transition: none; }
+    body.lyr-full .lside #player { width: var(--lw); margin-top: 16px; animation: lctlIn .5s cubic-bezier(.22,.9,.25,1) both; }
     @keyframes lctlIn { from { opacity: 0; transform: translateY(10px); } }
-    body.lyr-full .lside #player .controls { display: flex; flex-direction: column; gap: 14px; }
-    body.lyr-full .lside #player .now { display: none; }
-    body.lyr-full .lside #player .center { width: 100%; gap: 14px; }
-    body.lyr-full .lside #player .seekrow { order: -1; gap: 12px; }
-    body.lyr-full .lside #player .seekrow time { color: rgb(255 255 255 / .6); font-size: .74rem; }
-    body.lyr-full .lside #player #seek { height: 5px; background-color: rgb(255 255 255 / .18); }
-    body.lyr-full .lside #player .seekrow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 10px; }
-    body.lyr-full .lside #player #seek { grid-column: 1 / -1; grid-row: 1; width: 100%; margin: 0; }
-    body.lyr-full .lside #player .seekrow time { grid-row: 2; width: auto; }
-    body.lyr-full .lside #player #cur { grid-column: 1; justify-self: start; }
-    body.lyr-full .lside #player #dur { grid-column: 3; justify-self: end; }
-    body.lyr-full .lside #player .seekrow .mixlbl { display: block; position: static; grid-row: 2; grid-column: 2; transform: translateY(-3px); }
-    body.lyr-full.mixing .lside #player .seekrow .mixlbl { transform: none; }
+    body.pw .lside #player .controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas: "now like more" "center center center" "vol vol vol"; align-items: center; gap: 12px 0; }
+    body.pw .lside #player .now { grid-area: now; display: block; min-width: 0; text-align: left; overflow: hidden; }
+    body.pw .lside #player .now > :not(.meta), body.pw .lside #player .now .meta > :not(.t):not(.a) { display: none; }
+    body.pw .lside #player .now .t { font-size: 1.02rem; font-weight: 700; }
+    body.pw .lside #player .now .a { font-size: .9rem; color: rgb(255 255 255 / .66); margin-top: 2px; }
+    body.lyr-full .lside #player .now .t { font-size: 1.15rem; }
+    body.pw .lside #player .right, body.pw .lside #player .right-icons { display: contents; }
+    body.pw .lside #player .right-icons > * { display: none; }
+    body.pw .lside #player #like { display: grid; grid-area: like; }
+    body.pw .lside #player #pMore { display: grid; grid-area: more; }
+    body.pw .lside #player #like, body.pw .lside #player #pMore { font-size: 1.35rem; padding: 6px; color: rgb(255 255 255 / .85); }
+    body.pw .lside #player #like:hover, body.pw .lside #player #pMore:hover { color: #fff; }
+    body.pw .lside #player #pMore.on { color: var(--accent); }
+    body.pw .lside #player #volRow { display: flex; grid-area: vol; gap: 10px; align-items: center; position: static; }
+    body.pw .lside #player #volRow #muteBtn { padding: 0; font-size: 1.05rem; color: rgb(255 255 255 / .6); }
+    body.pw .lside #player #volRow #muteBtn:hover { color: #fff; }
+    body.pw .lside #player #vol { position: static; translate: none; width: auto; flex: 1; opacity: 1; pointer-events: auto; }
+    body.pw .lside #player .center { grid-area: center; width: 100%; gap: 12px; }
+    body.pw .lside #player .seekrow { order: -1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px 10px; }
+    body.pw .lside #player .seekrow time { grid-row: 2; width: auto; color: rgb(255 255 255 / .6); font-size: .74rem; }
+    body.pw .lside #player #seek { grid-column: 1 / -1; grid-row: 1; width: 100%; margin: 0; height: 5px; background-color: rgb(255 255 255 / .18); }
+    body.pw .lside #player #cur { grid-column: 1; justify-self: start; }
+    body.pw .lside #player #dur { grid-column: 3; justify-self: end; }
+    body.pw .lside #player .seekrow .mixlbl { display: block; position: static; grid-row: 2; grid-column: 2; transform: translateY(-3px); }
+    body.pw.mixing .lside #player .seekrow .mixlbl { transform: none; }
     /* mezcla: las dos caratulas tambien sobre la portada grande (con su misma inclinacion, que vuelve a recta) */
     body.lyr-full .lside > .mixdeck.lyr { display: block; transform: perspective(1100px) rotateX(var(--lrx, 0deg)) rotateY(var(--lry, 0deg)); }
     body.lyr-full .lside .mixdeck.lyr img { width: 100%; height: 100%; margin: 0; box-shadow: 0 30px 80px rgb(0 0 0 / .55); }
     body.lyr-full .mdk-on > #lcover { opacity: 0; }
-    body.lyr-full .lside #player .transport { gap: 30px; }
-    body.lyr-full .lside #player .transport .iconbtn:not(.main) { color: rgb(255 255 255 / .82); }
-    body.lyr-full .lside #player .transport .iconbtn:not(.main):hover { color: #fff; }
-    body.lyr-full .lside #player .transport .iconbtn.on { color: var(--accent); }
-    body.lyr-full .lside #player .transport .nav-btn { font-size: 1.75rem; }
-    body.lyr-full .lside #player .transport .main { width: auto; height: auto; font-size: 2.9rem; background: none; color: #fff; box-shadow: none; }
-    body.lyr-full .lside #player .transport .main:hover { transform: scale(1.05); color: #fff; }
-    body.lyr-full .lside #player .right { justify-content: center; align-items: center;
-      width: 100%; padding: 8px 4px 0; border-top: 1px solid rgb(255 255 255 / .08); }
-    body.lyr-full .lside #player .right-icons { gap: 2px; }
-    body.lyr-full .lside #player .right-icons .iconbtn { color: rgb(255 255 255 / .6); font-size: 1.15rem; }
-    body.lyr-full .lside #player .right-icons .iconbtn:hover { color: #fff; }
-    body.lyr-full .lside #player .right-icons .iconbtn.on { color: var(--accent); }
-    body.lyr-full .lside #player .right-icons .like, body.lyr-full .lside #player .right-icons .like.on { color: #fff; }
+    body.pw .lside #player .transport { width: 100%; justify-content: space-between; gap: 0; }
+    body.pw .lside #player .transport .iconbtn:not(.main) { color: rgb(255 255 255 / .82); }
+    body.pw .lside #player .transport .iconbtn:not(.main):hover { color: #fff; }
+    body.pw .lside #player .transport .iconbtn.on { color: var(--accent); }
+    body.pw .lside #player .transport .nav-btn { font-size: 1.75rem; }
+    body.pw .lside #player .transport #shuffle, body.pw .lside #player .transport #repeat { font-size: 1.2rem; }
+    body.pw .lside #player .transport .main { width: auto; height: auto; font-size: 2.9rem; background: none; color: #fff; box-shadow: none; }
+    body.pw .lside #player .transport .main:hover { transform: scale(1.05); color: #fff; }
     body.lyr-full #lbody { padding-right: 6vw; }
     body.lyr-full .lline { font-size: clamp(1.8rem, 2.4vw + .5rem, 2.9rem); }
     /* aqui ya se esta viendo la letra y se sale con el boton de pantalla completa: sin "Letra" ni X */
-    body.lyr-full #lyricsClose, body.lyr-full .lside #player #lyricsBtn { display: none; }
     /* sin letra: portada y controles al centro y el aviso abajo, discreto. Con letra vuelven a la izquierda */
     body.lyr-full .lside { transition: transform .75s cubic-bezier(.65, 0, .25, 1); }
     body.lyr-full .lside { position: relative; z-index: 2; }
@@ -1345,34 +1355,94 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.lyr-full #lbody.lyrin #ltrack { animation: lyrIn .7s cubic-bezier(.22, .9, .25, 1) .3s both; }
     @keyframes lyrIn { from { opacity: 0; transform: translateX(40px); } }
     /* cola en pantalla completa: en el sitio de la letra (como en el movil), con aleatorio/repetir/temporizador/historial */
-    body.lyr-full #lbody { transition: opacity .5s ease .08s, transform .75s cubic-bezier(.32, .72, 0, 1) .08s, filter .5s ease .08s; }
-    body.lyr-full.lyr-q #lbody { opacity: 0; transform: translateY(-18px) scale(.985); filter: blur(10px); pointer-events: none;
+    body.pw #lbody { transition: opacity .5s ease .08s, transform .75s cubic-bezier(.32, .72, 0, 1) .08s, filter .5s ease .08s; }
+    body.pw.lyr-q #lbody { opacity: 0; transform: translateY(-18px) scale(.985); filter: blur(10px); pointer-events: none;
       transition: opacity .24s ease, transform .32s cubic-bezier(.5, 0, .75, 0), filter .24s ease; }
     body.lyr-full #queue { z-index: 8; left: 42%; right: 6vw; top: 64px; bottom: 22px; width: auto !important; border: 0; border-radius: 0;
       background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
       transform: none; filter: none; opacity: 1; transition: visibility 0s; }
-    body.lyr-full #queue.qin > .npq-ctrls, body.lyr-full #queue.qin #qlist :is(.qitem, .qsec, .lempty) {
+    body.pw #queue.qin > .npq-ctrls, body.pw #queue.qin #qlist :is(.qitem, .qsec, .lempty) {
       animation: qIn .7s cubic-bezier(.32, .72, 0, 1) calc(.06s + var(--qi, 14) * 32ms) both; }
     @keyframes qIn { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } 60% { filter: none; } }
-    body.lyr-full #queue.qout > .npq-ctrls, body.lyr-full #queue.qout #qlist { animation: qOut .22s cubic-bezier(.4, 0, 1, 1) both; }
+    body.pw #queue.qout > .npq-ctrls, body.pw #queue.qout #qlist { animation: qOut .22s cubic-bezier(.4, 0, 1, 1) both; }
     @keyframes qOut { to { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
-    body.lyr-full #queue .lhead, body.lyr-full #queue .resizer { display: none; }
-    body.lyr-full #queue > .npq-ctrls, body.lyr-full #queue > #qlist { width: min(560px, 100%); margin-inline: auto; }
-    body.lyr-full .npq-ctrls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 8px 14px; flex: none; }
-    body.lyr-full .npq-b { height: 38px; border: none; border-radius: 999px; corner-shape: round; background: rgb(255 255 255 / .12); color: rgb(255 255 255 / .9);
+    body.pw #queue .lhead, body.pw #queue .resizer { display: none; }
+    body.pw #queue > .npq-ctrls, body.pw #queue > #qlist { width: min(560px, 100%); margin-inline: auto; }
+    body.pw .npq-ctrls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 8px 14px; flex: none; }
+    body.pw .npq-b { height: 38px; border: none; border-radius: 999px; corner-shape: round; background: rgb(255 255 255 / .12); color: rgb(255 255 255 / .9);
       font-size: 1.15rem; display: grid; place-items: center; cursor: pointer; transition: background .2s, color .2s; }
-    body.lyr-full .npq-b:hover { background: rgb(255 255 255 / .2); }
-    body.lyr-full .npq-b.on, body.lyr-full .npq-b.shufbtn.on { background: rgb(255 255 255 / .58); color: rgb(0 0 0 / .78); }
-    body.lyr-full .npq-b.shufbtn::after { display: none; }
-    body.lyr-full #qlist { padding: 4px 0 40px;
+    body.pw .npq-b:hover { background: rgb(255 255 255 / .2); }
+    body.pw .npq-b.on, body.pw .npq-b.shufbtn.on { background: rgb(255 255 255 / .58); color: rgb(0 0 0 / .78); }
+    body.pw .npq-b.shufbtn::after { display: none; }
+    body.pw #qlist { padding: 4px 0 40px;
       -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 40px), transparent 100%);
               mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 40px), transparent 100%); }
-    body.lyr-full #qlist .qsec { text-transform: none; letter-spacing: 0; font-size: 1.05rem; font-weight: 700; color: var(--text);
+    body.pw #qlist .qsec { text-transform: none; letter-spacing: 0; font-size: 1.05rem; font-weight: 700; color: var(--text);
       margin: 8px 8px 6px; border-top: 0; padding-top: 0; }
-    body.lyr-full #qlist .qsec.rec { margin-top: 20px; }
-    body.lyr-full #qlist > .qnow, body.lyr-full #qlist > .qitem.cur { display: none; }   /* lo que suena ya esta a la izquierda */
+    body.pw #qlist .qsec.rec { margin-top: 20px; }
+    body.pw #qlist > .qnow, body.pw #qlist > .qitem.cur { display: none; }   /* lo que suena ya esta a la izquierda */
   }
-  @media (max-width: 820px) { #lyricsFull { display: none; } }
+  /* ---------- PC: ventana de reproduccion (la letra convertida en una ventana como la de Apple Music) ----------
+     arriba: minirreproductor | letra · portada · cola | pantalla completa. Al pie, el mismo #player. Se puede ensanchar
+     arrastrando el borde izquierdo; en pantalla completa la portada y los controles van a la izquierda */
+  .pwseg, #pwMini { display: none; }
+  .pw-ghost { position: fixed; z-index: 5; pointer-events: none; border: 1px solid rgb(255 255 255 / .12); border-radius: 18px;
+    background: var(--grain), var(--glass); backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 20px 55px rgb(0 0 0 / .6); }
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
+    body.pw #lyricsPanel .lhead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+      padding: 12px 14px 6px; position: relative; z-index: 3; }
+    body.pw #lyricsPanel .lmeta, body.pw #lyricsClose { display: none; }
+    body.pw #pwMini { display: grid; place-items: center; justify-self: start; grid-column: 1; }
+    body.pw #lyricsPanel .lbtns { justify-self: end; grid-column: 3; }
+    body.pw #lyricsPanel .lhead button#pwMini, body.pw #lyricsPanel .lhead #lyricsFull { width: 34px; height: 34px; font-size: 1.25rem; display: grid; place-items: center;
+      border-radius: 50%; corner-shape: round; color: rgb(255 255 255 / .78); transition: background .2s, color .2s; }
+    body.pw #lyricsPanel .lhead button#pwMini:hover, body.pw #lyricsPanel .lhead #lyricsFull:hover { color: #fff; background: rgb(255 255 255 / .12); }
+    body.pw .pwseg { display: flex; grid-column: 2; gap: 2px; padding: 3px; border-radius: 999px; corner-shape: round;
+      background: var(--grain), rgb(255 255 255 / .1); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .22), 0 6px 18px rgb(0 0 0 / .18);
+      backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+    body.pw #lyricsPanel .pwseg button { width: 42px; height: 30px; padding: 0; display: grid; place-items: center; font-size: 1.15rem;
+      border-radius: 999px; corner-shape: round; color: rgb(255 255 255 / .72); transition: background .25s, color .25s; }
+    body.pw #lyricsPanel .pwseg button:hover { color: #fff; }
+    body.pw #lyricsPanel .pwseg button.on { color: #fff; background: rgb(255 255 255 / .2); }
+    body.pw #lyricsPanel .resizer { background: none; }
+    body.pw #lyricsPanel .resizer:hover, body.pw #lyricsPanel .resizer.drag { background: linear-gradient(90deg, rgb(255 255 255 / .16), transparent); }
+    /* ventana (no pantalla completa): contenido arriba, controles al pie */
+    body.pw:not(.lyr-full) .lmain { flex-direction: column; }
+    body.pw:not(.lyr-full) .lside { display: flex; flex-direction: column; flex: none; order: 2; position: static; padding: 8px 22px 16px; z-index: 2; }
+    body.pw:not(.lyr-full) .lside > :not(#lctl):not(#lcover) { display: none; }
+    body.pw:not(.lyr-full) #lbody { flex: 1; padding: 0 26px; }
+    body.pw:not(.lyr-full) #lcover { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--pwctl, 220px) + 70px); z-index: 0;
+      object-fit: cover; border-radius: 0; box-shadow: none; pointer-events: none; opacity: 0; transform: scale(1.05);
+      -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .45) 82%, transparent 100%);
+              mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .45) 82%, transparent 100%);
+      transition: opacity .45s ease, transform .7s cubic-bezier(.32,.72,0,1); }
+    body.pw.pw-art:not(.lyr-full) #lcover { opacity: 1; transform: none; }
+    /* modo portada: la letra se aparta */
+    body.pw #lbody { transition: opacity .5s ease .08s, transform .75s cubic-bezier(.32, .72, 0, 1) .08s, filter .5s ease .08s; }
+    body.pw.pw-art #lbody { opacity: 0; transform: scale(.98); filter: blur(10px); pointer-events: none;
+      transition: opacity .24s ease, transform .32s cubic-bezier(.5, 0, .75, 0), filter .24s ease; }
+    body.lyr-full.pw-art .lside, body.lyr-full.pw-art #lyricsPanel.nolyr .lside { transform: translateX(28vw); }
+    /* cola dentro de la ventana: entre la cabecera y los controles */
+    body.pw:not(.lyr-full) #queue { z-index: 8; top: var(--pwq-top, 70px); bottom: var(--pwq-bot, 240px); right: 22px; left: auto;
+      width: var(--lyrics-w) !important; padding: 0 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+      backdrop-filter: none; -webkit-backdrop-filter: none; transform: none; filter: none; opacity: 1; transition: visibility 0s; }
+    body.pw.lyr-q .npq-from:not([hidden]) { display: flex; }
+    body.pw .npq-from { align-items: center; gap: 12px; padding: 4px 8px 14px; flex: none; }
+    body.pw .npq-from .nfi { width: 44px; height: 44px; flex: none; border-radius: calc(8px * var(--sq, 1)); corner-shape: squircle;
+      background: rgb(255 255 255 / .14); display: grid; place-items: center; font-size: 1.35rem; color: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / .2); }
+    body.pw .npq-from .nfi.liked { background: linear-gradient(135deg, #ff5f8d, #d6246e); }
+    body.pw .npq-from div { min-width: 0; }
+    body.pw .npq-from small { display: block; font-size: .76rem; color: rgb(255 255 255 / .62); }
+    body.pw .npq-from b { display: block; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.lyr-full #queue > .npq-from { width: min(560px, 100%); margin-inline: auto; }
+    /* pantalla completa: la pastilla sobre la columna de la letra; sin minirreproductor */
+    body.lyr-full #pwMini { visibility: hidden; }
+    body.lyr-full .lside > .lst, body.lyr-full .lside > .lsa { display: none; }
+    body.lyr-full .pwseg { position: absolute; top: 18px; left: calc(42% + (58% - 6vw) / 2); translate: -50% 0; }
+    body.dtapp.lyr-full .pwseg { top: 40px; }
+  }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) { #lyricsFull { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     .lline, .lgap, .lsrc, .lw, .lin, .lgi { transition: none !important; }
     .lin { animation: none; }
@@ -1502,7 +1572,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .hdots button.done::after { transform: scaleX(1); opacity: .55; transition: opacity .4s; }
   .hdots button.on::after { animation: hprog var(--hdur, 7s) linear both; }
   @keyframes hprog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @media (max-width: 820px) { #hbg, .hhero { display: none; } }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) { #hbg, .hhero { display: none; } }
   @media (prefers-reduced-motion: reduce) { .hdots button.on::after { animation: none; transform: scaleX(1); } }
   .home-sec { margin: 6px 0 20px; }
   .home-sec h3 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 12px; }
@@ -1518,7 +1588,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .ag-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
   .ag-tools .cb-qbox { flex: 0 1 240px; width: 240px; }
   .ag-empty { padding: 40px 0; text-align: center; color: var(--muted); }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     .ag-head { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 18px; }
     .ag-tt { flex-direction: column; align-items: flex-start; gap: 2px; }
     .ag-art { font-size: .95rem; }
@@ -1547,7 +1617,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                 background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .shufbtn.on::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px;
                        border-radius: 50%; corner-shape: round; background: var(--accent); }
-  @media (max-width: 820px) {   /* aleatorio a la derecha, como Spotify (el bloque de texto ocupa todo el ancho) */
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {   /* aleatorio a la derecha, como Spotify (el bloque de texto ocupa todo el ancho) */
     .col-hero > div:last-child { align-self: stretch; width: 100%; box-sizing: border-box; }
     .col-actions .shufbtn { margin-left: auto; }
   }
@@ -1689,14 +1759,14 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   /* las vistas y sus bloques viven siempre en su propia capa: al terminar una animacion de entrada el navegador las
      devolvia a la capa de la pagina y la repintaba entera, y durante ese fotograma desaparecian los textos y las
      animaciones de carga (solo se veian los botones). will-change: opacity no cambia el posicionamiento */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     #artistView, #collectionView, #gridView, #homeView, #artistView > *, #collectionView > .col-hero,
     #collectionView > .col-top, #collectionView > .col-bar, #collectionView > ul.ctracks,
     #artistView .artist-hero2 .info > * { will-change: opacity; }   /* (la lista desaparecia 2 fotogramas al acabar su fundido) */
   }
   /* en la copia nada vuelve a animarse (las filas reiniciaban su entrada y la copia salia vacia) */
   .nav-snap *, .nav-snap *::before, .nav-snap *::after { animation: none !important; transition: none !important; }
-  @media (max-width: 820px) { .nav-snap .abg-snap::after { background: linear-gradient(to bottom, rgb(6 6 8 / .15) 0%, rgb(6 6 8 / 0) 30%, rgb(6 6 8 / .3) 100%); } }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) { .nav-snap .abg-snap::after { background: linear-gradient(to bottom, rgb(6 6 8 / .15) 0%, rgb(6 6 8 / 0) 30%, rgb(6 6 8 / .3) 100%); } }
   .artist-hero2 .sk-bio { display: flex; flex-direction: column; justify-content: space-evenly; height: 3em; }
   .artist-hero2 .sk-bio .ln { display: block; height: 10px; border-radius: 5px; width: 92%; }
   .artist-hero2 .sk-bio .ln + .ln { width: 64%; }
@@ -1816,7 +1886,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv .np-art, #npv .np-info { transition: opacity .34s ease, transform .5s cubic-bezier(.22,.8,.24,1); }
   #npv.hdr .np-art, #npv.hdr .np-info { opacity: 0; transform: translateY(-18px) scale(.97); pointer-events: none; }
   #npv.hdr .np-art { transform: scale(1.06); }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     /* el panel de letra de siempre, sin su cabecera ni su fondo, encajado bajo la cabecera de la vista */
     body.np-lyr #lyricsPanel { top: var(--npl-top, 120px); bottom: var(--npq-bot, 280px); height: auto; background: transparent; transform: translateY(14px); border: 0; box-shadow: none;
       -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 40px), transparent 100%);
@@ -1978,6 +2048,31 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv .np-side { width: 44px; height: 44px; font-size: 1.35rem; color: rgb(255 255 255 / .62); border-radius: 50%; corner-shape: round; transition: background .25s, color .25s; }
   #npv .np-side.on { color: rgb(0 0 0 / .78); background: rgb(255 255 255 / .82); }
   #npv .np-side.shufbtn::after { display: none; }
+  /* telefono en horizontal (como Apple Music): la portada ocupa la mitad izquierda y se funde hacia la derecha;
+     titulo, botones, progreso y transporte en una columna centrada a la derecha. Letra y cola, en la mitad izquierda */
+  @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    #npv { display: grid; grid-template-columns: 47% minmax(0, 1fr); grid-template-rows: 1fr auto auto auto auto 1fr;
+           padding: calc(6px + var(--sat)) calc(26px + env(safe-area-inset-right, 0px)) calc(8px + var(--sab)) 0; column-gap: 4vw; }
+    #npv .np-top { left: 47%; right: 0; }
+    #npv .np-art { grid-column: 1; grid-row: 1 / -1; max-height: none; height: auto; align-self: stretch;
+                   margin: calc(-6px - var(--sat)) 0 calc(-8px - var(--sab)) 0; }
+    #npv #npCover, #npv #npPeek { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 62%, rgb(0 0 0 / .5) 82%, transparent 100%);
+                                          mask-image: linear-gradient(90deg, #000 0, #000 62%, rgb(0 0 0 / .5) 82%, transparent 100%); }
+    #npv .np-info, #npv .np-row, #npv .np-seek, #npv .np-transport { grid-column: 2; width: 100%; max-width: 440px; justify-self: center; }
+    #npv .np-info { grid-row: 2; margin-top: 0; }
+    #npv .np-row { grid-row: 3; margin-top: 16px; }
+    #npv .np-seek { grid-row: 4; margin-top: 16px; }
+    #npv .np-transport { grid-row: 5; margin-top: 6px; }
+    #npv #npTitle { font-size: 1.2rem; } #npv #npArtist { font-size: .98rem; }
+    #npv .np-circ, #npv .np-mid { height: 42px; } #npv .np-circ { width: 42px; font-size: 1.15rem; }
+    #npv .np-transport .np-nav { font-size: 2rem; }
+    #npv #npToggle { width: 58px; height: 58px; font-size: 2.9rem; }
+    #npv.hdr .np-art { transform: scale(1.04); }
+    #npv.hdr .np-info { transform: none; }
+    #npv .np-art::after { display: none; }
+    body.np-lyr #lyricsPanel, body.np-q #queue { top: calc(14px + var(--sat)) !important; bottom: calc(14px + var(--sab)) !important;
+      left: calc(10px + env(safe-area-inset-left, 0px)) !important; right: auto !important; width: calc(47% - 10px) !important; }
+  }
 
   /* hoja inferior (temporizador): sube desde abajo; se cierra tocando fuera, deslizando o con Esc */
   .bsheet { position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center;
@@ -1994,7 +2089,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .bsheet.open .bs-panel { transform: none; }
   .bsheet.open { backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); background: rgb(0 0 0 / .34); }
   /* PC: tarjeta flotante centrada (no una hoja pegada abajo) */
-  @media (min-width: 821px) {
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
     .bsheet { align-items: center; }
     .bs-panel { border-radius: calc(22px * var(--sq, 1)); padding-bottom: 16px; transform: translateY(24px) scale(.94); opacity: 0;
                 transition: transform .52s var(--spring, cubic-bezier(.16,1,.3,1)), opacity .2s ease; }
@@ -2044,7 +2139,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .pdev[hidden] { display: none; }
   .pdev i { font-size: .82rem; flex: none; }
   .np-src.cx { color: var(--accent); }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     /* movil: titulo y artista en una linea y el dispositivo debajo (misma altura de mini player) */
     body.cx-remote #player .now .meta .a { display: none; }
     body.cx-remote #ptitle::after { content: " • " attr(data-art); color: var(--muted); font-weight: 500; }
@@ -2075,7 +2170,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #gateAlt[hidden] { display: none; }
 
   #mnav, #mUser, #mAdd { display: none; }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     html, body, main { overflow-x: hidden; }
     /* filas de canciones: artista / album del subtitulo no son enlaces (al tocar suena la cancion; para navegar,
        "Ir al artista" / "Ir al álbum" en el menu ...) */
@@ -2334,7 +2429,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   /* RENDIMIENTO movil: backdrop-filter encima de listas que hacen scroll obliga a re-difuminar lo de debajo en
      cada frame (lo que mas tironea en Android): los botones flotantes pequenos van casi opacos. La barra de
      reproduccion y la de busqueda SI llevan cristal con grano */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     .back-fab, #mUser, body[data-mv="lib"] #mAdd, #iosBack.on {
       backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
     #mUser, body[data-mv="lib"] #mAdd, #iosBack.on { background: var(--grain), rgb(24 24 30 / .94); }
@@ -2643,12 +2738,12 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .alat .ln { height: 11px; border-radius: 6px; }
   .ccard.alat.sk { cursor: default; }
   .ccard.alat.sk:hover { background: none; }
-  @media (min-width: 821px) {
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
     .ctracks.withpic.atop .ctrack { grid-template-columns: 42px minmax(0, 1fr) minmax(0, auto) 30px 26px 48px 26px; }
     .ctracks.atop .cidx { display: none; }
   }
-  @media (max-width: 1080px) and (min-width: 821px) { .a-grid { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 820px) {
+  @media (max-width: 1080px) and (min-width: 821px) and (pointer: fine), (max-width: 1080px) and (min-width: 821px) and (min-height: 501px) { .a-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     .artist-hero2 .info { display: flex; flex-direction: column; }
     .ah-row { display: contents; }
     .artist-hero2 h1 { order: 0; text-align: center; font-size: 2.2rem; }
@@ -2698,6 +2793,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #boot.out canvas { transform: scale(1.35); filter: blur(6px); }   /* la onda se disuelve hacia fuera */
 </style>
 <script>
+var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   // movil: estrecho, o un telefono en horizontal (bajo y tactil)
 (() => {
   const P = {"rings": 3, "gap0": 1.3, "growth": 1, "spacing": 9, "dot": 3, "falloff": 0.45, "opFall": 0.7, "center": 0, "stagger": 1, "twist": 0, "arc": 360, "arcRot": 0, "crest": 0.7, "wavelen": 1.5, "wobble": 0.07, "lobes": 5, "sym": 0, "fg": "#f2f5f8", "bg": "#07090c"};
   // misma geometria que el laboratorio (anillos de puntos; crestas y ondulacion avanzan con la fase)
@@ -2726,7 +2822,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     return out;
   }
   const el = document.getElementById("boot"), cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
-  let perf = false; try { perf = localStorage.getItem("lightning.perf") === "1" && !matchMedia("(max-width: 820px)").matches; } catch (e) {}
+  let perf = false; try { perf = localStorage.getItem("lightning.perf") === "1" && !matchMedia(MOBQ).matches; } catch (e) {}
   const still = perf || matchMedia("(prefers-reduced-motion: reduce)").matches;   // modo rendimiento: logo quieto
   let ph = 0, last = 0, raf = 0, done = false;
   function draw() {
@@ -2866,6 +2962,12 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
 <div id="lyricsPanel" class="sidepanel" aria-label="Letra">
   <canvas class="lbg" width="48" height="48" aria-hidden="true"></canvas>
   <div class="lhead">
+    <button id="pwMini" aria-label="Minirreproductor"><i class="ph ph-square-half-bottom"></i></button>
+    <div class="pwseg" role="tablist">
+      <button data-m="lyr" aria-label="Letra"><i class="ph ph-chat-centered-text"></i></button>
+      <button data-m="art" aria-label="Reproduciendo"><i class="ph-fill ph-music-note"></i></button>
+      <button data-m="q" aria-label="Cola"><i class="ph ph-list-bullets"></i></button>
+    </div>
     <div class="lmeta"><img id="lthumb" alt=""><div><div class="lt" id="ltit" data-i18n>Letra</div><div class="ls" id="lsong"></div></div></div>
     <div class="lbtns">
       <button id="lyricsFull" aria-label="Pantalla completa"><i class="ph ph-arrows-out-simple"></i></button>
@@ -6888,7 +6990,7 @@ function openVersions(it) {
 function closeVersions(viaNav, fromPop, fromY) {
   const m = $("vermodal"); if (m.hidden || m._closing) return;
   m._closing = true;
-  const box = m.querySelector(".gbox"), mob = matchMedia("(max-width: 820px)").matches;
+  const box = m.querySelector(".gbox"), mob = matchMedia(MOBQ).matches;
   const y0 = fromY || 0;
   const an = box.animate(mob
     ? [{ transform: `translateY(${y0}px)` }, { transform: "translateY(105%)" }]
@@ -6911,7 +7013,7 @@ function closeVersions(viaNav, fromPop, fromY) {
   const m = $("vermodal"), box = m.querySelector(".gbox"), grid = $("verGrid");
   let y0 = null, dy = 0, t0 = 0, drag = false;
   box.addEventListener("touchstart", (e) => {
-    if (!matchMedia("(max-width: 820px)").matches || e.touches.length !== 1) { y0 = null; return; }
+    if (!matchMedia(MOBQ).matches || e.touches.length !== 1) { y0 = null; return; }
     if (!e.target.closest(".verhead") && grid.scrollTop > 0) { y0 = null; return; }
     y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); drag = false;
   }, { passive: true });
@@ -7802,7 +7904,7 @@ function navFly(src) {
 // animaciones tiene que compilar y preparar todo eso, y la primera transicion se quedaba quieta y saltaba (o parpadeaba).
 // iOS lo tiene listo de antemano; aqui se hace un ensayo invisible (1 % de opacidad) al abrir la app y al volver a ella
 function navWarm() {
-  if (!matchMedia("(max-width: 820px)").matches || navWarm._on) return;
+  if (!matchMedia(MOBQ).matches || navWarm._on) return;
   const src = [...document.querySelectorAll("main img[src]")].map(i => i.currentSrc || i.src).find(u => /^https?:/.test(u));
   if (!src) return;
   navWarm._on = 1;
@@ -8734,10 +8836,10 @@ $("likedHero").querySelector(".covplay").onclick = () => {
 };
 function syncMnav(v) {
   document.body.dataset.mv = v;
-  mlibQMode(v === "lib" && matchMedia("(max-width: 820px)").matches);   // permite CSS por vista en movil (p.ej. ocultar topbar en collection)
+  mlibQMode(v === "lib" && matchMedia(MOBQ).matches);   // permite CSS por vista en movil (p.ej. ocultar topbar en collection)
   // movil: el campo de busqueda enfocado (autofocus al abrir) cuenta como "escribiendo" y la barra nunca
   // se escondia al hacer scroll; fuera de Buscar se suelta el foco
-  if (v !== "buscar" && document.activeElement === $("q") && matchMedia("(max-width: 820px)").matches) $("q").blur();
+  if (v !== "buscar" && document.activeElement === $("q") && matchMedia(MOBQ).matches) $("q").blur();
   document.querySelectorAll("#mnav button").forEach(b => b.classList.toggle("active", b.dataset.mv === v
     || (v === "descargas" && b.dataset.mv === "home" && offActive())));
   const mu = $("mUser");
@@ -8868,7 +8970,7 @@ function recentTile(e) {
 }
 // al volver a Inicio: solo la cuadricula de Recientes se pone al dia (el resto de Inicio no se re-descarga)
 function refreshRecentGrid() {
-  if (!matchMedia("(max-width: 820px)").matches) return;
+  if (!matchMedia(MOBQ).matches) return;
   const g = document.querySelector("#homeView .rgrid"), tiles = recentTiles();
   if (!tiles.length) return;
   // primera reproduccion (no existia la seccion) o Inicio se pinto sin semilla ("Reproduce tu primera
@@ -9005,7 +9107,7 @@ function renderHome(force) {
   _homeSeedId = seedId;
   hv.innerHTML = "";
   const recents = getRecents();
-  const tiles = matchMedia("(max-width: 820px)").matches ? recentTiles() : null;
+  const tiles = matchMedia(MOBQ).matches ? recentTiles() : null;
   if (!tiles) heroBuild(hv);
   if (tiles && tiles.length) {
     const sec = document.createElement("section"); sec.className = "home-sec";
@@ -9047,7 +9149,7 @@ function focusSearch() {
   q.focus({ preventScroll: true });
 }
 // movil: si se navega por los resultados (arrastrar / desplazar), el teclado se esconde
-document.querySelector("main").addEventListener("touchmove", (e) => { if (e.target.closest && e.target.closest("#sugg")) return; if (document.activeElement === $("q") && matchMedia("(max-width: 820px)").matches) $("q").blur(); }, { passive: true });
+document.querySelector("main").addEventListener("touchmove", (e) => { if (e.target.closest && e.target.closest("#sugg")) return; if (document.activeElement === $("q") && matchMedia(MOBQ).matches) $("q").blur(); }, { passive: true });
 // re-clic en Inicio = refresco manual; en otras vistas el re-clic no re-renderiza
 document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => {
   if (b.dataset.view !== view) setView(b.dataset.view);
@@ -9492,7 +9594,7 @@ if (!IS_APP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
 }
 function openUserMenu(btn) {
   const r = btn.getBoundingClientRect();
-  const perfItem = matchMedia("(max-width: 820px)").matches ? [] :
+  const perfItem = matchMedia(MOBQ).matches ? [] :
     [[PERF.on ? "ph-fill ph-check-circle" : "ph-power", PERF.on ? "Modo rendimiento: activado" : "Modo rendimiento", () => setPerf(!PERF.on)]];
   showMenu([
     ...perfItem,
@@ -10938,13 +11040,13 @@ function togglePanel(panel, btn, onOpen) {
   if (open && onOpen) onOpen();
 }
 $("queueBtn").onclick = () => {
-  if (document.body.classList.contains("lyr-full")) return lyrQ(!document.body.classList.contains("lyr-q"));
+  if (pwOpen("q")) return;   // PC: la ventana de reproduccion, con la cola
   togglePanel($("queue"), $("queueBtn"), () => { qMode = "queue"; renderQueue(); });
 };
 // letra a pantalla completa (PC): la cola ocupa el sitio de la letra, sin cerrar la pantalla completa
 function lyrQ(on, now) {
   const b = document.body, q = $("queue");
-  if (on && !b.classList.contains("lyr-full")) on = false;
+  if (on && !b.classList.contains("lyr-full") && !b.classList.contains("pw")) on = false;
   if (on === b.classList.contains("lyr-q")) return;
   clearTimeout(lyrQ._t);
   b.classList.toggle("lyr-q", on); $("queueBtn").classList.toggle("on", on);
@@ -10967,7 +11069,7 @@ let _topTimer, _lastY = 0, _topHover = false;
 function _topBusy() { return _topHover || document.activeElement === $("q"); }
 const _topFixed = () => view === "buscar" || view === "home";   // buscar + inicio: topbar siempre visible
 // movil: arriba del todo la barra (con avatar y +) no se esconde por inactividad; solo al bajar
-const _atTopMobile = () => _main.scrollTop <= 4 && matchMedia("(max-width: 820px)").matches;
+const _atTopMobile = () => _main.scrollTop <= 4 && matchMedia(MOBQ).matches;
 function showTop() { _topbar.classList.remove("hidden"); clearTimeout(_topTimer); if (!_topFixed()) _topTimer = setTimeout(() => { if (!_topBusy() && !_atTopMobile()) _topbar.classList.add("hidden"); }, 3000); }
 function hideTop() { if (_topFixed() || _topBusy()) return; _topbar.classList.add("hidden"); clearTimeout(_topTimer); }
 _topbar.addEventListener("mouseenter", () => { _topHover = true; showTop(); });
@@ -11579,7 +11681,7 @@ document.body.classList.toggle("dj-off", DJ_OFF);
 const PERF = { on: false };
 const FLUIDS = [];   // fondos animados vivos: se paran y reanudan al cambiar el modo
 function setPerf(on, quiet) {
-  PERF.on = !!on && !matchMedia("(max-width: 820px)").matches;
+  PERF.on = !!on && !matchMedia(MOBQ).matches;
   document.body.classList.toggle("perf", PERF.on);
   try { localStorage.setItem("lightning.perf", PERF.on ? "1" : "0"); } catch (e) {}
   if (PERF.on) {
@@ -11911,31 +12013,120 @@ document.addEventListener("pointermove", e => {
   lTilt(cl((e.clientX - cx) / (innerWidth / 2)), cl((e.clientY - cy) / (innerHeight / 2)));
 }, { passive: true });
 document.documentElement.addEventListener("mouseleave", () => lTilt(0, 0));
+/* ---------- PC: ventana de reproduccion ----------
+   La letra de siempre hecha ventana (como Apple Music): arriba minirreproductor | letra · portada · cola | pantalla
+   completa; al pie el mismo #player (movido, ya conectado). La barra de abajo se transforma en la ventana y al
+   cerrarla (minirreproductor) la ventana vuelve a ser la barra */
+const PW = { m: "lyr", busy: 0 };
+const pwOn = () => document.body.classList.contains("pw");
+const _pwRM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pwMeasure() {
+  if (!pwOn()) return;
+  const lp = $("lyricsPanel"), r = lp.getBoundingClientRect(), st = document.documentElement.style;
+  const h = lp.querySelector(".lhead").getBoundingClientRect(), sd = lp.querySelector(".lside").getBoundingClientRect();
+  if (!r.height) return;
+  st.setProperty("--pwq-top", Math.round(h.bottom + 2) + "px");
+  st.setProperty("--pwq-bot", Math.round(innerHeight - sd.top + 2) + "px");
+  st.setProperty("--pwctl", Math.round(r.bottom - sd.top) + "px");
+}
+{ const ro = new ResizeObserver(() => pwMeasure()); ro.observe($("lyricsPanel")); ro.observe(document.querySelector("#lyricsPanel .lside")); }
+function pwMode(m) {
+  PW.m = m;
+  document.body.classList.toggle("pw-art", m === "art");
+  document.querySelectorAll(".pwseg button").forEach(x => { const on = x.dataset.m === m; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
+  lyrQ(m === "q");
+  requestAnimationFrame(pwMeasure);
+}
+// la barra (o la ventana) como tarjeta vacia que cambia de sitio y tamano: el puente entre las dos
+function pwGhost(a, z, ra, rz) {
+  const g = document.createElement("div"); g.className = "pw-ghost"; document.body.appendChild(g);
+  const box = (r, rad) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad + "px" });
+  g.animate([box(a, ra), box(z, rz)], { duration: 560, easing: "cubic-bezier(.32,.72,0,1)", fill: "both" });
+  return g;
+}
+function pwOpen(m = PW.m) {
+  if (matchMedia(MOBQ).matches || !current) return false;
+  if (pwOn()) { pwMode(m); return true; }
+  const b = document.body, lp = $("lyricsPanel");
+  const bar = player.classList.contains("show") && player.parentNode === _plHome[0] ? player.getBoundingClientRect() : null;
+  $("queue").classList.remove("show"); $("queueBtn").classList.remove("on");
+  lp.style.transition = "none";
+  b.classList.add("pw");
+  $("lctl").appendChild(player);
+  lp.classList.add("show"); $("lyricsBtn").classList.add("on");
+  pwMode(m); loadLyrics();
+  const r1 = lp.getBoundingClientRect();
+  lp.offsetWidth; lp.style.transition = "";
+  pwMeasure();
+  if (bar && !_pwRM()) {
+    const g = pwGhost(bar, r1, 18, 22);
+    lp.animate([{ opacity: 0, transform: "translateY(10px) scale(.985)" }, { opacity: 1, transform: "none" }],
+               { duration: 340, delay: 230, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" });
+    setTimeout(() => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished.then(() => g.remove()), 560);
+  }
+  return true;
+}
+function pwClose(instant) {
+  if (!pwOn() || PW.busy) return;
+  const b = document.body, lp = $("lyricsPanel");
+  const r1 = lp.getBoundingClientRect();
+  const done = () => {
+    if (b.classList.contains("lyr-full")) { b.classList.remove("lyr-full"); lyrFull(false); }
+    b.classList.remove("pw", "pw-art");
+    lyrQ(false, true);
+    _plHome[0].insertBefore(player, _plHome[1]);
+    lp.style.transition = "none"; lp.classList.remove("show"); $("lyricsBtn").classList.remove("on");
+    lp.offsetWidth; lp.style.transition = "";
+  };
+  if (instant || _pwRM() || b.classList.contains("lyr-full") || !r1.height) { done(); return; }
+  PW.busy = 1;
+  const g = pwGhost(r1, r1, 22, 22);
+  lp.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.985)" }], { duration: 170, easing: "ease-in", fill: "forwards" }).finished.then(() => {
+    player.style.visibility = "hidden";
+    done(); lp.getAnimations().forEach(a => a.cancel());
+    const r0 = player.getBoundingClientRect();
+    g.getAnimations().forEach(a => a.cancel()); g.remove();
+    const g2 = pwGhost(r1, r0, 22, 18);
+    setTimeout(() => {
+      player.style.visibility = "";
+      player.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+      g2.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => g2.remove());
+      PW.busy = 0;
+    }, 520);
+  });
+}
+$("pwMini").onclick = () => pwClose();
+document.querySelectorAll(".pwseg button").forEach(x => x.onclick = () => pwMode(x.dataset.m));
 function lyrFull(on) {
-  if (on && innerWidth <= 820) on = false;   // movil: el panel ya es pantalla completa
+  if (on && matchMedia(MOBQ).matches) on = false;   // movil: el panel ya es pantalla completa
   if (!on) {   // la proxima vez empieza recta
     cancelAnimationFrame(LTILT.raf); Object.assign(LTILT, { x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
     const s = document.querySelector(".lside"); s.style.removeProperty("--lrx"); s.style.removeProperty("--lry");
   }
-  if (!on) lyrQ(false, true);
+  if (on && !pwOn()) pwOpen(PW.m);   // la pantalla completa es la ventana de reproduccion en grande
+  if (!on && !pwOn()) lyrQ(false, true);
   document.body.classList.toggle("lyr-full", on);
   // la barra de abajo desaparece: sus controles (los mismos, ya conectados) pasan bajo la portada
   if (on && player.parentNode !== $("lctl")) $("lctl").appendChild(player);
-  else if (!on && player.parentNode === $("lctl")) _plHome[0].insertBefore(player, _plHome[1]);
+  else if (!on && !pwOn() && player.parentNode === $("lctl")) _plHome[0].insertBefore(player, _plHome[1]);
+  requestAnimationFrame(pwMeasure);
   $("lyricsFull").querySelector("i").className = "ph " + (on ? "ph-arrows-in-simple" : "ph-arrows-out-simple");
   $("lyricsFull").setAttribute("aria-label", t(on ? "Salir de pantalla completa" : "Pantalla completa"));
 }
-$("lyricsBtn").onclick = () => togglePanel($("lyricsPanel"), $("lyricsBtn"), loadLyrics);
+$("lyricsBtn").onclick = () => { if (!pwOpen("lyr")) togglePanel($("lyricsPanel"), $("lyricsBtn"), loadLyrics); };
 $("lyricsClose").onclick = () => { $("lyricsPanel").classList.remove("show"); $("lyricsBtn").classList.remove("on"); lyrFull(false); };
 $("lyricsFull").onclick = () => lyrFull(!document.body.classList.contains("lyr-full"));
 // el panel se cierra por otra via (la cola, el karaoke, el boton Letra de la barra) o la ventana se estrecha:
 // la barra vuelve a su sitio
-new MutationObserver(() => { if (!$("lyricsPanel").classList.contains("show")) lyrFull(false); })
+new MutationObserver(() => { if (!$("lyricsPanel").classList.contains("show")) { if (pwOn()) pwClose(true); else lyrFull(false); } })
   .observe($("lyricsPanel"), { attributes: true, attributeFilter: ["class"] });
-addEventListener("resize", () => { if (innerWidth <= 820 && document.body.classList.contains("lyr-full")) lyrFull(false); });
+addEventListener("resize", () => {
+  if (!matchMedia(MOBQ).matches) return;
+  if (pwOn()) pwClose(true); else if (document.body.classList.contains("lyr-full")) lyrFull(false);
+});
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || !document.body.classList.contains("lyr-full") || document.querySelector(".bsheet.open, #ctxmenu.show")) return;
-  if (document.body.classList.contains("lyr-q")) lyrQ(false); else lyrFull(false);   // primero se cierra la cola
+  lyrFull(false);   // vuelve a la ventana, en el mismo modo
 });
 
 /* ---------- UI de tiempo (rAF: el motor Web Audio no emite timeupdate) ---------- */
@@ -12218,7 +12409,7 @@ seek.addEventListener("change", () => { if (audio.duration) audio.currentTime = 
    Se abre tocando el mini player. Transicion de elemento compartido (FLIP): cover, titulo y artista
    salen de su posicion en el mini player y crecen hasta su sitio; la hoja se expande desde el rect
    del mini player (clip-path). Los controles son espejo de los del player (misma logica, misma cola). */
-const npv = $("npv"), _mqMobile = matchMedia("(max-width: 820px)");
+const npv = $("npv"), _mqMobile = matchMedia(MOBQ);
 var npOpen = false, _npAnims = [], _npReplace = false, _npCloseKind = null, npSeeking = false;   // var: refreshLikeUI/paintPlayer los leen al cargar, antes de este bloque
 const NP_EASE = "cubic-bezier(.22,.8,.24,1)", NP_MS = 420;
 // la cover del feed suele venir a 60-120px: pide una version grande (googleusercontent/ggpht admiten =wN-hN / =sN)
@@ -13462,7 +13653,7 @@ setView("home", false);   // Inicio = ventana principal (al final: tras definir 
 offInit();
 // escritorio: la busqueda lista para escribir al abrir (antes `autofocus` en el HTML). En movil NO: sacaba
 // el teclado y el campo enfocado cuenta como "escribiendo", asi la barra nunca se escondia al hacer scroll
-if (!matchMedia("(max-width: 820px)").matches) $("q").focus();
+if (!matchMedia(MOBQ).matches) $("q").focus();
 // app Capacitor: boton fisico "atras" de Android navega el historial de la app
 if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App) {
   Capacitor.Plugins.App.addListener("backButton", () => {

@@ -825,7 +825,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .pin-wrap { position: relative; display: block; line-height: 0; flex: none; }
   .pin-act { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; corner-shape: round;
              display: grid; place-items: center; font-size: .8rem; line-height: 1; color: #fff; background: rgb(28 28 34 / .94);
-             box-shadow: 0 0 0 2px var(--bg), 0 4px 10px rgb(0 0 0 / .4); pointer-events: none; }
+             box-shadow: 0 0 0 2px var(--bg), 0 4px 10px rgb(0 0 0 / .4); pointer-events: none; z-index: 2; }
   .lib-item .pin-act { width: 15px; height: 15px; right: -4px; bottom: -4px; box-shadow: 0 0 0 1.5px #121217; }
   .pin-act > i { font-size: .8rem !important; line-height: 1; }
   .lib-item .pinic, .lib-item .dlic { font-size: .8rem; }   /* (los iconos del menu lateral van a 1.25rem) */
@@ -1009,9 +1009,23 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
      play sin circulo, progreso y volumen finos y neutros. Aleatorio, repetir, playlist, temporizador y DJ pasan al
      menu "..." (tambien en la letra a pantalla completa) */
   @media (min-width: 821px) {
-    #shuffle, #repeat, #addpl, #sleep, #djBtn { display: none !important; }
+    #addpl, #sleep, #djBtn { display: none !important; }
     #pMore { display: grid; }
-    #pMore.on { color: var(--accent); }   /* aleatorio / repetir / temporizador / DJ activos */
+    #pMore.on { color: var(--accent); }   /* temporizador / DJ activos */
+    .transport #shuffle, .transport #repeat { font-size: 1.15rem; color: rgb(255 255 255 / .62); }
+    .transport #shuffle:hover, .transport #repeat:hover { color: var(--text); }
+    .transport #shuffle.on, .transport #repeat.on { color: var(--accent); }
+    /* derecha en una fila: ... | me gusta | dispositivos | volumen | letra | cola. Al pasar por el volumen la barra
+       se despliega hacia la derecha encima del hueco de letra y cola, que se apartan (no se mueve nada mas) */
+    .right { flex-direction: row; align-items: center; justify-content: flex-end; }
+    .right-icons .vol-row { position: relative; gap: 0; align-self: stretch; }
+    .vol-row #muteBtn { padding: 6px; display: grid; place-items: center; transition: color .2s; }
+    .vol-row:hover #muteBtn { color: var(--text); }
+    .right-icons #vol { position: absolute; left: 100%; top: 50%; translate: 0 -50%; width: 0; opacity: 0; pointer-events: none;
+      transition: width .45s cubic-bezier(.32,.72,0,1), opacity .2s ease, height .12s; }
+    .right-icons .vol-row:hover #vol, .right-icons .vol-row:focus-within #vol { width: var(--volw, 76px); opacity: 1; pointer-events: auto; }
+    .right-icons .vol-row ~ .iconbtn { transition: opacity .2s ease, scale .35s cubic-bezier(.32,.72,0,1), color .2s; }
+    .right-icons .vol-row:hover ~ .iconbtn, .right-icons .vol-row:focus-within ~ .iconbtn { opacity: 0; scale: .6; pointer-events: none; }
     .transport .main { width: auto; height: auto; padding: 2px 6px; border-radius: 0; background: none; box-shadow: none;
                        color: var(--text); font-size: 2.1rem; }
     .transport .main:hover { color: var(--text); transform: scale(1.06); }
@@ -1307,14 +1321,13 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.lyr-full .lside #player .transport .nav-btn { font-size: 1.75rem; }
     body.lyr-full .lside #player .transport .main { width: auto; height: auto; font-size: 2.9rem; background: none; color: #fff; box-shadow: none; }
     body.lyr-full .lside #player .transport .main:hover { transform: scale(1.05); color: #fff; }
-    body.lyr-full .lside #player .right { flex-direction: row-reverse; justify-content: space-between; align-items: center;
+    body.lyr-full .lside #player .right { justify-content: center; align-items: center;
       width: 100%; padding: 8px 4px 0; border-top: 1px solid rgb(255 255 255 / .08); }
     body.lyr-full .lside #player .right-icons { gap: 2px; }
     body.lyr-full .lside #player .right-icons .iconbtn { color: rgb(255 255 255 / .6); font-size: 1.15rem; }
     body.lyr-full .lside #player .right-icons .iconbtn:hover { color: #fff; }
     body.lyr-full .lside #player .right-icons .iconbtn.on { color: var(--accent); }
     body.lyr-full .lside #player .right-icons .like, body.lyr-full .lside #player .right-icons .like.on { color: #fff; }
-    body.lyr-full .lside #player #vol { width: 84px; }
     body.lyr-full #lbody { padding-right: 6vw; }
     body.lyr-full .lline { font-size: clamp(1.8rem, 2.4vw + .5rem, 2.9rem); }
     /* aqui ya se esta viendo la letra y se sale con el boton de pantalla completa: sin "Letra" ni X */
@@ -3222,17 +3235,17 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     <div class="right">
       <div class="right-icons">
         <button id="djBtn" class="iconbtn djbtn" aria-label="DJ Lara" hidden><i class="ph-fill ph-radio"></i></button>
-        <button id="like" class="iconbtn like" aria-label="Me gusta"><i class="ph ph-heart"></i></button>
         <button id="addpl" class="iconbtn" aria-label="Añadir a playlist"><i class="ph ph-list-plus"></i></button>
-        <button id="devBtn" class="iconbtn" aria-label="Dispositivos"><i class="ph ph-devices"></i></button>
-        <button id="lyricsBtn" class="iconbtn" aria-label="Letra"><i class="ph ph-chat-centered-text"></i></button>
-        <button id="queueBtn" class="iconbtn" aria-label="Cola"><i class="ph ph-list-bullets"></i></button>
         <button id="sleep" class="iconbtn" aria-label="Temporizador"><i class="ph ph-moon"></i></button>
         <button id="pMore" class="iconbtn pmore" aria-label="Más opciones"><i class="ph ph-dots-three-outline"></i></button>
-      </div>
-      <div class="vol-row" id="volRow">
-        <i id="muteBtn" class="ph ph-speaker-high" role="button" aria-label="Silenciar"></i>
-        <input id="vol" type="range" min="0" max="100" value="100" aria-label="Volumen">
+        <button id="like" class="iconbtn like" aria-label="Me gusta"><i class="ph ph-heart"></i></button>
+        <button id="devBtn" class="iconbtn" aria-label="Dispositivos"><i class="ph ph-devices"></i></button>
+        <div class="vol-row" id="volRow">
+          <i id="muteBtn" class="ph ph-speaker-high" role="button" aria-label="Silenciar"></i>
+          <input id="vol" type="range" min="0" max="100" value="100" aria-label="Volumen">
+        </div>
+        <button id="lyricsBtn" class="iconbtn" aria-label="Letra"><i class="ph ph-chat-centered-text"></i></button>
+        <button id="queueBtn" class="iconbtn" aria-label="Cola"><i class="ph ph-list-bullets"></i></button>
       </div>
     </div>
   </div>
@@ -12714,8 +12727,9 @@ function moreMenu(btn, e) {
   const opts = [
     plPickOpt(s, "ph-list-plus"),
     dlSongOpt(s),
-    ["ph-shuffle", shuffle ? "Aleatorio: activado" : "Aleatorio: desactivado", () => { setShuffle(!shuffle); syncNp(); }],
-    [repeat === "one" ? "ph-repeat-once" : "ph-repeat", rep, () => { $("repeat").click(); syncNp(); }],
+    ...(btn.id === "pMore" ? [] : [
+      ["ph-shuffle", shuffle ? "Aleatorio: activado" : "Aleatorio: desactivado", () => { setShuffle(!shuffle); syncNp(); }],
+      [repeat === "one" ? "ph-repeat-once" : "ph-repeat", rep, () => { $("repeat").click(); syncNp(); }]]),
     ["ph-moon", sleepActive() ? "Temporizador (activo)" : "Temporizador", openSleepSheet],
   ];
   if (!DJ_OFF) opts.push(["ph-radio", DJ.on ? "DJ Lara" : "Radio con DJ Lara", () => DJ.on ? djMenu(btn) : djStart(true)]);
@@ -12729,7 +12743,7 @@ $("npMore").onclick = (e) => moreMenu($("npMore"), e);
 $("pMore").onclick = (e) => moreMenu($("pMore"), e);
 // el "..." del PC se pinta de acento si hay algo activo que ya no se ve (aleatorio, repetir, temporizador, DJ)
 function syncMoreDot() {
-  $("pMore").classList.toggle("on", !!(shuffle || repeat !== "off" || sleepActive() || (window.DJ && DJ.on)));
+  $("pMore").classList.toggle("on", !!(sleepActive() || (window.DJ && DJ.on)));
 }
 setInterval(() => { if (!document.hidden) syncMoreDot(); }, 1500);
 $("npAddpl").onclick = (e) => {
@@ -12936,6 +12950,11 @@ function updateMute() { const v = audio.volume;
   $("muteBtn").className = "ph " + (v === 0 ? "ph-speaker-x" : v < .5 ? "ph-speaker-low" : "ph-speaker-high"); }
 $("muteBtn").onclick = () => { audio.volume = audio.volume > 0 ? 0 : 1; vol.value = audio.volume * 100; setFill(vol, vol.value); updateMute(); };
 // rueda del raton sobre la barra de volumen sube/baja volumen
+// PC: la barra de volumen ocupa justo el hueco de letra + cola (que se apartan al pasar el raton)
+$("volRow").addEventListener("mouseenter", () => {
+  const r = $("volRow").getBoundingClientRect(), q = $("queueBtn").getBoundingClientRect();
+  if (q.width) $("vol").style.setProperty("--volw", Math.max(60, Math.round(q.right - r.right)) + "px");
+});
 $("volRow").addEventListener("wheel", (e) => {
   e.preventDefault();
   const nv = Math.min(100, Math.max(0, +vol.value + (e.deltaY < 0 ? 5 : -5)));

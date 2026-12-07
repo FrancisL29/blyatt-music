@@ -220,6 +220,11 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   form i.search { color: var(--muted); font-size: 1.15rem; }
   input#q { flex: 1; border: none; background: transparent; color: var(--text); font-size: .95rem; outline: none; }
   input#q::placeholder { color: var(--muted); }
+  #qx { flex: none; display: grid; place-items: center; border: none; background: none; color: var(--muted); padding: 4px; margin: -4px -8px -4px -6px;
+    font-size: 1.1rem; cursor: pointer; border-radius: 50%; transition: color .15s, transform .15s; }
+  #qx[hidden] { display: none; }
+  #qx:hover { color: var(--text); }
+  #qx:active { transform: scale(.85); }
   /* sugerencias de busqueda: desplegable glass bajo el campo */
   .searchrow { position: relative; }
   #sugg { position: absolute; top: calc(100% + 8px); z-index: 6; max-height: min(62vh, 520px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
@@ -540,7 +545,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .a { font-size: .82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .exp { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 3px;
     background: var(--muted); color: #0a0a0a; font-size: .6rem; font-weight: 800; line-height: 1;
-    vertical-align: middle; flex: none; }
+    vertical-align: text-bottom; flex: none; }   /* text-bottom: centrada con las mayusculas (middle la dejaba baja) */
   .t .exp { margin-left: 7px; }
   .lnk { color: inherit; cursor: pointer; }
   .lnk:hover { color: #fff; text-decoration: underline; }
@@ -1941,7 +1946,8 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv .np-art, #npv .np-info { transition: opacity .34s ease, transform .5s cubic-bezier(.22,.8,.24,1); }
   #npv.hdr .np-art, #npv.hdr .np-info { opacity: 0; transform: translateY(-18px) scale(.97); pointer-events: none; }
   #npv.hdr .np-art { transform: scale(1.06); }
-  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  /* movil y ventana de reproduccion del PC (body.npw): np-lyr / np-q solo los pone la vista */
+  @media all {
     /* el panel de letra de siempre, sin su cabecera ni su fondo, encajado bajo la cabecera de la vista */
     body.np-lyr #lyricsPanel { top: var(--npl-top, 120px); bottom: var(--npq-bot, 280px); height: auto; background: transparent; transform: translateY(14px); border: 0; box-shadow: none;
       -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 40px), transparent 100%);
@@ -2093,7 +2099,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .np-now .nt, .np-now .na { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .np-now .nt { flex: 0 1 auto; } .np-now .na { flex: 0 4 auto; color: rgb(255 255 255 / .72); font-weight: 500; }
   .np-now .ns { flex: none; color: rgb(255 255 255 / .5); }
-  .np-now .exp { text-shadow: none; background: rgb(255 255 255 / .72); width: 15px; height: 15px; font-size: .58rem; margin-right: 5px !important; vertical-align: -2px; }
+  .np-now .exp { text-shadow: none; background: rgb(255 255 255 / .72); width: 15px; height: 15px; font-size: .58rem; margin-right: 5px !important; }
   #npv.hdr .np-acts { opacity: 0; transform: scale(.9); pointer-events: none; }
   #npv.hdr .np-now { opacity: 1; transform: none; pointer-events: auto; transition-delay: .12s; }
   /* progreso y transporte */
@@ -2105,6 +2111,43 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv .np-side { width: 44px; height: 44px; font-size: 1.35rem; color: rgb(255 255 255 / .62); border-radius: 50%; corner-shape: round; transition: background .25s, color .25s; }
   #npv .np-side.on { color: rgb(0 0 0 / .78); background: rgb(255 255 255 / .82); }
   #npv .np-side.shufbtn::after { display: none; }
+  /* aleatorio + repetir a la vez (como Apple Music): repetir grande con el aleatorio pequeno arriba a la derecha,
+     con un hueco recortado alrededor */
+  #npShufB.mix { position: relative; }
+  #npShufB.mix i:first-child { font-size: 1.22rem; transform: translate(-2px, 2px);
+    -webkit-mask: radial-gradient(circle 7.5px at 120% -15%, transparent 96%, #000 100%); mask: radial-gradient(circle 7.5px at 120% -15%, transparent 96%, #000 100%); }
+  #npShufB.mix i + i { position: absolute; top: 6px; right: 5px; font-size: .72rem; -webkit-text-stroke: .5px currentColor; }
+  /* volumen (solo en la ventana del PC: en el movil van los botones del telefono), como el de Apple Music en iOS */
+  .np-vol { display: none; align-items: center; gap: 12px; margin-top: 2.2vh; flex: none; color: rgb(255 255 255 / .55); font-size: .95rem; }
+  #npVol { flex: 1; min-width: 0; height: 6px; margin: 0; border-radius: 99px; corner-shape: round; -webkit-appearance: none; appearance: none; padding: 0;
+           background: linear-gradient(90deg, rgb(255 255 255 / .82) var(--fill, 100%), rgb(255 255 255 / .2) var(--fill, 100%)); transition: height .18s ease; cursor: pointer; }
+  #npVol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 22px; background: transparent; box-shadow: none; }
+  #npVol:hover, #npVol:active { height: 9px; }
+  #npMini { display: none; }
+  /* PC: la vista Reproduciendo del movil hecha ventana flotante a la derecha. La barra de abajo se convierte en ella
+     (y vuelve con el boton del minirreproductor, arriba a la izquierda) */
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
+    :root { --npw-w: clamp(360px, calc((100vh - 30px) * .47), 440px); }
+    body.npw #npv { inset: 12px 22px 18px auto; width: var(--npw-w); box-sizing: border-box; border-radius: calc(22px * var(--sq, 1)); corner-shape: squircle;
+      outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; box-shadow: 0 24px 70px rgb(0 0 0 / .55); }
+    body.dtapp.npw #npv { top: 42px; }
+    body.npw #npv .np-art { max-height: calc(var(--npw-w) * 1.3); }
+    body.npw #npv .np-grab { display: none; }
+    body.npw #npv .np-vol { display: flex; }
+    body.npw #npMini { display: grid; position: absolute; top: 14px; left: 14px; width: 36px; height: 36px; font-size: 1.2rem; pointer-events: auto; }
+    body.npw #npMini svg { filter: drop-shadow(0 1px 2.5px rgb(0 0 0 / .45)); }
+    body.npw #npv .np-circ:not(.on):hover, body.npw #npv .np-side:not(.on):hover { background: rgb(255 255 255 / .2); color: #fff; }
+    body.npw #npv .np-acts .iconbtn:hover, body.npw #npv .np-nav:hover, body.npw #npv #npToggle:hover { transform: scale(1.06); }
+    body.npw #npv .np-now:hover .nt { text-decoration: underline; }
+    body.npw #player { opacity: 0; translate: 0 14px; pointer-events: none; transition: opacity .2s ease, translate .3s ease; }
+    /* letra y cola dentro de la ventana: su mismo ancho y sitio */
+    body.npw.np-lyr #lyricsPanel, body.npw.np-q #queue { left: var(--npw-l, auto); right: auto; width: var(--npw-w) !important; border: 0; border-radius: 0;
+      filter: none; visibility: hidden; transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
+    body.npw.np-lyr #lyricsPanel.show, body.npw.np-q #queue.show { visibility: visible; }
+    body.npw .sidepanel .resizer { display: none; }
+    body.npw #pcover { cursor: pointer; }
+  }
+  @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) { #player #pcover { cursor: pointer; } }
   /* mezcla (Automix) en la vista completa: con la portada a sangre ya no hay abanico. La que sale se queda en su
      sitio y se aleja despacio mientras se apaga; la que entra aparece encima desde un poco mas cerca y se asienta,
      todo siguiendo el avance de la mezcla (--mp). Solo opacidad y escala: fluido tambien en moviles modestos */
@@ -3005,6 +3048,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
       <form id="f">
         <i class="ph ph-magnifying-glass search"></i>
         <input id="q" placeholder="Buscar canciones, artistas o álbumes..." data-i18n-ph autocomplete="off">
+        <button id="qx" class="ph-fill ph-x-circle" type="button" aria-label="Borrar" data-i18n-al hidden></button>
       </form>
       <div id="sugg" role="listbox" hidden></div>
     </div>
@@ -3497,6 +3541,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
   <div class="np-bg"><div class="np-bgimg"></div><div class="np-bgimg"></div><canvas class="np-gl"></canvas></div>
   <div class="np-top np-fade">
     <div class="np-grab" aria-hidden="true"></div>
+    <button id="npMini" class="np-circ" aria-label="Minirreproductor" data-i18n-al><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.2"/><path d="M3.6 14.6h16.8" stroke-linecap="round"/><rect x="3" y="14.6" width="18" height="4.9" rx="0" fill="currentColor" stroke="none" opacity=".28" clip-path="inset(0 round 0 0 3.2px 3.2px)"/></svg></button>
     <div class="np-src" data-i18n>Reproduciendo</div>
   </div>
   <div class="np-art"><img id="npCover" decoding="sync" alt=""><img id="npPeek" alt="" hidden></div>
@@ -3525,8 +3570,9 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
     <button id="npPrev" class="iconbtn np-nav" aria-label="Anterior"><i class="ph-fill ph-rewind"></i></button>
     <button id="npToggle" class="iconbtn" aria-label="Reproducir o pausar"><i class="ph-fill ph-play"></i></button>
     <button id="npNext" class="iconbtn np-nav" aria-label="Siguiente"><i class="ph-fill ph-fast-forward"></i></button>
-    <button id="npShufB" class="iconbtn np-side shufbtn" aria-label="Aleatorio"><i class="ph ph-shuffle"></i></button>
+    <button id="npShufB" class="iconbtn np-side" aria-label="Aleatorio y repetir" data-i18n-al aria-haspopup="menu"><i class="ph ph-shuffle"></i></button>
   </div>
+  <div class="np-vol np-fade"><i class="ph-fill ph-speaker-none" aria-hidden="true"></i><input id="npVol" type="range" min="0" max="100" value="100" aria-label="Volumen"><i class="ph-fill ph-speaker-high" aria-hidden="true"></i></div>
   <!-- el resto de opciones vive ahora en el menu de los 3 puntos; estos botones siguen (ocultos) porque el
        estado (aleatorio, repetir, DJ, temporizador) se sincroniza sobre ellos -->
   <div class="np-legacy" hidden>
@@ -3842,7 +3888,7 @@ const EN = {
   "Temporizador desactivado": "Sleep timer off", "Desactivar temporizador": "Turn off timer",
   "5 minutos": "5 minutes", "10 minutos": "10 minutes", "15 minutos": "15 minutes", "30 minutos": "30 minutes",
   "45 minutos": "45 minutes", "1 hora": "1 hour", "Final de la canción": "End of song",
-  "Aleatorio": "Shuffle", "Aleatorio activado": "Shuffle on", "Aleatorio desactivado": "Shuffle off",
+  "Borrar": "Clear", "Repetir canción": "Repeat Song", "Repetir lista": "Repeat List", "Aleatorio y repetir": "Shuffle and repeat", "Aleatorio": "Shuffle", "Aleatorio activado": "Shuffle on", "Aleatorio desactivado": "Shuffle off",
   "Continuar sin cuenta": "Continue without an account", "Vincular con un código": "Link with a code",
   "Vincular dispositivo": "Link a device", "Vincular": "Link", "Listo": "Done", "Código": "Code",
   "Conectar Alexa": "Connect Alexa",
@@ -11334,6 +11380,7 @@ function syncShuffleUI() {
   [$("shuffle"), $("npShuffle"), ...document.querySelectorAll(".shufbtn")].forEach(b => {
     if (!b) return; b.classList.toggle("on", shuffle); b.setAttribute("aria-pressed", shuffle ? "true" : "false");
   });
+  npShufPaint();
 }
 function setShuffle(on) {
   if (CX.remote) { shuffle = !!on; syncShuffleUI(); cxCmd({ type: "shuffle", on: shuffle }); return; }
@@ -11364,7 +11411,7 @@ function setRepeat(m) {
   repeat = ["off", "all", "one"].includes(m) ? m : "off";
   const b = $("repeat"); b.classList.toggle("on", repeat !== "off");
   b.querySelector("i").className = "ph " + (repeat === "one" ? "ph-repeat-once" : "ph-repeat");
-  npqSync();
+  npqSync(); npShufPaint();
   if (npOpen) syncNp();
   if (CX.remote) cxCmd({ type: "repeat", mode: repeat }); else { cxPush(false); if (current) scheduleGaplessNext(); }
 }
@@ -11391,8 +11438,7 @@ function togglePanel(panel, btn, onOpen) {
   if (open && onOpen) onOpen();
 }
 $("queueBtn").onclick = () => {
-  if (pwOn() && PW.m === "q") return pwMode("lyr");   // pantalla completa: el boton de cola la abre y la cierra
-  if (pwOpen("q")) return;   // PC: la ventana de reproduccion, con la cola
+  if (npwOpen("q")) return;   // PC: la ventana de reproduccion, con la cola
   togglePanel($("queue"), $("queueBtn"), () => { qMode = "queue"; renderQueue(); });
 };
 // letra a pantalla completa (PC): la cola ocupa el sitio de la letra, sin cerrar la pantalla completa
@@ -12443,7 +12489,7 @@ function lyrFull(on) {
   $("lyricsFull").querySelector("i").className = "ph " + (on ? "ph-arrows-in-simple" : "ph-arrows-out-simple");
   $("lyricsFull").setAttribute("aria-label", t(on ? "Salir de pantalla completa" : "Pantalla completa"));
 }
-$("lyricsBtn").onclick = () => { if (!pwOpen("lyr")) togglePanel($("lyricsPanel"), $("lyricsBtn"), loadLyrics); };
+$("lyricsBtn").onclick = () => { if (!npwOpen("lyr")) togglePanel($("lyricsPanel"), $("lyricsBtn"), loadLyrics); };
 $("lyricsClose").onclick = () => { $("lyricsPanel").classList.remove("show"); $("lyricsBtn").classList.remove("on"); lyrFull(false); };
 $("lyricsFull").onclick = () => lyrFull(!document.body.classList.contains("lyr-full"));
 // el panel se cierra por otra via (la cola, el karaoke, el boton Letra de la barra) o la ventana se estrecha:
@@ -12850,7 +12896,7 @@ function syncNp() {
   $("npToggle").querySelector("i").className = audio.paused ? "ph-fill ph-play" : "ph-fill ph-pause";
   const liked = !!(current && isLiked(current.id));
   $("npLike").classList.toggle("on", liked); $("npLike").querySelector("i").className = (liked ? "ph-fill" : "ph") + " ph-heart";
-  syncShuffleUI();
+  syncShuffleUI(); npShufPaint();
   $("npRepeat").classList.toggle("on", repeat !== "off");
   $("npRepeat").querySelector("i").className = "ph " + (repeat === "one" ? "ph-repeat-once" : "ph-repeat");
   $("npSleep").classList.toggle("on", sleepActive());
@@ -12883,8 +12929,10 @@ function _npRun(closing) {
     _npAnims.push(to.animate(kf(inv, { transform: "none" }), opt));
   });
   const p = _npRect(player);
-  if (p) {   // la hoja crece desde el rect del mini player hasta la pantalla completa
-    const clip = `inset(${p.top}px ${innerWidth - p.right}px ${innerHeight - p.bottom}px ${p.left}px round 14px)`;
+  if (p) {   // la hoja crece desde el rect del mini player hasta la pantalla completa (PC: hasta la ventana; de la barra,
+             // lo que cae dentro de ella)
+    const v = npv.getBoundingClientRect(), c = x => Math.max(0, x);
+    const clip = `inset(${c(p.top - v.top)}px ${c(v.right - p.right)}px ${c(v.bottom - p.bottom)}px ${c(p.left - v.left)}px round 14px)`;
     _npAnims.push(npv.animate(kf({ clipPath: clip }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }), opt));
   }
   // el fondo opaco se funde con el cristal del mini player: al abrir aparece en la 1a mitad, al cerrar
@@ -12905,8 +12953,9 @@ function _npRun(closing) {
   });
 }
 function openNp() {
-  if (npOpen || !current || !_mqMobile.matches) return;
+  if (npOpen || !current) return;
   npOpen = true; closeMenu(); NPL.drag = false;   // un cierre deslizando no pasa por npDragY(0)
+  document.body.classList.toggle("npw", !_mqMobile.matches);   // PC: ventana flotante
   paintNp(current); npv.hidden = false; npv.style.transform = ""; document.body.classList.add("np-open");
   marquee($("npTitle"));   // cerrada no habia ancho para medir
   npFluidRun();
@@ -12927,7 +12976,7 @@ function closeNp(kind) {
   npOpen = false; closeMenu();
   const done = () => {
     if (npOpen) return;
-    npv.hidden = true; npv.style.transform = ""; document.body.classList.remove("np-open");
+    npv.hidden = true; npv.style.transform = ""; document.body.classList.remove("np-open", "npw");
     _npAnims.forEach(a => a.cancel()); _npAnims = [];
     ["lyricsPanel", "queue"].forEach(id => $(id).classList.remove("show"));
     $("lyricsBtn").classList.remove("on"); $("queueBtn").classList.remove("on");
@@ -12958,8 +13007,22 @@ player.addEventListener("click", (e) => {
   if (!_mqMobile.matches || e.target.closest("button, input")) return;
   openNp();
 });
-_mqMobile.addEventListener("change", (e) => { if (!e.matches) requestCloseNp(); });
+_mqMobile.addEventListener("change", () => requestCloseNp());   // movil <-> PC: otra forma de vista
 $("npClose").onclick = () => requestCloseNp();
+$("npMini").onclick = (e) => { e.stopPropagation(); requestCloseNp(); };   // PC: vuelve la barra
+/* PC: la ventana de reproduccion es la vista del movil. mode: "lyr" (letra), "q" (cola) o null (portada) */
+function npwOpen(mode) {
+  if (_mqMobile.matches || !current) return false;
+  if (!npOpen) openNp();
+  if (mode) npLyrEnter(mode); else npLyrExit();
+  syncNp();
+  return true;
+}
+$("pcover").addEventListener("click", (e) => { if (!_mqMobile.matches && npwOpen(null)) e.stopPropagation(); });
+document.addEventListener("keydown", (e) => {   // Esc: de la letra/cola a la portada; de ahi, a la barra
+  if (e.key !== "Escape" || !npOpen || _mqMobile.matches || document.querySelector(".bsheet.open, #ctxmenu.show, #plgrid.show")) return;
+  if (NPL.on) npLyrExit(); else requestCloseNp();
+});
 $("npToggle").onclick = () => { togglePlay(); syncNp(); };
 $("npPrev").onclick = () => playPrev();
 $("npNext").onclick = () => playNext(false);
@@ -12980,8 +13043,15 @@ const npDragEls = () => NPL.on ? [npv, nplPanel(NPL.mode)] : [npv];
 function npqBot() {   // letra y cola: de debajo del tirador hasta encima de la fila de botones
   const row = npv.querySelector(".np-row"), vr = npv.getBoundingClientRect();
   const dy = new DOMMatrixReadOnly(getComputedStyle(row).transform).m42 || 0;
-  document.body.style.setProperty("--npq-bot", Math.round(vr.bottom - (row.getBoundingClientRect().top - dy) + 8) + "px");
-  document.body.style.setProperty("--npl-top", Math.round(npv.querySelector(".np-grab").getBoundingClientRect().bottom + 10 - vr.top) + "px");
+  const st = document.body.style, w = document.body.classList.contains("npw");
+  if (w) {   // PC: los paneles son fixed respecto a la pantalla y la ventana no la ocupa entera
+    st.setProperty("--npq-bot", Math.round(innerHeight - (row.getBoundingClientRect().top - dy) + 8) + "px");
+    st.setProperty("--npl-top", Math.round($("npMini").getBoundingClientRect().bottom + 10) + "px");
+    st.setProperty("--npw-l", Math.round(vr.left) + "px");
+    return;
+  }
+  st.setProperty("--npq-bot", Math.round(vr.bottom - (row.getBoundingClientRect().top - dy) + 8) + "px");
+  st.setProperty("--npl-top", Math.round(npv.querySelector(".np-grab").getBoundingClientRect().bottom + 10 - vr.top) + "px");
 }
 function nplOpenPanel(mode) {
   const lp = nplPanel(mode);
@@ -13042,7 +13112,30 @@ function npLyrExit(instant) {
 }
 // salir: tocar la pastilla "titulo • artista"
 $("npNow").onclick = (e) => { e.stopPropagation(); npLyrExit(); };
-$("npShufB").onclick = () => { setShuffle(!shuffle); syncNp(); };
+/* boton de la vista completa: aleatorio y repetir en uno (menu como Apple Music). El icono dice lo que hay:
+   aleatorio, repetir, repetir esta, o repetir con el aleatorio pequeno si van los dos */
+function npShufPaint() {
+  const b = $("npShufB"), rp = repeat !== "off", ri = repeat === "one" ? "ph-repeat-once" : "ph-repeat";
+  const k = (shuffle ? "s" : "") + repeat;
+  if (b._k === k) return; b._k = k;
+  b.classList.toggle("on", shuffle || rp); b.classList.toggle("mix", shuffle && rp);
+  b.innerHTML = shuffle && rp ? `<i class="ph ${ri}"></i><i class="ph ph-shuffle"></i>` : `<i class="ph ${rp ? ri : "ph-shuffle"}"></i>`;
+}
+$("npShufB").onclick = (e) => {
+  e.stopPropagation();
+  const b = $("npShufB"), r = b.getBoundingClientRect(), m = $("ctxmenu");
+  const ck = on => on ? "ph-check" : "";
+  showMenu([
+    [ck(repeat === "one"), "Repetir canción", () => setRepeat(repeat === "one" ? "off" : "one")],
+    [ck(repeat === "all"), "Repetir lista", () => setRepeat(repeat === "all" ? "off" : "all")],
+    "-",
+    [ck(shuffle), "Aleatorio", () => setShuffle(!shuffle)],
+  ], r.right, r.top);
+  if (!m.classList.contains("show")) return;   // segundo toque: lo cerro
+  const w = m.offsetWidth, h = m.offsetHeight, l = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)), tp = Math.max(8, r.top - h - 10);
+  m.style.left = l + "px"; m.style.top = tp + "px";
+  m.style.transformOrigin = `${Math.max(0, Math.min(w, r.left + r.width / 2 - l))}px ${h}px`;   // crece desde el boton
+};
 /* pantalla encendida mientras se ve la letra (el sistema la apagaba a mitad de cancion) o mientras se descarga con la
    vista Descargas abierta. Cada motivo pide la suya (why) y se apaga cuando no queda ninguno. App Android: el plugin
    Downloads (la WebView no trae navigator.wakeLock). Navegador: Screen Wake Lock, que el sistema suelta al salir de la
@@ -13496,7 +13589,12 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
   player.addEventListener("click", (e) => { if (Date.now() - swipedAt < 400) e.stopImmediatePropagation(); }, true);
 })();
 vol.addEventListener("input", () => { audio.volume = vol.value / 100; setFill(vol, vol.value); updateMute(); });
+$("npVol").addEventListener("input", () => { vol.value = $("npVol").value; vol.dispatchEvent(new Event("input")); });
+$("npVol").addEventListener("wheel", (e) => {
+  e.preventDefault(); vol.value = Math.min(100, Math.max(0, +vol.value + (e.deltaY < 0 ? 5 : -5))); vol.dispatchEvent(new Event("input"));
+}, { passive: false });
 function updateMute() { const v = audio.volume;
+  const nv = $("npVol"); if (+nv.value !== Math.round(v * 100)) nv.value = Math.round(v * 100); setFill(nv, nv.value);
   $("muteBtn").className = "ph " + (v === 0 ? "ph-speaker-x" : v < .5 ? "ph-speaker-low" : "ph-speaker-high"); }
 $("muteBtn").onclick = () => { audio.volume = audio.volume > 0 ? 0 : 1; vol.value = audio.volume * 100; setFill(vol, vol.value); updateMute(); };
 // rueda del raton sobre la barra de volumen sube/baja volumen
@@ -13620,6 +13718,14 @@ function sugAsk() {
   }).catch(() => {}), 130);
 }
 $("q").addEventListener("input", sugAsk);
+// la x del buscador: visible con texto; borra, devuelve el foco (teclado abierto) y avisa como si se hubiera tecleado
+{ const q = $("q"), x = $("qx"), sync = () => { x.hidden = !q.value; };
+  ["input", "change", "focus"].forEach(ev => q.addEventListener(ev, sync));
+  const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");   // q.value = ... desde codigo
+  Object.defineProperty(q, "value", { get() { return d.get.call(this); }, set(v) { d.set.call(this, v); sync(); }, configurable: true });
+  x.addEventListener("pointerdown", e => e.preventDefault());   // no robar el foco: el teclado del movil no parpadea
+  x.onclick = () => { q.value = ""; q.focus(); q.dispatchEvent(new Event("input", { bubbles: true })); };
+  sync(); }
 $("q").addEventListener("focus", () => { if ($("q").value.trim()) sugAsk(); });
 $("q").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("q")) sugHide(); }, 0));
 $("sugg").addEventListener("mousedown", (e) => e.preventDefault());   // tocar una sugerencia no quita el foco del campo
@@ -15844,9 +15950,7 @@ function djLibCard() {   // tarjeta de la biblioteca movil (cuadricula)
 // como el DJ de Spotify: al entrar se abre la vista de reproduccion (movil) o la pantalla completa (escritorio)
 function djOpenView() {
   if (!current) return;
-  if (_mqMobile.matches) { openNp(); return; }
-  if (!$("lyricsPanel").classList.contains("show")) $("lyricsBtn").click();
-  lyrFull(true);
+  if (!npwOpen(null)) openNp();
 }
 function djMenu(el) {
   const r = el.getBoundingClientRect();

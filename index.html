@@ -1940,6 +1940,9 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .np-top { display: flex; flex-direction: column; align-items: center; padding: 4px 0 6px; flex: none; }
   .np-grab { width: 58px; height: 5px; border-radius: 99px; corner-shape: round; background: rgb(255 255 255 / .32); }
   #npv { touch-action: manipulation; }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+    #npv { touch-action: none; }   /* los gestos de la vista son nuestros (sin desplazamiento/estirado del navegador debajo) */
+  }
   /* letra / cola dentro de la vista (como Apple Music): la portada y el titulo se desvanecen hacia arriba, el panel
      ocupa la parte de arriba y abajo siguen la fila de botones (con "titulo • artista" en la pastilla), el progreso
      y el transporte */
@@ -2069,8 +2072,11 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .55) 78%, transparent 100%);
                           mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .55) 78%, transparent 100%); }
   #npv #npCover.wide { align-self: center; height: auto; aspect-ratio: 16 / 9; }
-  #npv #npPeek { border-radius: 0; box-shadow: none; object-fit: cover;
-                 -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 58%, transparent 100%); }
+  /* portada vecina al deslizar: encima de la actual, en su misma celda y con su mascara; se funde con el gesto */
+  #npv #npPeek { position: relative; grid-area: 1 / 1; z-index: 1; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none;
+                 object-fit: cover; background: transparent; will-change: opacity;
+                 -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .55) 78%, transparent 100%);
+                         mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .55) 78%, transparent 100%); }
   #npv .np-info { display: block; margin-top: auto; padding-top: 0; position: relative; z-index: 2; text-align: center; }
   #npv .np-meta { transform-origin: 50% 0; }
   #npv #npTitle, #npv #npArtist { width: fit-content; max-width: 100%; margin-inline: auto; }   /* su caja = el texto: el vuelo desde la mini cuadra */
@@ -2403,27 +2409,8 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                    padding: 8px 18px; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle; cursor: pointer; line-height: 1; pointer-events: auto; }
     #mnav button.active { color: var(--accent, #fff); }
     #mnav #muimg { width: 26px; height: 26px; border-radius: 50%; corner-shape: round; object-fit: cover; display: block; }
-    /* al bajar (como Apple Music) la barra se recoge: la pestana activa queda como un circulo a la izquierda, buscar a
-       la derecha y el mini player baja a esa fila entre los dos. Botones: solo translate/opacity (en la GPU); los
-       centros de space-around con 3 botones iguales caen en 1/6, 1/2 y 5/6 del ancho */
-    #mnav button { transition: translate .55s cubic-bezier(.32,.72,0,1), opacity .25s ease, scale .45s cubic-bezier(.32,.72,0,1); }
-    #mnav button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; z-index: -1;
-      border-radius: 50%; border: 1px solid rgb(255 255 255 / .12); box-sizing: border-box; background: var(--grain), var(--glass);
-      backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 10px 30px rgb(0 0 0 / .45); opacity: 0; scale: .6;
-      transition: opacity .3s ease, scale .55s cubic-bezier(.32,.72,0,1); pointer-events: none; }
-    body.navmin #mnav button:not(.active):not([data-mv="buscar"]) { opacity: 0; scale: .5; pointer-events: none; }
-    body.navmin #mnav button.active[data-mv="home"] { translate: calc(33px - 100vw / 6) var(--nmy, -12px); }
-    body.navmin #mnav button.active[data-mv="lib"] { translate: calc(33px - 500vw / 6) var(--nmy, -12px); }
-    body.navmin #mnav button[data-mv="buscar"] { translate: calc(50vw - 33px) var(--nmy, -12px); }
-    body.navmin #mnav button.active::after, body.navmin #mnav button[data-mv="buscar"]::after { opacity: 1; scale: 1; }
-    body.navmin #mnav button[data-mv="buscar"]:not(.active) { color: var(--text); }
     #player { left: 8px; right: 8px; bottom: calc(58px + var(--sab));
-              padding: 10px 14px 8px; border-radius: calc(14px * var(--sq, 1)); corner-shape: squircle;
-              transition: opacity .35s, translate .55s cubic-bezier(.32,.72,0,1), left .55s cubic-bezier(.32,.72,0,1), right .55s cubic-bezier(.32,.72,0,1); }
-    body.navmin #player.show { translate: 0 var(--npy, 50px); right: 66px; z-index: 10; }   /* encima del degradado de la barra */
-    body.navmin.navmin-l #player.show { left: 66px; }
-    body.navmin.kb-open #player.show { translate: none; left: 8px; right: 8px; }   /* teclado: la barra no esta */
+              padding: 10px 14px 8px; border-radius: calc(14px * var(--sq, 1)); corner-shape: squircle; }
     main { padding: 0 16px 210px; }
     .artist-hero2 { margin: -76px -16px 16px; }
     .topbar form { max-width: none; }
@@ -9276,7 +9263,6 @@ $("likedHero").querySelector(".covplay").onclick = () => {
 };
 function syncMnav(v) {
   document.body.dataset.mv = v;
-  if (typeof navMin === "function") navMin(false);
   mlibQMode(v === "lib" && matchMedia(MOBQ).matches);   // permite CSS por vista en movil (p.ej. ocultar topbar en collection)
   // movil: el campo de busqueda enfocado (autofocus al abrir) cuenta como "escribiendo" y la barra nunca
   // se escondia al hacer scroll; fuera de Buscar se suelta el foco
@@ -9337,10 +9323,6 @@ function tabIn(dir) {
                { duration: 420, delay: i ? 30 : 0, easing: CM_SPRING.easing, fill: "backwards" }));
 }
 document.querySelectorAll("#mnav button").forEach(b => b.onclick = () => {
-  if (document.body.classList.contains("navmin")) {   // recogida: tocar la pestana activa solo la despliega
-    navMin(false);
-    if (b.classList.contains("active")) return;
-  }
   const v = b.dataset.mv, from = MNAV_ORD.indexOf(document.body.dataset.mv === "folder" ? "lib" : document.body.dataset.mv), to = MNAV_ORD.indexOf(v);
   if (v !== "lib") { if (MLIB.on) $("q").value = ""; MLIB.q = ""; MLIB.f = null; }   // volver a Inicio / Buscar: la biblioteca se olvida de su busqueda
   if (v === "lib") openMobileLibrary();
@@ -11529,30 +11511,6 @@ function lyrQ(on, now) {
   else { q.classList.add("qout"); lyrQ._t = setTimeout(() => q.classList.remove("show", "qout"), 230); }
 }
 
-/* movil (Apple Music): al bajar la barra de pestanas se recoge (pestana activa y buscar como dos circulos) y el mini
-   player baja a su fila; al subir (o arriba del todo, o al cambiar de pantalla) vuelve */
-function navMin(on) {
-  const b = document.body;
-  if (on && !matchMedia(MOBQ).matches) on = false;
-  if (b.classList.contains("navmin") === !!on) return;
-  if (on) {   // cuanto bajan el mini player y los circulos para quedar en la misma fila (medido: depende de --sab)
-    const nav = $("mnav").querySelector("button"), nr = nav.getBoundingClientRect(), pr = player.getBoundingClientRect();
-    const bottom = innerHeight - parseFloat(getComputedStyle($("mnav")).paddingBottom) + 2;   // base de la fila de botones
-    const py = Math.max(0, Math.round(bottom - pr.bottom)), cy = (pr.top + pr.bottom) / 2 + py;
-    b.style.setProperty("--npy", py + "px"); b.style.setProperty("--nmy", Math.round(cy - (nr.top + nr.bottom) / 2) + "px");
-  }
-  b.classList.toggle("navmin-l", !!on && !!document.querySelector("#mnav button.active:not([data-mv=buscar])"));
-  b.classList.toggle("navmin", !!on);
-}
-(() => {
-  let last = 0, acc = 0;
-  document.querySelector("main").addEventListener("scroll", (e) => {
-    const y = e.target.scrollTop, d = y - last; last = y;
-    if (y <= 8) { acc = 0; navMin(false); return; }
-    acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;
-    if (acc > 28 && y > 120) navMin(true); else if (acc < -28) navMin(false);
-  }, { passive: true });
-})();
 /* topbar (volver + busqueda) se oculta: scroll abajo -> ya; quieto 3s -> oculta; arriba/scroll-up -> reaparece */
 const _topbar = document.querySelector(".topbar"), _main = document.querySelector("main");
 let _topTimer, _lastY = 0, _topHover = false;
@@ -12841,24 +12799,38 @@ setTimeout(devCheck, 1500);
    estira en horizontal (reflejos ondulando) con mas fuerza a mitad de la mezcla. Sin WebGL queda el fundido de CSS */
 const LIQ_VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }";
 const LIQ_FS = `precision mediump float;
-varying vec2 v; uniform sampler2D A, B; uniform vec4 SA, SB; uniform float P, T;
+varying vec2 v; uniform sampler2D A, B; uniform vec4 SA, SB; uniform float P, T, AR;
 float h(float n) { return fract(sin(n) * 43758.5453); }
 float n1(float x) { float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.), f * f * (3. - 2. * f)); }
-void main() {
-  float a = sin(3.14159 * P), y = v.y;
-  float w = (n1(y * 34. + T * .7) - .5) * 2. + (n1(y * 83. - T * 1.6) - .5);
-  float dx = (w * .085 + sin(y * 19. + T * 2.3) * .018) * a;
-  float st = n1(y * 58. + T * .8) - .5, x = n1(v.x * 5. + y * 40. - T * .6) - .5;
-  float m = smoothstep(-.16, .16, P * 2.4 - .7 - y + (n1(y * 16. + T * .4) - .5) * .5 + st * .45 + x * .08);
-  // estela horizontal: 8 muestras con un desfase al azar por pixel (sin el, se veian copias escalonadas)
-  float j = h(gl_FragCoord.x * .37 + gl_FragCoord.y * 1.91) - .5;
-  vec3 ca = vec3(0.), cb = vec3(0.);
-  for (int i = 0; i < 8; i++) {
-    float o = (float(i) - 3.5 + j) * .0065 * a;
-    ca += texture2D(A, (v + vec2(dx * 1.4 + o, 0.)) * SA.xy + SA.zw).rgb;
-    cb += texture2D(B, (v + vec2(dx * .6 + o, 0.)) * SB.xy + SB.zw).rgb;
+// la portada a traves del agua: cada fila se desplaza (ondas) y se estira en horizontal; lod = desenfoque (mipmaps)
+vec3 water(sampler2D S, vec4 F, vec2 u, float sm, float lod, float j) {
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 9; i++) {
+    float o = (float(i) - 4. + j) * sm;
+    c += texture2D(S, clamp(u + vec2(o, 0.), .001, .999) * F.xy + F.zw, lod).rgb;
   }
-  gl_FragColor = vec4(mix(ca, cb, m) * .125, 1.);
+  return c / 9.;
+}
+void main() {
+  float y = v.y, a = sin(3.14159 * P);
+  // frente: nace en la esquina de arriba a la derecha y se abre (mas a lo ancho que a lo alto), con borde muy suave
+  vec2 q = (v - vec2(1.08, -.12)) * vec2(.62, AR);
+  float d = length(q) + (n1(y * 7. + T * .35) - .5) * .22 + (n1(y * 23. - T * .9) - .5) * .1;
+  float r = mix(-.1, 1.75, P);
+  float m = 1. - smoothstep(r - .55, r + .05, d);
+  // ondas horizontales: fuertes en la zona que esta cambiando, suaves en el resto, nada al acabar
+  float band = 1. - abs(m * 2. - 1.);
+  // ondas suaves y largas (como reflejos en agua): sin ruido por filas, que daba escalones
+  float w = sin(y * 14. + T * 1.6 + sin(y * 5. - T * .7) * 1.5) * .7 + sin(y * 31. - T * 2.3 + v.x * 2.) * .3;
+  float amp = a * (.3 + .7 * band);
+  vec2 dA = vec2(w * .02 * amp, sin(v.x * 6. + T * 1.4 + y * 11.) * .006 * amp);
+  vec2 dB = vec2(w * .035 * amp, sin(v.x * 5. - T * 1.2 + y * 9.) * .008 * amp);
+  float j = h(gl_FragCoord.x * .37 + gl_FragCoord.y * 1.91) - .5;
+  // la nueva llega muy estirada y borrosa y se va enfocando; la vieja se emborrona al irse
+  float eB = a * ((1. - m) * .55 + .45);
+  vec3 cb = water(B, SB, v + dB, .03 * eB, 4. * eB, j);
+  vec3 ca = water(A, SA, v + dA, .012 * m * a, 2.2 * m * a, j);
+  gl_FragColor = vec4(mix(ca, cb, smoothstep(0., 1., m)), 1.);
 }`;
 class LiquidMix {
   constructor() {
@@ -12875,11 +12847,11 @@ class LiquidMix {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    this.u = {}; ["A", "B", "SA", "SB", "P", "T"].forEach(k => this.u[k] = gl.getUniformLocation(pr, k));
+    this.u = {}; ["A", "B", "SA", "SB", "P", "T", "AR"].forEach(k => this.u[k] = gl.getUniformLocation(pr, k));
     gl.uniform1i(this.u.A, 0); gl.uniform1i(this.u.B, 1);
     this.tex = [0, 1].map(i => {
       const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
-      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
       return t;
     });
@@ -12894,8 +12866,11 @@ class LiquidMix {
       const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
       im.onload = () => {
         if (this.key !== key || !this.ok) return res(false);
+        // a un lienzo cuadrado de 1024 (potencia de 2): admite mipmaps = desenfoque barato en la GPU
+        const c = document.createElement("canvas"); c.width = c.height = 1024;
+        const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, 1024, 1024);
         const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]);
-        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (e) { return res(false); }
+        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); } catch (e) { return res(false); }
         this.ar[i] = im.naturalWidth / im.naturalHeight || 1; res(true);
       };
       im.onerror = () => res(false);
@@ -12910,7 +12885,7 @@ class LiquidMix {
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
     const ca = w / h, fit = (ia) => ia > ca ? [ca / ia, 1, (1 - ca / ia) / 2, 0] : [1, ia / ca, 0, (1 - ia / ca) / 2];   // object-fit: cover
     gl.uniform4fv(this.u.SA, fit(this.ar[0])); gl.uniform4fv(this.u.SB, fit(this.ar[1]));
-    gl.uniform1f(this.u.P, p); gl.uniform1f(this.u.T, t);
+    gl.uniform1f(this.u.P, p); gl.uniform1f(this.u.T, t); gl.uniform1f(this.u.AR, h / w);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 }
@@ -13109,27 +13084,41 @@ function _npSwapBg(npb, url) {
 }
 // se llama en CADA cambio de cancion, abierta o no: al abrir la vista la cover ya es la correcta
 // la portada que se va queda encima (copia) y se desvanece sobre la nueva: fundido sin hueco
-function npCoverXfade(img) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+// Orden (antes habia un fotograma con la portada nueva ANTES de la copia: parpadeo): la copia se decodifica, entonces
+// se cambia la de debajo y, cuando la nueva tambien esta decodificada, la copia se desvanece
+function npCoverXfade(img, src) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { img.src = src; return; }
   img.parentNode.querySelectorAll(".np-xf").forEach(g => g.remove());
   const g = img.cloneNode(); g.removeAttribute("id"); g.classList.add("np-xf"); g.style.transform = ""; g.alt = "";
-  img.after(g);
-  g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" })
-    .finished.then(() => g.remove()).catch(() => g.remove());
+  img.after(g); img._xf = src;
+  let faded = false;
+  const fade = () => {
+    if (faded) return; faded = true;
+    g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" })
+      .finished.then(() => g.remove()).catch(() => g.remove());
+  };
+  const swap = () => {
+    if (img._xf == null) return;
+    img.src = img._xf; img._xf = null;
+    img.decode().then(fade, fade); setTimeout(fade, 400);
+  };
+  g.decode().then(swap, swap); setTimeout(swap, 150);
 }
 function paintNp(s) {
   if (!s) return;
   const img = $("npCover"), hi = hiCover(s.cover);
   npPaintBg(s.cover);
   if (img.dataset.src !== hi) {
-    if (npOpen && img.dataset.src && img.complete && img.naturalWidth && !npv.hidden) npCoverXfade(img);
+    // (deslizando, la portada nueva ya se fundio encima: sin copia de la vieja)
+    const xf = npOpen && img.dataset.src && img.complete && img.naturalWidth && !npv.hidden && !npCoverXfade.skip;
+    npCoverXfade.skip = false;
     img.dataset.src = hi;
     // alta ya decodificada (vecina precargada): directa, sin pasar por la de baja; si no, la del mini player
     // (en cache: aparece al instante, nunca la anterior) y la de alta entra cuando este lista
-    const pre = hi && _npPre.get(hi);
-    img.src = (pre && pre._ok ? pre._url : s.cover) || "";
+    const pre = hi && _npPre.get(hi), src = (pre && pre._ok ? pre._url : s.cover) || "";
+    if (xf) npCoverXfade(img, src); else { img._xf = null; img.src = src; }
     if (hi && hi !== s.cover) {   // la de alta entra ya decodificada (sin parpadeo) si sigue siendo esta cancion
-      npPreload(hi).then(im => { if (im && img.dataset.src === hi) img.src = im.src; });
+      npPreload(hi).then(im => { if (im && img.dataset.src === hi) { if (img._xf != null) img._xf = im.src; else img.src = im.src; } });
     }
   }
   applyCoverShape(s);   // video 16:9 / musica 1:1 (ver isWide)
@@ -13184,20 +13173,53 @@ function _npCardEnd() {   // la tarjeta pequena: forma de pantalla, sobre la por
   const s = NP_CARD_S, x = Math.max(6, p.left + p.width / 2 - v.width * s / 2), y = b.bottom - v.height * s;
   return { tf: `translate(${x - v.left}px, ${y - v.top}px) scale(${s})`, clip: `inset(0px round ${14 / s}px)` };
 }
+// al cerrar la tarjeta acaba siendo la barra de reproduccion: mismo ancho y alto que el mini player, en su sitio. El
+// contenido se escala por el ancho y se recorta a una franja de la altura de la barra centrada en la portada
+function _npCardBar() {
+  const v = npv.getBoundingClientRect(), b = _npRect(player), c = _npRect($("npCover"));
+  if (!b) return null;
+  const s = b.width / v.width, hs = b.height / s;
+  const cc = c ? (c.top + Math.min(c.height, v.height * .5) / 2 - v.top) : v.height * .3;   // centro de la portada (local)
+  const y0 = Math.max(0, Math.min(v.height - hs, cc - hs / 2)), r = 14 / s;
+  return { tf: `translate(${b.left - v.left}px, ${b.top - v.top - y0 * s}px) scale(${s})`,
+           clip: `inset(${y0}px 0px ${Math.max(0, v.height - y0 - hs)}px 0px round ${r}px)` };
+}
 // arrastrando hacia abajo: se encoge un poco, se redondea y deja ver la pagina de debajo (sigue al dedo en vertical)
 function npCardDrag(v) {
   const s = 1 - Math.min(v / innerHeight, .5) * .4;
-  return { tf: `translate(${(1 - s) * innerWidth / 2}px, ${v}px) scale(${s})`, clip: `inset(0px round ${Math.min(1, v / 50) * 40 / s}px)` };
+  // el recorte es FIJO durante el arrastre (cambiarlo en cada fotograma repintaba toda la vista: tirones/parpadeo); las
+  // esquinas aparecen con una transicion corta al empezar
+  return { tf: `translate(${(1 - s) * innerWidth / 2}px, ${v}px) scale(${s})`, clip: "inset(0px 0px 0px 0px round 44px)" };
 }
 const _npNow = () => player.querySelector(".now");
+/* el recorte de la tarjeta se anima A MANO (un valor por fotograma, sincronizado con la animacion de transform): la
+   animacion WAAPI de clip-path costaba un fotograma de ~90 ms al empezar en el WebView (tiron visible al cerrar) */
+const _clipNums = (c) => { const n = String(c || "").match(/-?[\d.]+/g) || []; return n.length >= 5 ? n.slice(0, 5).map(Number) : n.length === 2 ? [+n[0], +n[0], +n[0], +n[0], +n[1]] : [0, 0, 0, 0, 0]; };
+const _clipStr = (a) => `inset(${a[0].toFixed(1)}px ${a[1].toFixed(1)}px ${a[2].toFixed(1)}px ${a[3].toFixed(1)}px round ${a[4].toFixed(1)}px)`;
+function _bez(x1, y1, x2, y2) {   // cubic-bezier(x1,y1,x2,y2) como funcion
+  const B = (u, a, b) => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
+  const D = (u, a, b) => 3 * a * (1 - u) * (1 - u) + 6 * (b - a) * u * (1 - u) + 3 * (1 - b) * u * u;
+  return (t) => { let u = t; for (let i = 0; i < 8; i++) { const d = D(u, x1, x2); if (Math.abs(d) < 1e-6) break; u -= (B(u, x1, x2) - t) / d; u = Math.min(1, Math.max(0, u)); } return B(u, y1, y2); };
+}
+function _clipDrive(from, to, anim, ease) {   // sigue el reloj de `anim` (si se cancela o acaba, para)
+  const a = _clipNums(from), b = _clipNums(to), d = anim.effect.getTiming().duration;
+  const step = () => {
+    const st = anim.playState;
+    if (st === "idle") return;
+    const k = ease(Math.min(1, Math.max(0, (anim.currentTime || 0) / d)));
+    npv.style.clipPath = _clipStr(a.map((x, i) => x + (b[i] - x) * k));
+    if (st !== "finished") requestAnimationFrame(step);
+  };
+  step();
+}
 function _npCard(closing, els) {
-  const end = _npCardEnd();
+  const end = closing ? _npCardBar() : _npCardEnd();
   if (!end) return Promise.resolve();
   els = els || [npv];
   const cs = getComputedStyle(npv);
   const fromTf = closing ? (cs.transform === "none" ? "none" : cs.transform) : end.tf;
   const fromClip = closing ? (npv.style.clipPath || "inset(0px round 0px)") : end.clip;
-  const opt = closing ? { duration: 380, easing: "cubic-bezier(.32,.72,.2,1)", fill: "forwards" }
+  const opt = closing ? { duration: 440, easing: "cubic-bezier(.32,.72,.2,1)", fill: "forwards" }
                       : { duration: 460, easing: "cubic-bezier(.2,.9,.22,1)", fill: "both" };
   const anims = [];
   els.forEach(el => {
@@ -13206,16 +13228,17 @@ function _npCard(closing, els) {
     const tf = closing ? [{ transform: el === npv ? fromTf : (getComputedStyle(el).transform.replace("none", "") || "none") }, { transform: end.tf }]
                        : [{ transform: end.tf }, { transform: "none" }];
     anims.push(el.animate(tf, opt));
-    anims.push(el.animate(closing ? [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 1 }], opt));
+    anims.push(el.animate(closing ? [{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 1 }], opt));
   });
-  anims.push(npv.animate(closing ? [{ clipPath: fromClip }, { clipPath: end.clip }] : [{ clipPath: end.clip }, { clipPath: "inset(0px round 0px)" }], opt));
+  npv.style.transition = "";
+  _clipDrive(fromClip, closing ? end.clip : "inset(0px round 0px)", anims[0], closing ? _bez(.32, .72, .2, 1) : _bez(.2, .9, .22, 1));
   const now = _npNow();
-  if (now) now.animate(closing ? [{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
-    closing ? { duration: 380, easing: "ease-out" } : { duration: 160, easing: "ease-out", fill: "forwards" });
+  if (now) now.animate(closing ? [{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+    closing ? { duration: 440, easing: "ease-out" } : { duration: 160, easing: "ease-out", fill: "forwards" });
   _npAnims = anims;
   setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), opt.duration + 500);
   return Promise.all(anims.map(a => a.finished)).catch(() => {}).then(() => {
-    if (!closing) { anims.forEach(a => a.cancel()); if (now) now.getAnimations().forEach(a => a.cancel()); }
+    if (!closing) { anims.forEach(a => a.cancel()); npv.style.clipPath = ""; if (now) now.getAnimations().forEach(a => a.cancel()); }
   });
 }
 function _npRun(closing) {
@@ -13296,7 +13319,7 @@ function closeNp(kind) {
   npOpen = false; closeMenu();
   const done = () => {
     if (npOpen) return;
-    npv.hidden = true; npv.style.transform = npv.style.transformOrigin = npv.style.clipPath = ""; document.body.classList.remove("np-open", "npw");
+    npv.hidden = true; npv.style.transform = npv.style.transformOrigin = npv.style.clipPath = npv.style.transition = ""; document.body.classList.remove("np-open", "npw");
     const nw = _npNow(); if (nw) nw.getAnimations().forEach(a => a.cancel());
     _npAnims.forEach(a => a.cancel()); _npAnims = [];
     ["lyricsPanel", "queue"].forEach(id => $(id).classList.remove("show"));
@@ -13333,10 +13356,11 @@ function closeNp(kind) {
 // cierre por UI: si la entrada "np" esta en el historial se consume con back() (popstate cierra)
 function requestCloseNp(kind) {
   if (!npOpen) return;
-  // la animacion empieza YA y el "atras" del historial se consume despues (es asincrono: tardaba ~200 ms en cerrar)
+  // la animacion empieza YA y la entrada "np" del historial se consume cuando acaba: history.back() durante un gesto
+  // congela el WebView ~300 ms (captura la pagina para la transicion de "atras") y se comia la animacion entera
   const ent = history.state && history.state.t === "np";
   closeNp(kind);
-  if (ent) { _npSkipPop = true; history.back(); }
+  if (ent) setTimeout(() => { if (!npOpen && history.state && history.state.t === "np") { _npSkipPop = true; history.back(); } }, 520);
 }
 player.addEventListener("click", (e) => {
   if (!_mqMobile.matches || e.target.closest("button, input")) return;
@@ -13443,7 +13467,10 @@ function npDragY(v) {
     if (!v) { el.style.transformOrigin = ""; el._o = null; }
     if (el !== npv && !v) requestAnimationFrame(() => { el.style.transition = ""; });
   });
-  if (card) npv.style.clipPath = c ? c.clip : "";
+  if (card) {
+    if (c && npv.style.clipPath !== c.clip) { npv.style.transition = "clip-path .2s ease-out"; npv.style.clipPath = c.clip; }
+    else if (!c) { npv.style.transition = ""; npv.style.clipPath = ""; }
+  }
 }
 // soltar sin cerrar: la tarjeta vuelve a ocupar la pantalla con un muelle
 function npDragBack(dy) {
@@ -13454,7 +13481,12 @@ function npDragBack(dy) {
     el.animate([{ transform: c ? c.tf : `translateY(${dy}px)` }, { transform: c ? "translate(0px, 0px) scale(1)" : "none" }], o)
       .finished.then(() => { if (!NPL.drag && !el.getAnimations().length) el.style.transformOrigin = ""; }).catch(() => {});
   });
-  if (c) npv.animate([{ clipPath: c.clip }, { clipPath: "inset(0px round 0px)" }], { duration: 300, easing: "ease-out" });
+  if (c) {
+    npv.style.transition = "";
+    const a = npv.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 300 }), e = _bez(0, 0, .58, 1);
+    _clipDrive(c.clip, "inset(0px round 0px)", a, e);
+    a.finished.then(() => { if (!NPL.drag) npv.style.clipPath = ""; }).catch(() => {});
+  }
 }
 // (antes portada y titulo subian a una cabecera compacta; ahora se desvanecen y la pastilla dice que suena)
 function nplRelayout() { if (NPL.on && npOpen && !npv.hidden) npqBot(); }
@@ -13801,25 +13833,36 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     const hi = hiCover(s.cover);
     // la de alta solo si ya esta decodificada; si no, la del feed (en cache por las listas) -> nunca un hueco
     const pre = hi && _npPre.get(hi);
-    if (pre && !pre._ok) npPreload(hi);   // la de alta, lista para el fundido al confirmar
-    else if (!pre && hi) npPreload(hi);
+    // la portada vecina va encima de la actual y se funde con el arrastre: la de alta si ya esta decodificada, si no
+    // la del feed (en cache por las listas: nunca un hueco) y la de alta la sustituye en cuanto este
+    peek.src = pre && pre._ok ? pre._url : (s.cover || "");
+    if (hi) npPreload(hi).then(im => { if (im && shownFor === n && peek.src !== im.src) peek.src = im.src; });
     pmeta.querySelector(".pt").textContent = s.title || "";
     pmeta.querySelector(".pa").textContent = s.artist || (s.artists || []).map(a => a.name).join(", ");
+    peek.style.opacity = pmeta.style.opacity = 0;
     peek.hidden = pmeta.hidden = false;
   }
   function hidePeek() { peek.hidden = pmeta.hidden = true; shownFor = null; }
+  // avance del gesto (0..1): con el dedo a la distancia del titulo vecino la portada nueva ya esta entera
+  const prog = (x) => Math.min(1, Math.abs(x) / Math.max(120, near()));
   function place(x) {   // mueve el titulo actual + el vecino juntos; sin vecino en ese lado = goma elastica
     const dir = x < 0 ? 1 : -1, n = x ? target(dir) : -1;
     if (x && n < 0) x *= .3;
     meta.style.transform = x ? `translateX(${x}px)` : "";
     if (n >= 0) {
-      showPeek(n); peek.hidden = true;
+      showPeek(n);
+      const k = prog(x);
       pmeta.style.transform = `translateX(${x + dir * near()}px)`;
-    } else hidePeek();
+      // el vecino aparece poco a poco (antes surgia de golpe en el borde) y el actual se apaga al alejarse
+      pmeta.style.opacity = Math.min(1, k * 1.6).toFixed(3);
+      meta.style.opacity = (1 - k * .75).toFixed(3);
+      peek.style.opacity = k.toFixed(3);
+    } else { hidePeek(); meta.style.opacity = ""; }
     return x;
   }
-  function reset() {
-    [cover, meta, peek, pmeta].forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.style.transform = ""; });
+  function reset(keepPeek) {
+    [cover, meta, peek, pmeta].forEach(el => { if (keepPeek && el === peek) return; el.getAnimations().forEach(a => a.cancel()); el.style.transform = el.style.opacity = ""; });
+    if (keepPeek) { pmeta.hidden = true; return; }
     hidePeek();
   }
   npv.addEventListener("touchstart", (e) => {
@@ -13856,15 +13899,23 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     // al confirmar el titulo nuevo llega con un muelle (se pasa un poco y se asienta); si no, vuelve suave
     const opt = go ? { duration: 520, easing: NP_SPRING, fill: "forwards" }
                    : { duration: 260, easing: NP_EASE, fill: "forwards" };
-    const tr = (v) => ({ transform: v ? `translateX(${v}px)` : "none" });
-    // el viejo se apaga al salir: con titulos largos parte seguia a la vista en el borde hasta pintar la nueva
-    const anims = [meta.animate(go ? [{ ...tr(x), opacity: 1 }, { opacity: 0, offset: .55 }, { ...tr(endM), opacity: 0 }] : [tr(x), tr(endM)], opt)];
-    if (n >= 0 && !pmeta.hidden) anims.push(pmeta.animate([tr(x + dir * d), tr(endM + dir * d)], opt));
+    const tr = (v, o) => ({ transform: v ? `translateX(${v}px)` : "none", opacity: o });
+    const k = n >= 0 && !pmeta.hidden ? prog(x) : 0, kO = 1 - k * .75, kP = Math.min(1, k * 1.6);
+    // el actual se apaga al salir (o vuelve), el vecino se enciende al llegar (o se va) y la portada termina su fundido
+    const anims = [meta.animate([tr(x, kO), tr(endM, go ? 0 : 1)], opt)];
+    if (n >= 0 && !pmeta.hidden) {
+      anims.push(pmeta.animate([tr(x + dir * d, kP), tr(endM + dir * d, go ? 1 : 0)], opt));
+      anims.push(peek.animate([{ opacity: k }, { opacity: go ? 1 : 0 }], { duration: go ? 360 : 240, easing: "cubic-bezier(.3,.7,.2,1)", fill: "forwards" }));
+    }
     setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), 800);   // webview sin frames
-    // confirmado: el texto nuevo ya esta en el centro (se repinta en ese sitio) y portada y fondo se funden despues
+    // confirmado: el texto nuevo ya esta en el centro (se repinta en ese sitio) y la portada nueva ya esta entera encima
     anims[0].finished.catch(() => {}).then(() => {
-      if (go) { qIndex = n; playSong(queue[n], false); }
-      reset();   // en el mismo frame: el titulo vuelve al centro ya con la pista nueva, el vecino se oculta
+      if (!go) { reset(); return; }
+      npCoverXfade.skip = true; qIndex = n; playSong(queue[n], false);
+      reset(true);   // en el mismo frame: el titulo vuelve al centro ya con la pista nueva; la portada vecina sigue encima
+      // ... hasta que la real (debajo) tiene la nueva decodificada: entonces se quita sin que se note
+      const done = () => { if (shownFor === n && !peek.getAnimations().some(a => a.playState === "running")) { peek.getAnimations().forEach(a => a.cancel()); peek.style.opacity = ""; hidePeek(); } };
+      cover.decode().then(done, done); setTimeout(done, 600);
     });
   });
   /* gesto cancelado: el "atras" de Android desde el borde se queda el toque (llega touchcancel, nunca touchend) y la
@@ -13886,34 +13937,43 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
   addEventListener("popstate", settle); addEventListener("blur", settle);
   document.addEventListener("visibilitychange", settle);
 })();
-/* mini player: deslizar a los lados cambia de cancion con peek de la vecina (como en la vista completa).
-   Solo se mueven portada + titulo/artista (recortados por .now); like y play quedan quietos. Un toque sigue
-   abriendo la vista completa */
+/* mini player: deslizar a los lados cambia de cancion (como Apple Music). La portada se queda en su sitio y se funde
+   con la vecina segun avanza el dedo; titulo/artista se deslizan con el vecino al lado y se cruzan en opacidad.
+   Like y play quedan quietos. Un toque sigue abriendo la vista completa */
 (() => {
   const now = player.querySelector(".now");
   const peek = document.createElement("div"); peek.id = "mpPeek"; peek.hidden = true;
   peek.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div></div>';
   now.appendChild(peek);
-  const parts = () => [$("pcover"), now.querySelector(":scope > .meta")];
+  const parts = () => [now.querySelector(":scope > .meta")];
+  const pimg = peek.querySelector("img"), pm = peek.querySelector(".meta");
   let x0 = null, y0 = 0, t0 = 0, dx = 0, dy = 0, axis = null, W = 0, tgt = {}, shown = null, swipedAt = 0;
   const target = (d) => (d in tgt) ? tgt[d] : (tgt[d] = npSwipeTarget(d));   // una vez por gesto (shuffle)
   function show(n) {
     if (shown === n) return;
     shown = n; const q = queue[n];
-    peek.querySelector("img").src = q.cover || "";
+    pimg.src = q.cover || "";
     peek.querySelector(".t").textContent = q.title || "";
     peek.querySelector(".a").textContent = q.artist || (q.artists || []).map(a => a.name).join(", ");
+    pimg.style.opacity = pm.style.opacity = 0;
     peek.hidden = false;
   }
+  const prog = (x) => Math.min(1, Math.abs(x) / W);
   function place(x) {
     const dir = x < 0 ? 1 : -1, n = x ? target(dir) : -1;
     if (x && n < 0) x *= .3;   // sin vecina a ese lado: goma elastica
-    parts().forEach(el => { el.style.transform = x ? `translateX(${x}px)` : ""; });
-    if (n >= 0) { show(n); peek.style.transform = `translateX(${x + dir * W}px)`; } else { peek.hidden = true; shown = null; }
+    const k = n >= 0 ? prog(x) : 0;
+    parts().forEach(el => { el.style.transform = x ? `translateX(${x}px)` : ""; el.style.opacity = n >= 0 ? (1 - k).toFixed(3) : ""; });
+    if (n >= 0) {
+      show(n);
+      pm.style.transform = `translateX(${x + dir * W}px)`; pm.style.opacity = Math.min(1, k * 1.3).toFixed(3);
+      pimg.style.opacity = k.toFixed(3);
+    } else { peek.hidden = true; shown = null; }
     return x;
   }
-  function reset() {
-    [...parts(), peek].forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.style.transform = ""; });
+  function reset(keep) {
+    [...parts(), pm, pimg].forEach(el => { if (keep && el === pimg) return; el.getAnimations().forEach(a => a.cancel()); el.style.transform = el.style.opacity = ""; });
+    if (keep) { pm.style.opacity = 0; return; }
     peek.hidden = true; shown = null;
   }
   player.addEventListener("touchstart", (e) => {
@@ -13926,7 +13986,7 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     dx = e.touches[0].clientX - x0; dy = e.touches[0].clientY - y0;
     if (!axis && Math.hypot(dx, dy) > 10) {
       axis = Math.abs(dx) > Math.abs(dy) ? "x" : "none";
-      if (axis === "x") W = now.getBoundingClientRect().width + 12;
+      if (axis === "x") { const m = now.querySelector(":scope > .meta"); W = Math.max(90, m.getBoundingClientRect().width * .9); }
     }
     if (axis === "x") place(dx);
   }, { passive: true });
@@ -13937,14 +13997,21 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     swipedAt = Date.now();
     const dir = dx < 0 ? 1 : -1, n = target(dir), x = place(dx);
     const go = n >= 0 && (Math.abs(dx) > Math.min(80, W * .3) || (Math.abs(dx) > 30 && Date.now() - t0 < 250));
-    const end = go ? -dir * W : 0, opt = { duration: go ? 220 : 200, easing: NP_EASE, fill: "forwards" };
-    const tr = (v) => ({ transform: v ? `translateX(${v}px)` : "none" });
-    const anims = parts().map(el => el.animate([tr(x), tr(end)], opt));
-    if (n >= 0 && !peek.hidden) anims.push(peek.animate([tr(x + dir * W), tr(end + dir * W)], opt));
-    setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), 450);
+    const end = go ? -dir * W : 0, opt = { duration: go ? 320 : 240, easing: "cubic-bezier(.2,.85,.25,1)", fill: "forwards" };
+    const k = n >= 0 && !peek.hidden ? prog(x) : 0;
+    const tr = (v, o) => ({ transform: v ? `translateX(${v}px)` : "none", opacity: o });
+    const anims = parts().map(el => el.animate([tr(x, 1 - k), tr(end, go ? 0 : 1)], opt));
+    if (n >= 0 && !peek.hidden) {
+      anims.push(pm.animate([tr(x + dir * W, Math.min(1, k * 1.3)), tr(end + dir * W, go ? 1 : 0)], opt));
+      anims.push(pimg.animate([{ opacity: k }, { opacity: go ? 1 : 0 }], { duration: 240, easing: "ease-out", fill: "forwards" }));
+    }
+    setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), 600);
     anims[0].finished.catch(() => {}).then(() => {
-      if (go) { miniXfade.skip = Date.now() + 400; qIndex = n; playSong(queue[n], false); }   // pinta la nueva al instante (misma portada en cache)
-      reset();
+      if (!go) { reset(); return; }
+      miniXfade.skip = Date.now() + 400; qIndex = n; playSong(queue[n], false);   // pinta la nueva al instante
+      reset(true);   // el texto nuevo ya esta en su sitio; la portada vecina sigue encima hasta que la real la tiene
+      const pc = $("pcover"), done = () => { if (shown === n) reset(); };
+      pc.decode().then(done, done); setTimeout(done, 500);
     });
   });
   // gesto cancelado (atras del sistema desde el borde): portada y titulo vuelven a su sitio

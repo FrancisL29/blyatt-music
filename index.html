@@ -2064,7 +2064,8 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv .np-art::before { display: none; }
   #npv .np-art::after { content: ""; grid-area: 1 / 1; z-index: 1; pointer-events: none;   /* la hora y los iconos se leen sobre portadas claras */
                         background: linear-gradient(180deg, rgb(0 0 0 / .32), rgb(0 0 0 / 0) calc(var(--sat) + 70px)); }
-  #npv #npCover { grid-area: 1 / 1; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; border-radius: 0; box-shadow: none; background: transparent;
+  #npv .np-xf { pointer-events: none; }
+  #npv #npCover, #npv .np-xf { grid-area: 1 / 1; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; border-radius: 0; box-shadow: none; background: transparent;
                   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .55) 78%, transparent 100%);
                           mask-image: linear-gradient(180deg, #000 0, #000 58%, rgb(0 0 0 / .55) 78%, transparent 100%); }
   #npv #npCover.wide { align-self: center; height: auto; aspect-ratio: 16 / 9; }
@@ -2077,6 +2078,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv #npArtist { font-size: 1.05rem; color: rgb(255 255 255 / .7); margin-top: 3px; }
   #npv #npTitle .mqw, #npv #npArtist .mqw { justify-content: flex-start; }
   #npPeekMeta { text-align: center; }
+  #npPeekMeta > div { width: fit-content; max-width: 100%; margin-inline: auto; }
   #npPeekMeta .pt { font-size: 1.32rem; } #npPeekMeta .pa { font-size: 1.05rem; }
   /* fila de botones */
   .np-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 3.4vh; flex: none; position: relative; z-index: 2; }
@@ -2107,6 +2109,20 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv .np-transport { display: grid; grid-template-columns: 44px 1fr auto 1fr 44px; align-items: center; justify-items: center; gap: 0;
                        margin-top: 2.2vh; padding-top: 0; }
   #npv .np-transport .np-nav { font-size: 2.5rem; }
+  /* anterior / siguiente como Apple Music: al tocar, un circulo claro detras y los triangulos avanzan (el de delante
+     se va, el de atras ocupa su sitio y entra uno nuevo) */
+  .np-nav { position: relative; display: grid; place-items: center; width: 64px; height: 64px; -webkit-tap-highlight-color: transparent; }
+  /* tres triangulos sueltos (elementos HTML: sus transformaciones van en la GPU aunque el hilo principal este
+     ocupado cambiando de cancion) */
+  .np-nav .ffi { position: relative; display: block; width: 1em; height: 1em; transition: transform .18s cubic-bezier(.3,.7,.2,1); }
+  .np-nav.rew .ffi { scale: -1 1; }
+  .np-nav .ffi > span { position: absolute; top: calc(7.1em / 32); width: calc(14.7em / 32); height: calc(17.8em / 32); will-change: transform, opacity; }
+  .np-nav .ffi svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; }
+  .np-nav .fa, .np-nav .fc { left: calc(2em / 32); } .np-nav .fb { left: calc(14.5em / 32); }
+  #player .pghost { position: absolute; inset: 0; pointer-events: none; }
+  .np-nav .fb { transform-origin: 85% 50%; } .np-nav .fc { transform-origin: 10% 50%; transform: scale(0); }
+  .np-nav:active .ffi { transform: scale(.84); }
+  .np-nav .bub { position: absolute; inset: 0; border-radius: 50%; corner-shape: round; background: rgb(255 255 255 / .2); opacity: 0; transform: scale(.6); pointer-events: none; }
   #npv #npToggle { width: 76px; height: 76px; font-size: 3.7rem; }
   #npv .np-side { width: 44px; height: 44px; font-size: 1.35rem; color: rgb(255 255 255 / .62); border-radius: 50%; corner-shape: round; transition: background .25s, color .25s; }
   #npv .np-side.on { color: rgb(0 0 0 / .78); background: rgb(255 255 255 / .82); }
@@ -2123,7 +2139,9 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
            background: linear-gradient(90deg, rgb(255 255 255 / .82) var(--fill, 100%), rgb(255 255 255 / .2) var(--fill, 100%)); transition: height .18s ease; cursor: pointer; }
   #npVol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 22px; background: transparent; box-shadow: none; }
   #npVol:hover, #npVol:active { height: 9px; }
-  #npMini { display: none; }
+  #npMini, #npFull { display: none; }
+  body.np-snap #npv, body.np-snap #npv * { transition: none !important; }
+  body.np-snap #lyricsPanel.show, body.np-snap #queue.show { transition: opacity .24s ease !important; transform: none !important; }
   /* PC: la vista Reproduciendo del movil hecha ventana flotante a la derecha. La barra de abajo se convierte en ella
      (y vuelve con el boton del minirreproductor, arriba a la izquierda) */
   @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
@@ -2136,6 +2154,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     body.npw #npv .np-vol { display: flex; }
     body.npw #npMini { display: grid; position: absolute; top: 14px; left: 14px; width: 36px; height: 36px; font-size: 1.2rem; pointer-events: auto; }
     body.npw #npMini svg { filter: drop-shadow(0 1px 2.5px rgb(0 0 0 / .45)); }
+    body.npw #npFull { display: grid; position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; font-size: 1.15rem; pointer-events: auto; }
     body.npw #npv .np-circ:not(.on):hover, body.npw #npv .np-side:not(.on):hover { background: rgb(255 255 255 / .2); color: #fff; }
     body.npw #npv .np-acts .iconbtn:hover, body.npw #npv .np-nav:hover, body.npw #npv #npToggle:hover { transform: scale(1.06); }
     body.npw #npv .np-now:hover .nt { text-decoration: underline; }
@@ -2162,6 +2181,10 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npv .mixdeck.fan .md-a { transform: scale(calc(1 - .07 * var(--mp))); opacity: calc(1 - .55 * var(--mp)); filter: none; }
   #npv .mixdeck.fan .md-b { transform: scale(calc(1.12 - .12 * var(--mp))); opacity: calc(.08 + .92 * var(--mp)); }
   #npv .mixdeck.settle img { transition: transform 1s cubic-bezier(.32,.72,0,1), opacity .7s ease; }
+  /* con WebGL (como Apple Music): la portada nueva entra como agua, en franjas horizontales que ondulan (LiquidMix) */
+  #npv .mixdeck .md-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  #npv .mixdeck.liq .md-gl { display: block; }
+  #npv .mixdeck.liq img { visibility: hidden; }
   #npv .mixdeck.settle .md-a { transform: scale(.92); opacity: 0; }
   #npv .mixdeck.settle .md-b { transform: none; opacity: 1; }
   /* telefono en horizontal (como Apple Music): la portada ocupa la mitad izquierda y se funde hacia la derecha;
@@ -2174,7 +2197,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                    margin: calc(-6px - var(--sat)) 0 calc(-8px - var(--sab)) 0; }
     #npv .mixdeck.big { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 62%, rgb(0 0 0 / .5) 82%, transparent 100%);
                                 mask-image: linear-gradient(90deg, #000 0, #000 62%, rgb(0 0 0 / .5) 82%, transparent 100%); }
-    #npv #npCover, #npv #npPeek { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 62%, rgb(0 0 0 / .5) 82%, transparent 100%);
+    #npv #npCover, #npv #npPeek, #npv .np-xf { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 62%, rgb(0 0 0 / .5) 82%, transparent 100%);
                                           mask-image: linear-gradient(90deg, #000 0, #000 62%, rgb(0 0 0 / .5) 82%, transparent 100%); }
     #npv .np-info, #npv .np-row, #npv .np-seek, #npv .np-transport { grid-column: 2; width: 100%; max-width: 440px; justify-self: center; }
     #npv .np-info { grid-row: 2; margin-top: 0; }
@@ -2380,8 +2403,27 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
                    padding: 8px 18px; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle; cursor: pointer; line-height: 1; pointer-events: auto; }
     #mnav button.active { color: var(--accent, #fff); }
     #mnav #muimg { width: 26px; height: 26px; border-radius: 50%; corner-shape: round; object-fit: cover; display: block; }
+    /* al bajar (como Apple Music) la barra se recoge: la pestana activa queda como un circulo a la izquierda, buscar a
+       la derecha y el mini player baja a esa fila entre los dos. Botones: solo translate/opacity (en la GPU); los
+       centros de space-around con 3 botones iguales caen en 1/6, 1/2 y 5/6 del ancho */
+    #mnav button { transition: translate .55s cubic-bezier(.32,.72,0,1), opacity .25s ease, scale .45s cubic-bezier(.32,.72,0,1); }
+    #mnav button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; z-index: -1;
+      border-radius: 50%; border: 1px solid rgb(255 255 255 / .12); box-sizing: border-box; background: var(--grain), var(--glass);
+      backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 10px 30px rgb(0 0 0 / .45); opacity: 0; scale: .6;
+      transition: opacity .3s ease, scale .55s cubic-bezier(.32,.72,0,1); pointer-events: none; }
+    body.navmin #mnav button:not(.active):not([data-mv="buscar"]) { opacity: 0; scale: .5; pointer-events: none; }
+    body.navmin #mnav button.active[data-mv="home"] { translate: calc(33px - 100vw / 6) var(--nmy, -12px); }
+    body.navmin #mnav button.active[data-mv="lib"] { translate: calc(33px - 500vw / 6) var(--nmy, -12px); }
+    body.navmin #mnav button[data-mv="buscar"] { translate: calc(50vw - 33px) var(--nmy, -12px); }
+    body.navmin #mnav button.active::after, body.navmin #mnav button[data-mv="buscar"]::after { opacity: 1; scale: 1; }
+    body.navmin #mnav button[data-mv="buscar"]:not(.active) { color: var(--text); }
     #player { left: 8px; right: 8px; bottom: calc(58px + var(--sab));
-              padding: 10px 14px 8px; border-radius: calc(14px * var(--sq, 1)); corner-shape: squircle; }
+              padding: 10px 14px 8px; border-radius: calc(14px * var(--sq, 1)); corner-shape: squircle;
+              transition: opacity .35s, translate .55s cubic-bezier(.32,.72,0,1), left .55s cubic-bezier(.32,.72,0,1), right .55s cubic-bezier(.32,.72,0,1); }
+    body.navmin #player.show { translate: 0 var(--npy, 50px); right: 66px; z-index: 10; }   /* encima del degradado de la barra */
+    body.navmin.navmin-l #player.show { left: 66px; }
+    body.navmin.kb-open #player.show { translate: none; left: 8px; right: 8px; }   /* teclado: la barra no esta */
     main { padding: 0 16px 210px; }
     .artist-hero2 { margin: -76px -16px 16px; }
     .topbar form { max-width: none; }
@@ -3542,6 +3584,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
   <div class="np-top np-fade">
     <div class="np-grab" aria-hidden="true"></div>
     <button id="npMini" class="np-circ" aria-label="Minirreproductor" data-i18n-al><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.2"/><path d="M3.6 14.6h16.8" stroke-linecap="round"/><rect x="3" y="14.6" width="18" height="4.9" rx="0" fill="currentColor" stroke="none" opacity=".28" clip-path="inset(0 round 0 0 3.2px 3.2px)"/></svg></button>
+    <button id="npFull" class="np-circ" aria-label="Pantalla completa" data-i18n-al><i class="ph ph-arrows-out-simple"></i></button>
     <div class="np-src" data-i18n>Reproduciendo</div>
   </div>
   <div class="np-art"><img id="npCover" decoding="sync" alt=""><img id="npPeek" alt="" hidden></div>
@@ -3567,9 +3610,9 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
   </div>
   <div class="np-transport np-fade">
     <button id="npDev" class="iconbtn np-side" aria-label="Dispositivos"><i class="ph ph-screencast"></i></button>
-    <button id="npPrev" class="iconbtn np-nav" aria-label="Anterior"><i class="ph-fill ph-rewind"></i></button>
+    <button id="npPrev" class="iconbtn np-nav rew" aria-label="Anterior"><span class="bub" aria-hidden="true"></span><span class="ffi" aria-hidden="true"><span class="fa"><svg viewBox="-1.5 -1.5 14.7 17.8"><path d="M0 0 11.7 7.4 0 14.8Z"/></svg></span><span class="fb"><svg viewBox="-1.5 -1.5 14.7 17.8"><path d="M0 0 11.7 7.4 0 14.8Z"/></svg></span><span class="fc"><svg viewBox="-1.5 -1.5 14.7 17.8"><path d="M0 0 11.7 7.4 0 14.8Z"/></svg></span></span></button>
     <button id="npToggle" class="iconbtn" aria-label="Reproducir o pausar"><i class="ph-fill ph-play"></i></button>
-    <button id="npNext" class="iconbtn np-nav" aria-label="Siguiente"><i class="ph-fill ph-fast-forward"></i></button>
+    <button id="npNext" class="iconbtn np-nav" aria-label="Siguiente"><span class="bub" aria-hidden="true"></span><span class="ffi" aria-hidden="true"><span class="fa"><svg viewBox="-1.5 -1.5 14.7 17.8"><path d="M0 0 11.7 7.4 0 14.8Z"/></svg></span><span class="fb"><svg viewBox="-1.5 -1.5 14.7 17.8"><path d="M0 0 11.7 7.4 0 14.8Z"/></svg></span><span class="fc"><svg viewBox="-1.5 -1.5 14.7 17.8"><path d="M0 0 11.7 7.4 0 14.8Z"/></svg></span></span></button>
     <button id="npShufB" class="iconbtn np-side" aria-label="Aleatorio y repetir" data-i18n-al aria-haspopup="menu"><i class="ph ph-shuffle"></i></button>
   </div>
   <div class="np-vol np-fade"><i class="ph-fill ph-speaker-none" aria-hidden="true"></i><input id="npVol" type="range" min="0" max="100" value="100" aria-label="Volumen"><i class="ph-fill ph-speaker-high" aria-hidden="true"></i></div>
@@ -9233,6 +9276,7 @@ $("likedHero").querySelector(".covplay").onclick = () => {
 };
 function syncMnav(v) {
   document.body.dataset.mv = v;
+  if (typeof navMin === "function") navMin(false);
   mlibQMode(v === "lib" && matchMedia(MOBQ).matches);   // permite CSS por vista en movil (p.ej. ocultar topbar en collection)
   // movil: el campo de busqueda enfocado (autofocus al abrir) cuenta como "escribiendo" y la barra nunca
   // se escondia al hacer scroll; fuera de Buscar se suelta el foco
@@ -9293,6 +9337,10 @@ function tabIn(dir) {
                { duration: 420, delay: i ? 30 : 0, easing: CM_SPRING.easing, fill: "backwards" }));
 }
 document.querySelectorAll("#mnav button").forEach(b => b.onclick = () => {
+  if (document.body.classList.contains("navmin")) {   // recogida: tocar la pestana activa solo la despliega
+    navMin(false);
+    if (b.classList.contains("active")) return;
+  }
   const v = b.dataset.mv, from = MNAV_ORD.indexOf(document.body.dataset.mv === "folder" ? "lib" : document.body.dataset.mv), to = MNAV_ORD.indexOf(v);
   if (v !== "lib") { if (MLIB.on) $("q").value = ""; MLIB.q = ""; MLIB.f = null; }   // volver a Inicio / Buscar: la biblioteca se olvida de su busqueda
   if (v === "lib") openMobileLibrary();
@@ -10982,6 +11030,7 @@ $("backBtn").onclick = () => history.back();
 $("fwdBtn").onclick = () => history.forward();
 $("iosBack").onclick = () => history.back();
 window.addEventListener("popstate", (e) => {
+  if (_npSkipPop) { _npSkipPop = false; return; }   // la ventana ya se cerro (paso a pantalla completa)
   const vm = $("vermodal");
   if (vm._skipPop) { vm._skipPop = false; return; }   // el "atras" que consume su propia entrada: la vista de debajo no se toca
   if (!vm.hidden && !vm._closing) { closeVersions(false, true); return; }   // atras con la ventana abierta: solo se cierra
@@ -11144,7 +11193,26 @@ if (window.ResizeObserver) {
     if (w && Math.abs(w - _mqW) > 2) { _mqW = w; requestAnimationFrame(() => marquee($("ptitle"))); }
   }).observe($("ptitle").parentElement);
 }
+function miniXfade(s) {
+  const meta = $("ptitle").parentNode, cov = $("pcover");
+  if (!player.classList.contains("show") || npOpen || document.hidden || Date.now() < (miniXfade.skip || 0)
+      || $("ptitle").textContent === (s.title || "") || matchMedia("(prefers-reduced-motion: reduce)").matches || !meta.offsetWidth) return;
+  meta.parentNode.querySelectorAll(":scope > .pghost").forEach(g => g.remove());
+  const g = document.createElement("div"); g.className = "pghost"; g.setAttribute("aria-hidden", "true");
+  const gm = meta.cloneNode(true); gm.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+  gm.querySelectorAll(".mixlbl, .pdev").forEach(x => x.remove());
+  const gc = cov.cloneNode(); gc.removeAttribute("id");
+  const box = (el, src) => Object.assign(el.style, { position: "absolute", left: src.offsetLeft + "px", top: src.offsetTop + "px", width: src.offsetWidth + "px", height: src.offsetHeight + "px", margin: 0 });
+  box(gm, meta); box(gc, cov);
+  g.append(gc, gm); meta.parentNode.appendChild(g);
+  const o = { duration: 260, easing: "ease-out", fill: "forwards" };
+  g.animate([{ opacity: 1 }, { opacity: 0 }], o).finished.then(() => g.remove()).catch(() => g.remove());
+  // la portada nueva va opaca debajo y solo se apaga la vieja encima (si las dos se fundian a la vez la mezcla bajaba
+  // de brillo a mitad, muy visible con la misma portada del album); el texto si se funde cruzado
+  meta.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-in" });
+}
 function paintPlayer(s) {
+  miniXfade(s);
   $("pcover").src = s.cover; $("ptitle").textContent = s.title;
   requestAnimationFrame(() => marquee($("ptitle")));
   $("ptitle").dataset.art = s.artist || (s.artists || []).map(a => a.name).join(", ");
@@ -11461,6 +11529,30 @@ function lyrQ(on, now) {
   else { q.classList.add("qout"); lyrQ._t = setTimeout(() => q.classList.remove("show", "qout"), 230); }
 }
 
+/* movil (Apple Music): al bajar la barra de pestanas se recoge (pestana activa y buscar como dos circulos) y el mini
+   player baja a su fila; al subir (o arriba del todo, o al cambiar de pantalla) vuelve */
+function navMin(on) {
+  const b = document.body;
+  if (on && !matchMedia(MOBQ).matches) on = false;
+  if (b.classList.contains("navmin") === !!on) return;
+  if (on) {   // cuanto bajan el mini player y los circulos para quedar en la misma fila (medido: depende de --sab)
+    const nav = $("mnav").querySelector("button"), nr = nav.getBoundingClientRect(), pr = player.getBoundingClientRect();
+    const bottom = innerHeight - parseFloat(getComputedStyle($("mnav")).paddingBottom) + 2;   // base de la fila de botones
+    const py = Math.max(0, Math.round(bottom - pr.bottom)), cy = (pr.top + pr.bottom) / 2 + py;
+    b.style.setProperty("--npy", py + "px"); b.style.setProperty("--nmy", Math.round(cy - (nr.top + nr.bottom) / 2) + "px");
+  }
+  b.classList.toggle("navmin-l", !!on && !!document.querySelector("#mnav button.active:not([data-mv=buscar])"));
+  b.classList.toggle("navmin", !!on);
+}
+(() => {
+  let last = 0, acc = 0;
+  document.querySelector("main").addEventListener("scroll", (e) => {
+    const y = e.target.scrollTop, d = y - last; last = y;
+    if (y <= 8) { acc = 0; navMin(false); return; }
+    acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;
+    if (acc > 28 && y > 120) navMin(true); else if (acc < -28) navMin(false);
+  }, { passive: true });
+})();
 /* topbar (volver + busqueda) se oculta: scroll abajo -> ya; quieto 3s -> oculta; arriba/scroll-up -> reaparece */
 const _topbar = document.querySelector(".topbar"), _main = document.querySelector("main");
 let _topTimer, _lastY = 0, _topHover = false;
@@ -12243,9 +12335,9 @@ function lyrHeader() {
   applyCoverShape();
   lyrBg(c && c.cover);
 }
-function lyrBg(src) {
+function lyrBg(src, force) {   // force: precalentar (pasar de la ventana a pantalla completa sin fondo vacio)
   const bg = $("lyricsPanel").querySelector(".lbg");
-  if (NPL.on) { if (LYR_FLUID && LYR_FLUID.raf) { cancelAnimationFrame(LYR_FLUID.raf); LYR_FLUID.raf = 0; } return; }   // letra integrada: su fondo no se ve (ahorra GPU)
+  if (NPL.on && !force) { if (LYR_FLUID && LYR_FLUID.raf) { cancelAnimationFrame(LYR_FLUID.raf); LYR_FLUID.raf = 0; } return; }   // letra integrada: su fondo no se ve (ahorra GPU)
   if (!src) { bg.classList.remove("on"); return; }
   if (LYR_FLUID === null) {   // primera vez: WebGL si se puede; si no, el canvas estatico de siempre
     LYR_FLUID = new FluidBg(bg, .46);
@@ -12255,7 +12347,7 @@ function lyrBg(src) {
   if (LYR_FLUID.ok || bg.classList.contains("gl")) {   // con la GPU perdida un momento: se repinta al recuperarla
     LYR_FLUID.url = LYR_FLUID.ok ? LYR_FLUID.url : src;
     LYR_FLUID.set(src);
-    LYR_FLUID.run(() => $("lyricsPanel").classList.contains("show"));
+    LYR_FLUID.run(() => $("lyricsPanel").classList.contains("show") || PW.warm);
     return;
   }
   if (bg._url === src) return;
@@ -12437,7 +12529,7 @@ function pwOpen(m = PW.m) {
   const r1 = lp.getBoundingClientRect();
   lp.offsetWidth; lp.style.transition = "";
   pwMeasure();
-  if (bar && !_pwRM()) {
+  if (bar && !_pwRM() && !PW.quiet) {
     const g = pwGhost(bar, r1, 18, 22);
     lp.animate([{ opacity: 0, transform: "translateY(10px) scale(.985)" }, { opacity: 1, transform: "none" }],
                { duration: 340, delay: 230, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" });
@@ -12491,7 +12583,7 @@ function lyrFull(on) {
 }
 $("lyricsBtn").onclick = () => { if (!npwOpen("lyr")) togglePanel($("lyricsPanel"), $("lyricsBtn"), loadLyrics); };
 $("lyricsClose").onclick = () => { $("lyricsPanel").classList.remove("show"); $("lyricsBtn").classList.remove("on"); lyrFull(false); };
-$("lyricsFull").onclick = () => lyrFull(!document.body.classList.contains("lyr-full"));
+$("lyricsFull").onclick = () => document.body.classList.contains("lyr-full") ? npwFromFull() : lyrFull(true);
 // el panel se cierra por otra via (la cola, el karaoke, el boton Letra de la barra) o la ventana se estrecha:
 // la barra vuelve a su sitio
 new MutationObserver(() => { if (!$("lyricsPanel").classList.contains("show")) { if (pwOn()) pwClose(true); else lyrFull(false); } })
@@ -12502,8 +12594,70 @@ addEventListener("resize", () => {
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || !document.body.classList.contains("lyr-full") || document.querySelector(".bsheet.open, #ctxmenu.show")) return;
-  lyrFull(false);   // vuelve a la ventana, en el mismo modo
+  npwFromFull();   // vuelve a la ventana, en el mismo modo
 });
+/* PC: ventana (vista del movil) <-> pantalla completa (la de siempre). El rectangulo de la ventana crece hasta llenar
+   la pantalla y al salir se encoge de vuelta a el; el modo (letra, portada o cola) se conserva en los dos sentidos */
+const _fsEase = "cubic-bezier(.32,.72,0,1)";
+function npwRect() {   // donde queda la ventana (sin abrirla): mismo calculo que el CSS
+  const w = Math.min(440, Math.max(360, (innerHeight - 30) * .47)), top = document.body.classList.contains("dtapp") ? 42 : 12;
+  return { left: innerWidth - 22 - w, top, right: innerWidth - 22, bottom: innerHeight - 18 };
+}
+const _insetOf = (r, rad) => `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round ${rad}px)`;
+async function npwToFull() {
+  if (!npOpen || _mqMobile.matches || PW.busy) return;
+  PW.busy = 1;
+  const m = NPL.on ? NPL.mode : "art", r = npv.getBoundingClientRect();
+  // el fondo animado de la pantalla completa, listo antes de mostrarla (si no, se veia oscuro un instante)
+  const lbg = $("lyricsPanel").querySelector(".lbg"), cov = current && current.cover;
+  if (cov && !PERF.on) {
+    PW.warm = 1; lyrBg(cov, true);
+    for (let i = 0; i < 40 && !lbg.classList.contains("on"); i++) await new Promise(res => setTimeout(res, 16));
+    if (LYR_FLUID && LYR_FLUID.fade >= 0) LYR_FLUID.fade = performance.now() - 900;   // otra cancion: sin fundido, ya es esta
+    PW.warm = 0;
+  }
+  // en el mismo fotograma: se cierra la ventana y se abre la pantalla completa (sin hueco entre las dos); la entrada
+  // del historial de la ventana se consume despues sin que el "atras" haga nada mas
+  const ent = history.state && history.state.t === "np";
+  closeNp("instant");
+  PW.m = m; PW.quiet = 1; PW.busy = 0;
+  lyrFull(true); PW.quiet = 0;
+  if (ent) { _npSkipPop = true; history.back(); }
+  const lp = $("lyricsPanel");
+  if (!_pwRM()) lp.animate([{ clipPath: _insetOf(r, 22) }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 560, easing: _fsEase });
+}
+function npwFromFull() {
+  const b = document.body;
+  if (!b.classList.contains("lyr-full") || PW.busy) return;
+  const m = PW.m, lp = $("lyricsPanel"), parts = lp.querySelectorAll(".lhead, .lmain");
+  let gone = false;
+  const go = () => {
+    if (gone) return; gone = true;
+    PW.busy = 0;
+    player.style.transition = "none";   // la barra vuelve a casa y se oculta tras la ventana sin fundido visible
+    pwClose(true);
+    lp.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    // tras los observadores del panel (cerraban la letra recien abierta), antes de pintar
+    queueMicrotask(() => {
+      if (current) {   // ya en su modo, sin pasar por la portada: sin transiciones un momento (la letra/cola se funde)
+        document.body.classList.add("np-snap");
+        openNp("show"); npwOpen(m === "art" ? null : m);
+        // lo que se ve en ese modo aparece (lo oculto, p. ej. la portada con la letra, sigue oculto)
+        npv.querySelectorAll(":scope > :not(.np-bg)").forEach(el => {
+          if (getComputedStyle(el).opacity !== "0") el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+        });
+        setTimeout(() => document.body.classList.remove("np-snap"), 420);
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => { player.style.transition = ""; }));
+    });
+  };
+  if (_pwRM() || _mqMobile.matches) { go(); return; }
+  PW.busy = 1;
+  // se encoge hasta la ventana mientras su contenido se va; al llegar, la ventana (mismo fondo) aparece encima
+  parts.forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: "ease-in", fill: "forwards" }));
+  lp.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: _insetOf(npwRect(), 22) }], { duration: 480, easing: _fsEase, fill: "forwards" })
+    .finished.then(go).catch(go);
+}
 
 /* ---------- UI de tiempo (rAF: el motor Web Audio no emite timeupdate) ---------- */
 let seeking = false;
@@ -12682,6 +12836,95 @@ function setDevBubble(on) {
 devApply();
 setInterval(devTick, 250);
 setTimeout(devCheck, 1500);
+/* mezcla en la vista completa (Apple Music): la portada que entra llega como agua. Un shader mezcla las dos con un
+   frente que baja de arriba abajo, adelantado en unas franjas y atrasado en otras, y cada fila se desplaza y se
+   estira en horizontal (reflejos ondulando) con mas fuerza a mitad de la mezcla. Sin WebGL queda el fundido de CSS */
+const LIQ_VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }";
+const LIQ_FS = `precision mediump float;
+varying vec2 v; uniform sampler2D A, B; uniform vec4 SA, SB; uniform float P, T;
+float h(float n) { return fract(sin(n) * 43758.5453); }
+float n1(float x) { float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.), f * f * (3. - 2. * f)); }
+void main() {
+  float a = sin(3.14159 * P), y = v.y;
+  float w = (n1(y * 34. + T * .7) - .5) * 2. + (n1(y * 83. - T * 1.6) - .5);
+  float dx = (w * .085 + sin(y * 19. + T * 2.3) * .018) * a;
+  float st = n1(y * 58. + T * .8) - .5, x = n1(v.x * 5. + y * 40. - T * .6) - .5;
+  float m = smoothstep(-.16, .16, P * 2.4 - .7 - y + (n1(y * 16. + T * .4) - .5) * .5 + st * .45 + x * .08);
+  // estela horizontal: 8 muestras con un desfase al azar por pixel (sin el, se veian copias escalonadas)
+  float j = h(gl_FragCoord.x * .37 + gl_FragCoord.y * 1.91) - .5;
+  vec3 ca = vec3(0.), cb = vec3(0.);
+  for (int i = 0; i < 8; i++) {
+    float o = (float(i) - 3.5 + j) * .0065 * a;
+    ca += texture2D(A, (v + vec2(dx * 1.4 + o, 0.)) * SA.xy + SA.zw).rgb;
+    cb += texture2D(B, (v + vec2(dx * .6 + o, 0.)) * SB.xy + SB.zw).rgb;
+  }
+  gl_FragColor = vec4(mix(ca, cb, m) * .125, 1.);
+}`;
+class LiquidMix {
+  constructor() {
+    const cv = this.cv = document.createElement("canvas"); cv.className = "md-gl";
+    let gl = null;
+    try { gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false }); } catch (e) {}
+    if (!gl) return;
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
+    const vs = sh(gl.VERTEX_SHADER, LIQ_VS), fs = sh(gl.FRAGMENT_SHADER, LIQ_FS);
+    if (!vs || !fs) return;
+    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    this.u = {}; ["A", "B", "SA", "SB", "P", "T"].forEach(k => this.u[k] = gl.getUniformLocation(pr, k));
+    gl.uniform1i(this.u.A, 0); gl.uniform1i(this.u.B, 1);
+    this.tex = [0, 1].map(i => {
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+      return t;
+    });
+    cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.ok = false; this.onlost && this.onlost(); });
+    this.gl = gl; this.ok = true; this.ar = [1, 1]; this.p = 0;
+  }
+  // las dos portadas por el proxy /img (mismo origen: WebGL no acepta imagenes de otro dominio sin CORS)
+  load(ua, ub) {
+    if (!this.ok) return Promise.resolve(false);
+    const key = ua + "|" + ub; this.key = key;
+    const one = (u, i) => new Promise((res) => {
+      const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
+      im.onload = () => {
+        if (this.key !== key || !this.ok) return res(false);
+        const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]);
+        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (e) { return res(false); }
+        this.ar[i] = im.naturalWidth / im.naturalHeight || 1; res(true);
+      };
+      im.onerror = () => res(false);
+      im.src = /^https?:/.test(u) ? "/img?u=" + encodeURIComponent(u) : u;
+    });
+    return Promise.all([one(ua, 0), one(ub, 1)]).then(r => r[0] && r[1] && this.key === key);
+  }
+  draw(w, h, p, t) {
+    if (!this.ok || !w || !h) return;
+    const gl = this.gl, cv = this.cv, k = Math.min(devicePixelRatio || 1, 1.75);
+    const W = Math.round(w * k), H = Math.round(h * k);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
+    const ca = w / h, fit = (ia) => ia > ca ? [ca / ia, 1, (1 - ca / ia) / 2, 0] : [1, ia / ca, 0, (1 - ia / ca) / 2];   // object-fit: cover
+    gl.uniform4fv(this.u.SA, fit(this.ar[0])); gl.uniform4fv(this.u.SB, fit(this.ar[1]));
+    gl.uniform1f(this.u.P, p); gl.uniform1f(this.u.T, t);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+}
+function liqLoop(e) {
+  if (!MDK.live || !e.d.classList.contains("liq")) { e._lq = 0; return; }
+  const L = e.liq, now = performance.now();
+  let p = L.p;
+  if (L.settle) p = Math.min(1, L.from + (1 - L.from) * Math.min(1, (now - L.settle) / 700));
+  // el agua se nota sobre todo en la parte central de la mezcla (los extremos son casi la portada tal cual)
+  const q = p <= .08 ? 0 : p >= .92 ? 1 : ((x) => x * x * (3 - 2 * x))((p - .08) / .84);
+  L.shown = q;
+  if (npOpen && !document.hidden && !npv.hidden) L.draw(e.d.offsetWidth, e.d.offsetHeight, q, now / 1000);
+  e._lq = requestAnimationFrame(() => liqLoop(e));
+}
 /* las dos caratulas durante la mezcla (ver .mixdeck en el CSS) */
 const MDK = { on: false, live: false, raf: 0, pair: null, t: 0, t2: 0, els: [] };
 function mdkEls() {
@@ -12730,6 +12973,14 @@ function mdkStart(pair) {
     e.d.classList.remove("fan", "settle", "enter"); e.d.style.setProperty("--mp", "0");
     mdkPlace(e);
     e.d.classList.add("on"); e.img.parentElement.classList.add("mdk-on");
+    if (e.big && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!e.liq) { e.liq = new LiquidMix(); if (e.liq.ok) { e.d.appendChild(e.liq.cv); e.liq.onlost = () => e.d.classList.remove("liq"); } }
+      e.d.classList.remove("liq"); e.liq.p = 0; e.liq.settle = 0;
+      if (e.liq.ok) e.liq.load(hiCover(pair.a.cover), hiCover(pair.b.cover)).then(ok => {
+        if (!ok || !MDK.on || MDK.pair !== pair) return;
+        e.d.classList.add("liq"); if (!e._lq) liqLoop(e);
+      });
+    }
   }
   // un fotograma con la que sale tal cual (encima de la real: no se nota) y luego se abre el abanico
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -12740,17 +12991,17 @@ function mdkStart(pair) {
 }
 function mdkProgress(p) {
   const v = Math.max(0, Math.min(1, p)).toFixed(3);
-  MDK.els.forEach(e => e.d.style.setProperty("--mp", v));
+  MDK.els.forEach(e => { e.d.style.setProperty("--mp", v); if (e.liq) e.liq.p = +v; });
 }
 function mdkEnd(ok) {
   if (!MDK.on) return;
   MDK.on = false; clearTimeout(MDK.t2);
   const hide = () => MDK.els.forEach(e => {
     e.img.parentElement.classList.remove("mdk-on"); e.d.classList.remove("on");
-    setTimeout(() => { if (!MDK.on) { e.d.classList.remove("fan", "settle", "enter"); MDK.live = false; } }, 400);
+    setTimeout(() => { if (!MDK.on) { e.d.classList.remove("fan", "settle", "enter", "liq"); MDK.live = false; } }, 400);
   });
   if (!ok) { hide(); return; }   // mezcla anulada (salto, pausa...): fuera sin mas
-  MDK.els.forEach(e => { e.d.classList.remove("enter"); e.d.classList.add("settle"); });
+  MDK.els.forEach(e => { e.d.classList.remove("enter"); e.d.classList.add("settle"); if (e.liq && !e.liq.settle) { e.liq.from = e.liq.p; e.liq.settle = performance.now(); } });
   // la que entra ya esta en el sitio de la real: se cruzan sin salto
   MDK.t = setTimeout(hide, 880);
 }
@@ -12772,6 +13023,11 @@ function uiTick(now) {
     }
     const mp = eng.mixPair;
     if (mx && MDK.on && mp && mp.wb > mp.wa) mdkProgress((ac - mp.wa) / (mp.wb - mp.wa));
+    // la mezcla ya programada: sus portadas en alta se piden antes (el agua de la vista completa las necesita al empezar)
+    if (!mx && mp && mp !== _ui.pre && npOpen && mp.a && mp.b) {
+      _ui.pre = mp;
+      [mp.a, mp.b].forEach(x => { const im = new Image(); im.crossOrigin = "anonymous"; im.src = "/img?u=" + encodeURIComponent(hiCover(x.cover)); });
+    }
   }
   requestAnimationFrame(uiTick);
 }
@@ -12784,8 +13040,11 @@ seek.addEventListener("change", () => { if (audio.duration) audio.currentTime = 
    salen de su posicion en el mini player y crecen hasta su sitio; la hoja se expande desde el rect
    del mini player (clip-path). Los controles son espejo de los del player (misma logica, misma cola). */
 const npv = $("npv"), _mqMobile = matchMedia(MOBQ);
-var npOpen = false, _npAnims = [], _npReplace = false, _npCloseKind = null, npSeeking = false;   // var: refreshLikeUI/paintPlayer los leen al cargar, antes de este bloque
+var _npSkipPop = false, npOpen = false, _npAnims = [], _npReplace = false, _npCloseKind = null, npSeeking = false;   // var: refreshLikeUI/paintPlayer los leen al cargar, antes de este bloque
 const NP_EASE = "cubic-bezier(.22,.8,.24,1)", NP_MS = 420;
+// muelle con un poco de rebote (como los de iOS); sin linear() (WebView antigua), una curva que se pasa un poco
+const NP_SPRING = CSS.supports("transition-timing-function", "linear(0, 1)")
+  ? "linear(0, .22 8%, .62 20%, .9 32%, 1.035 45%, 1.05 52%, 1.02 66%, .997 82%, 1)" : "cubic-bezier(.34,1.36,.64,1)";
 // la cover del feed suele venir a 60-120px: pide una version grande (googleusercontent/ggpht admiten =wN-hN / =sN)
 // tamano que de verdad necesita la pantalla (cover ~ min(ancho-44, 48vh) css px x dpr), tope 900
 const NP_PX = Math.min(900, Math.ceil(Math.min(innerWidth - 44, innerHeight * .48) * (devicePixelRatio || 1) / 60) * 60) || 900;
@@ -12849,11 +13108,21 @@ function _npSwapBg(npb, url) {
   layers[npb._i].classList.add("on"); layers[1 - npb._i].classList.remove("on");
 }
 // se llama en CADA cambio de cancion, abierta o no: al abrir la vista la cover ya es la correcta
+// la portada que se va queda encima (copia) y se desvanece sobre la nueva: fundido sin hueco
+function npCoverXfade(img) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  img.parentNode.querySelectorAll(".np-xf").forEach(g => g.remove());
+  const g = img.cloneNode(); g.removeAttribute("id"); g.classList.add("np-xf"); g.style.transform = ""; g.alt = "";
+  img.after(g);
+  g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" })
+    .finished.then(() => g.remove()).catch(() => g.remove());
+}
 function paintNp(s) {
   if (!s) return;
   const img = $("npCover"), hi = hiCover(s.cover);
   npPaintBg(s.cover);
   if (img.dataset.src !== hi) {
+    if (npOpen && img.dataset.src && img.complete && img.naturalWidth && !npv.hidden) npCoverXfade(img);
     img.dataset.src = hi;
     // alta ya decodificada (vecina precargada): directa, sin pasar por la de baja; si no, la del mini player
     // (en cache: aparece al instante, nunca la anterior) y la de alta entra cuando este lista
@@ -12904,8 +13173,54 @@ function syncNp() {
   $("npQueue").classList.toggle("on", $("queue").classList.contains("show"));
 }
 function _npRect(el) { const r = el.getBoundingClientRect(); return r.width ? r : null; }
+/* movil (como Apple Music): la vista ENTERA es una tarjeta. Sale del mini player pequena (todo su contenido escalado
+   con ella, esquinas redondas) y crece hasta la pantalla; al cerrar (boton, atras o soltando el arrastre) se encoge
+   hasta alli y el mini player reaparece. Solo transform/opacity/clip-path de una capa: nada se re-maqueta */
+const NP_CARD_S = .2;
+const _npCardOrigin = (el) => { const r = el === npv ? { left: 0, top: 0 } : (el._o || el.getBoundingClientRect()); el.style.transformOrigin = `${-r.left}px ${-r.top}px`; };
+function _npCardEnd() {   // la tarjeta pequena: forma de pantalla, sobre la portada del mini, apoyada en su base
+  const v = npv.getBoundingClientRect(), p = _npRect($("pcover")), b = _npRect(player);
+  if (!p || !b) return null;
+  const s = NP_CARD_S, x = Math.max(6, p.left + p.width / 2 - v.width * s / 2), y = b.bottom - v.height * s;
+  return { tf: `translate(${x - v.left}px, ${y - v.top}px) scale(${s})`, clip: `inset(0px round ${14 / s}px)` };
+}
+// arrastrando hacia abajo: se encoge un poco, se redondea y deja ver la pagina de debajo (sigue al dedo en vertical)
+function npCardDrag(v) {
+  const s = 1 - Math.min(v / innerHeight, .5) * .4;
+  return { tf: `translate(${(1 - s) * innerWidth / 2}px, ${v}px) scale(${s})`, clip: `inset(0px round ${Math.min(1, v / 50) * 40 / s}px)` };
+}
+const _npNow = () => player.querySelector(".now");
+function _npCard(closing, els) {
+  const end = _npCardEnd();
+  if (!end) return Promise.resolve();
+  els = els || [npv];
+  const cs = getComputedStyle(npv);
+  const fromTf = closing ? (cs.transform === "none" ? "none" : cs.transform) : end.tf;
+  const fromClip = closing ? (npv.style.clipPath || "inset(0px round 0px)") : end.clip;
+  const opt = closing ? { duration: 380, easing: "cubic-bezier(.32,.72,.2,1)", fill: "forwards" }
+                      : { duration: 460, easing: "cubic-bezier(.2,.9,.22,1)", fill: "both" };
+  const anims = [];
+  els.forEach(el => {
+    if (el !== npv && !el._o) { const t = el.style.transform; el.style.transform = ""; el._o = el.getBoundingClientRect(); el.style.transform = t; }
+    _npCardOrigin(el);
+    const tf = closing ? [{ transform: el === npv ? fromTf : (getComputedStyle(el).transform.replace("none", "") || "none") }, { transform: end.tf }]
+                       : [{ transform: end.tf }, { transform: "none" }];
+    anims.push(el.animate(tf, opt));
+    anims.push(el.animate(closing ? [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 1 }], opt));
+  });
+  anims.push(npv.animate(closing ? [{ clipPath: fromClip }, { clipPath: end.clip }] : [{ clipPath: end.clip }, { clipPath: "inset(0px round 0px)" }], opt));
+  const now = _npNow();
+  if (now) now.animate(closing ? [{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+    closing ? { duration: 380, easing: "ease-out" } : { duration: 160, easing: "ease-out", fill: "forwards" });
+  _npAnims = anims;
+  setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), opt.duration + 500);
+  return Promise.all(anims.map(a => a.finished)).catch(() => {}).then(() => {
+    if (!closing) { anims.forEach(a => a.cancel()); if (now) now.getAnimations().forEach(a => a.cancel()); }
+  });
+}
 function _npRun(closing) {
   _npAnims.forEach(a => a.cancel()); _npAnims = [];
+  if (_mqMobile.matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) return _npCard(closing);
   const opt = { duration: NP_MS, easing: NP_EASE, fill: "both" };
   const kf = (a, b) => closing ? [b, a] : [a, b];
   const minis = [$("pcover"), $("ptitle"), $("partist")];
@@ -12952,7 +13267,7 @@ function _npRun(closing) {
     if (closing || !npOpen) minis.forEach(m => m.style.visibility = "");
   });
 }
-function openNp() {
+function openNp(how) {
   if (npOpen || !current) return;
   npOpen = true; closeMenu(); NPL.drag = false;   // un cierre deslizando no pasa por npDragY(0)
   document.body.classList.toggle("npw", !_mqMobile.matches);   // PC: ventana flotante
@@ -12960,11 +13275,16 @@ function openNp() {
   marquee($("npTitle"));   // cerrada no habia ancho para medir
   npFluidRun();
   try { history.pushState({ t: "np" }, ""); } catch (e) {}   // boton/gesto atras de Android la cierra
+  if (how === "show") {   // ya en su sitio (viene de la pantalla completa): el fondo esta, el resto aparece
+    _npAnims.forEach(a => a.cancel()); _npAnims = [];
+    return;
+  }
   _npRun(false).then(() => {
     if (!npOpen) return;
     [$("pcover"), $("ptitle"), $("partist")].forEach(m => m.style.visibility = "");
     // la hoja (clip-path) y el fondo difuminado (opacity) quedan en su estado final (identico al base): cancelarlas
     // obligaba a re-rasterizar el blur = parpadeo. El resto (cover/textos: el swipe los mueve) se suelta
+    if (_mqMobile.matches) { _npAnims = []; return; }   // tarjeta: ya soltada (estado final = el de base)
     const keep = new Set([npv, npv.querySelector(".np-bg")]);
     _npAnims = _npAnims.filter(a => { const el = a.effect && a.effect.target; if (keep.has(el)) return true; a.cancel(); return false; });
   });
@@ -12976,12 +13296,25 @@ function closeNp(kind) {
   npOpen = false; closeMenu();
   const done = () => {
     if (npOpen) return;
-    npv.hidden = true; npv.style.transform = ""; document.body.classList.remove("np-open", "npw");
+    npv.hidden = true; npv.style.transform = npv.style.transformOrigin = npv.style.clipPath = ""; document.body.classList.remove("np-open", "npw");
+    const nw = _npNow(); if (nw) nw.getAnimations().forEach(a => a.cancel());
     _npAnims.forEach(a => a.cancel()); _npAnims = [];
     ["lyricsPanel", "queue"].forEach(id => $(id).classList.remove("show"));
     $("lyricsBtn").classList.remove("on"); $("queueBtn").classList.remove("on");
   };
-  if (kind === "swipe") {   // tras arrastrar hacia abajo: termina el gesto deslizando fuera de pantalla
+  if (kind === "instant") { done(); return; }
+  if (kind === "swipe" && _mqMobile.matches) {   // soltar el arrastre: la tarjeta sigue encogiendose hasta el mini player
+    const lp = nplPanel(NPL.mode), els = lyrSwipe ? [npv, lp] : [npv];
+    const fin = () => {
+      if (lyrSwipe) { lp.style.transition = "none"; }
+      els.forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.style.transform = el.style.transformOrigin = ""; el._o = null; });
+      npv.style.clipPath = ""; NPL.drag = false;
+      if (lyrSwipe) npLyrExit(true);
+      done();
+      if (lyrSwipe) { void lp.offsetWidth; lp.style.transition = ""; }
+    };
+    _npCard(true, els).then(fin);
+  } else if (kind === "swipe") {   // tras arrastrar hacia abajo: termina el gesto deslizando fuera de pantalla
     const lp = nplPanel(NPL.mode), els = lyrSwipe ? [npv, lp] : [npv];
     const an = els.map(el => el.animate([{ transform: el.style.transform || "none" }, { transform: "translateY(100%)" }],
       { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
@@ -12995,13 +13328,15 @@ function closeNp(kind) {
       if (lyrSwipe) { void lp.offsetWidth; lp.style.transition = ""; }
     };
     an[0].finished.then(fin).catch(fin);
-  } else _npRun(true).then(done);
+  } else _npRun(true).then(() => { npv.style.clipPath = ""; done(); });
 }
 // cierre por UI: si la entrada "np" esta en el historial se consume con back() (popstate cierra)
 function requestCloseNp(kind) {
   if (!npOpen) return;
-  if (history.state && history.state.t === "np") { _npCloseKind = kind; history.back(); }
-  else closeNp(kind);
+  // la animacion empieza YA y el "atras" del historial se consume despues (es asincrono: tardaba ~200 ms en cerrar)
+  const ent = history.state && history.state.t === "np";
+  closeNp(kind);
+  if (ent) { _npSkipPop = true; history.back(); }
 }
 player.addEventListener("click", (e) => {
   if (!_mqMobile.matches || e.target.closest("button, input")) return;
@@ -13010,6 +13345,7 @@ player.addEventListener("click", (e) => {
 _mqMobile.addEventListener("change", () => requestCloseNp());   // movil <-> PC: otra forma de vista
 $("npClose").onclick = () => requestCloseNp();
 $("npMini").onclick = (e) => { e.stopPropagation(); requestCloseNp(); };   // PC: vuelve la barra
+$("npFull").onclick = (e) => { e.stopPropagation(); npwToFull(); };
 /* PC: la ventana de reproduccion es la vista del movil. mode: "lyr" (letra), "q" (cola) o null (portada) */
 function npwOpen(mode) {
   if (_mqMobile.matches || !current) return false;
@@ -13024,8 +13360,34 @@ document.addEventListener("keydown", (e) => {   // Esc: de la letra/cola a la po
   if (NPL.on) npLyrExit(); else requestCloseNp();
 });
 $("npToggle").onclick = () => { togglePlay(); syncNp(); };
-$("npPrev").onclick = () => playPrev();
-$("npNext").onclick = () => playNext(false);
+// la animacion arranca primero (dos fotogramas: ya va en la GPU) y despues el cambio de cancion, que ocupa el hilo
+// principal un rato: si no, los triangulos esperaban a que terminara y apenas se veian
+const _afterAnim = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+$("npPrev").onclick = () => { npNavAnim($("npPrev")); _afterAnim(() => playPrev()); };
+$("npNext").onclick = () => { npNavAnim($("npNext")); _afterAnim(() => playNext(false)); };
+// el circulo aparece al apoyar el dedo y se desvanece al soltar (como Apple Music)
+["npPrev", "npNext"].forEach(id => {
+  const b = $(id), bub = b.querySelector(".bub");
+  b.addEventListener("pointerdown", () => {
+    b._held = true; bub.getAnimations().forEach(a => a.cancel());
+    bub.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+  });
+  const up = () => {
+    if (!b._held) return; b._held = false;
+    bub.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(1.06)" }], { duration: 420, delay: 140, easing: "ease-out", fill: "forwards" })
+      .finished.then(a => { bub.getAnimations().forEach(x => x.cancel()); }).catch(() => {});
+  };
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => b.addEventListener(ev, up));
+});
+function npNavAnim(b) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const [a, f, c] = b.querySelectorAll(".ffi > span"), o = { duration: 380, easing: "cubic-bezier(.3,.7,.2,1)" };
+  const step = b.querySelector(".ffi").offsetWidth * 12.5 / 32;   // de donde esta el de atras a donde esta el de delante
+  [a, f, c].forEach(p => p.getAnimations().forEach(x => x.cancel()));
+  f.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(2px) scale(0)", opacity: 0 }], o);
+  a.animate([{ transform: "none" }, { transform: `translateX(${step}px)` }], o);
+  c.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], o);
+}
 $("npShuffle").onclick = () => setShuffle(!shuffle);
 $("npRepeat").onclick = () => { $("repeat").click(); syncNp(); };
 $("npLike").onclick = () => { if (current) toggleLike(current); };
@@ -13072,12 +13434,27 @@ function npModeSwap(mode) {
   requestAnimationFrame(() => { if (NPL.on && NPL.mode === mode) nplOpenPanel(mode); });
 }
 function npDragY(v) {
+  const card = _mqMobile.matches, c = card && v ? npCardDrag(v) : null;
+  if (card && v && !NPL.drag) npDragEls().forEach(el => { if (el !== npv) { el.style.transform = ""; el._o = el.getBoundingClientRect(); } _npCardOrigin(el); });
   NPL.drag = !!v;
   npDragEls().forEach(el => {
     if (el !== npv) el.style.transition = "none";   // la transicion de aparecer (0,5 s) lo dejaba rezagado
-    el.style.transform = v ? `translateY(${v}px)` : "";
+    el.style.transform = v ? (c ? c.tf : `translateY(${v}px)`) : "";
+    if (!v) { el.style.transformOrigin = ""; el._o = null; }
     if (el !== npv && !v) requestAnimationFrame(() => { el.style.transition = ""; });
   });
+  if (card) npv.style.clipPath = c ? c.clip : "";
+}
+// soltar sin cerrar: la tarjeta vuelve a ocupar la pantalla con un muelle
+function npDragBack(dy) {
+  if (!(dy > 0)) return;
+  const c = _mqMobile.matches ? npCardDrag(dy) : null, o = { duration: c ? 420 : 200, easing: c ? NP_SPRING : NP_EASE };
+  npDragEls().forEach(el => {
+    if (c) _npCardOrigin(el);
+    el.animate([{ transform: c ? c.tf : `translateY(${dy}px)` }, { transform: c ? "translate(0px, 0px) scale(1)" : "none" }], o)
+      .finished.then(() => { if (!NPL.drag && !el.getAnimations().length) el.style.transformOrigin = ""; }).catch(() => {});
+  });
+  if (c) npv.animate([{ clipPath: c.clip }, { clipPath: "inset(0px round 0px)" }], { duration: 300, easing: "ease-out" });
 }
 // (antes portada y titulo subian a una cabecera compacta; ahora se desvanecen y la pastilla dice que suena)
 function nplRelayout() { if (NPL.on && npOpen && !npv.hidden) npqBot(); }
@@ -13408,13 +13785,14 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
   const cover = $("npCover"), meta = npv.querySelector(".np-meta"), peek = $("npPeek"), pmeta = $("npPeekMeta");
   const GAP = 24;
   const target = (dir) => (dir in tgt) ? tgt[dir] : (tgt[dir] = npSwipeTarget(dir));
-  function measure() {   // geometria al empezar el gesto: el peek se coloca exactamente donde esta la actual
-    const art = cover.parentElement.getBoundingClientRect(), c = cover.getBoundingClientRect();
+  function measure() {   // geometria al empezar el gesto: el texto vecino se coloca exactamente donde esta el actual
     const info = meta.parentElement.getBoundingClientRect(), m = meta.getBoundingClientRect();
-    Object.assign(peek.style, { left: c.left - art.left + "px", top: c.top - art.top + "px", width: c.width + "px", height: c.height + "px" });
     Object.assign(pmeta.style, { left: m.left - info.left + "px", top: m.top - info.top + "px", width: m.width + "px" });
-    return { cw: c.width + GAP, mw: innerWidth };
+    const tw = el => Math.min(m.width, el.getBoundingClientRect().width);
+    return { cw: 0, mw: innerWidth, ow: Math.max(tw($("npTitle")), tw($("npArtist"))) };
   }
+  // distancia entre el titulo actual y el vecino: pegados, con un hueco (como Apple Music), segun lo que miden
+  const near = () => { const pw = Math.max(...[...pmeta.children].map(el => el.getBoundingClientRect().width)); return Math.min(geo.mw, (geo.ow + pw) / 2 + 44); };
   let shownFor = null;
   function showPeek(n) {   // pinta la pista vecina (cover en alta si ya esta en cache, si no la del feed)
     if (shownFor === n) return;
@@ -13423,21 +13801,20 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     const hi = hiCover(s.cover);
     // la de alta solo si ya esta decodificada; si no, la del feed (en cache por las listas) -> nunca un hueco
     const pre = hi && _npPre.get(hi);
-    peek.src = (pre && pre._ok ? pre._url : s.cover) || hi || "";
+    if (pre && !pre._ok) npPreload(hi);   // la de alta, lista para el fundido al confirmar
+    else if (!pre && hi) npPreload(hi);
     pmeta.querySelector(".pt").textContent = s.title || "";
     pmeta.querySelector(".pa").textContent = s.artist || (s.artists || []).map(a => a.name).join(", ");
     peek.hidden = pmeta.hidden = false;
   }
   function hidePeek() { peek.hidden = pmeta.hidden = true; shownFor = null; }
-  function place(x) {   // mueve actual + vecina juntas (carrusel); sin vecina en ese lado = goma elastica
+  function place(x) {   // mueve el titulo actual + el vecino juntos; sin vecino en ese lado = goma elastica
     const dir = x < 0 ? 1 : -1, n = x ? target(dir) : -1;
     if (x && n < 0) x *= .3;
-    cover.style.transform = x ? `translateX(${x}px)` : "";
     meta.style.transform = x ? `translateX(${x}px)` : "";
     if (n >= 0) {
-      showPeek(n);
-      peek.style.transform = `translateX(${x + dir * geo.cw}px)`;
-      pmeta.style.transform = `translateX(${x + dir * geo.mw}px)`;
+      showPeek(n); peek.hidden = true;
+      pmeta.style.transform = `translateX(${x + dir * near()}px)`;
     } else hidePeek();
     return x;
   }
@@ -13467,31 +13844,27 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     x0 = null;
     if (axis === "y") {
       if (dy > 110) { requestCloseNp("swipe"); return; }
-      if (dy > 0) npDragEls().forEach(el => el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 200, easing: NP_EASE }));
       npDragY(0);
+      npDragBack(dy);
       return;
     }
     if (axis !== "x") return;
     const dir = dx < 0 ? 1 : -1, n = target(dir);
     const x = place(dx);   // posicion real (con goma si no hay vecina)
-    const go = n >= 0 && (Math.abs(dx) > Math.min(90, geo.cw * .25) || (Math.abs(dx) > 40 && Date.now() - t0 < 250));
-    const endX = go ? -dir * geo.cw : 0, endM = go ? -dir * geo.mw : 0;
-    const opt = { duration: go ? 240 : 220, easing: NP_EASE, fill: "forwards" };
+    const go = n >= 0 && (Math.abs(dx) > Math.min(90, innerWidth * .22) || (Math.abs(dx) > 40 && Date.now() - t0 < 250));
+    const d = n >= 0 && !pmeta.hidden ? near() : geo.mw, endM = go ? -dir * d : 0;
+    // al confirmar el titulo nuevo llega con un muelle (se pasa un poco y se asienta); si no, vuelve suave
+    const opt = go ? { duration: 520, easing: NP_SPRING, fill: "forwards" }
+                   : { duration: 260, easing: NP_EASE, fill: "forwards" };
     const tr = (v) => ({ transform: v ? `translateX(${v}px)` : "none" });
-    const anims = [cover.animate([tr(x), tr(endX)], opt), meta.animate([tr(x), tr(endM)], opt)];
-    if (n >= 0 && !peek.hidden) {   // la vecina ocupa el centro (commit) o vuelve a su lado (peek sin cambiar)
-      anims.push(peek.animate([tr(x + dir * geo.cw), tr(endX + dir * geo.cw)], opt));
-      anims.push(pmeta.animate([tr(x + dir * geo.mw), tr(endM + dir * geo.mw)], opt));
-    }
-    setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), 500);   // webview sin frames
+    // el viejo se apaga al salir: con titulos largos parte seguia a la vista en el borde hasta pintar la nueva
+    const anims = [meta.animate(go ? [{ ...tr(x), opacity: 1 }, { opacity: 0, offset: .55 }, { ...tr(endM), opacity: 0 }] : [tr(x), tr(endM)], opt)];
+    if (n >= 0 && !pmeta.hidden) anims.push(pmeta.animate([tr(x + dir * d), tr(endM + dir * d)], opt));
+    setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), 800);   // webview sin frames
+    // confirmado: el texto nuevo ya esta en el centro (se repinta en ese sitio) y portada y fondo se funden despues
     anims[0].finished.catch(() => {}).then(() => {
-      if (go) {
-        const shown = peek.src, ready = peek.complete && peek.naturalWidth;
-        // la del peek (ya decodificada) pasa al centro ANTES de repintar: paintNp ve la misma URL y no toca la imagen
-        if (ready) cover.src = shown;   // paintNp elige esa misma URL (alta precargada o la del feed): sin cambio visible
-        qIndex = n; playSong(queue[n], false);
-      }
-      reset();   // en el mismo frame: la actual vuelve al centro ya con la pista nueva, el peek se oculta
+      if (go) { qIndex = n; playSong(queue[n], false); }
+      reset();   // en el mismo frame: el titulo vuelve al centro ya con la pista nueva, el vecino se oculta
     });
   });
   /* gesto cancelado: el "atras" de Android desde el borde se queda el toque (llega touchcancel, nunca touchend) y la
@@ -13500,14 +13873,14 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     if (x0 == null) return;
     x0 = null;
     if (axis === "y") {
-      if (dy > 0) npDragEls().forEach(el => el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 200, easing: NP_EASE }));
       npDragY(0);
+      npDragBack(dy);
       return;
     }
     if (axis !== "x") return;
     const x = place(dx);
     reset();
-    [cover, meta].forEach(el => el.animate([{ transform: `translateX(${x}px)` }, { transform: "none" }], { duration: 220, easing: NP_EASE }));
+    meta.animate([{ transform: `translateX(${x}px)` }, { transform: "none" }], { duration: 220, easing: NP_EASE });
   };
   npv.addEventListener("touchcancel", settle, { passive: true });
   addEventListener("popstate", settle); addEventListener("blur", settle);
@@ -13570,7 +13943,7 @@ function npSwipeTarget(dir) {   // indice de la pista destino o -1 (sin siguient
     if (n >= 0 && !peek.hidden) anims.push(peek.animate([tr(x + dir * W), tr(end + dir * W)], opt));
     setTimeout(() => anims.forEach(a => { try { if (a.playState === "running") a.finish(); } catch (e) {} }), 450);
     anims[0].finished.catch(() => {}).then(() => {
-      if (go) { qIndex = n; playSong(queue[n], false); }   // pinta la nueva al instante (misma portada en cache)
+      if (go) { miniXfade.skip = Date.now() + 400; qIndex = n; playSong(queue[n], false); }   // pinta la nueva al instante (misma portada en cache)
       reset();
     });
   });

@@ -1,0 +1,2 @@
+# versiones de yt-dlp que rompen la app: el workflow de release no las usa nunca
+2026.12.6

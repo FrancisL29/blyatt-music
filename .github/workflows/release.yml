@@ -2,6 +2,8 @@
 # leyendo la ultima release (updater.py).
 #  - tag vX.Y.Z  -> release X.Y.Z con los cambios del tag
 #  - diario      -> si salio un yt-dlp nuevo (YouTube cambia a menudo), release de parche automatica
+# Ningun yt-dlp llega al instalador sin pasar packaging/ytdlp_check.py (extrae y baja audio como la app). El 6-dic-2026
+# la release diaria metio yt-dlp 2026.12.6, que rompia toda extraccion, y la app de PC dejo de reproducir
 #  - manual      -> release de parche con lo que haya en main
 name: Release Windows
 
@@ -60,18 +62,53 @@ jobs:
           python -m pip install -r requirements-desktop.txt "yt-dlp[default]==${{ steps.ver.outputs.ytdlp }}"
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
 
-      - name: Compilar instalador
+      # prueba el yt-dlp mas nuevo; si falla, los de releases anteriores (de la mas reciente hacia atras) hasta uno que
+      # funcione. Diario: solo se publica si el NUEVO funciona. Los de packaging/ytdlp-bad.txt no se usan nunca
+      - name: Probar yt-dlp
+        id: yt
         if: steps.ver.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          $bad = @(Get-Content packaging/ytdlp-bad.txt | Where-Object { $_ -and -not $_.StartsWith("#") } | ForEach-Object { $_.Trim() })
+          $latest = "${{ steps.ver.outputs.ytdlp }}"
+          $prev = @()
+          foreach ($t in (gh release list --limit 20 --json tagName | ConvertFrom-Json)) {
+            $b = (gh release view $t.tagName --json body | ConvertFrom-Json).body
+            if ($b -match 'yt-dlp (\d+\.\d+\.\d+)') { $prev += $Matches[1] }
+          }
+          $cands = @($latest) + $prev | Select-Object -Unique | Where-Object { $bad -notcontains $_ }
+          if ("${{ github.event_name }}" -eq "schedule") { $cands = @($cands | Where-Object { $_ -eq $latest }) }
+          $use = $null; $unk = $null
+          foreach ($c in $cands) {
+            python -m pip install -q "yt-dlp[default]==$c"
+            python packaging/ytdlp_check.py
+            $code = $LASTEXITCODE
+            Write-Host "yt-dlp $c -> $code"
+            if ($code -eq 0) { $use = $c; break }
+            if ($code -eq 2 -and -not $unk) { $unk = $c }
+          }
+          # release con tag y YouTube bloqueando la IP de GitHub: el primero no concluyente (NUNCA uno roto). La app
+          # ademas cambia de perfil de extraccion sola si el rapido falla
+          if (-not $use -and $unk -and "${{ github.event_name }}" -ne "schedule") { Write-Host "::warning::yt-dlp $unk sin verificar (IP bloqueada)"; $use = $unk }
+          if (-not $use) {
+            if ("${{ github.event_name }}" -eq "schedule") { Write-Host "::warning::yt-dlp $latest no paso la prueba: sin release"; "skip=true" >> $env:GITHUB_OUTPUT; exit 0 }
+            throw "ningun yt-dlp paso la prueba ($($cands -join ', '))"
+          }
+          python -m pip install -q "yt-dlp[default]==$use"
+          "ytdlp=$use" >> $env:GITHUB_OUTPUT
+
+      - name: Compilar instalador
+        if: steps.ver.outputs.skip != 'true' && steps.yt.outputs.skip != 'true'
         shell: powershell
         run: .\packaging\build.ps1 -Version ${{ steps.ver.outputs.version }} -Python python
 
       - name: Publicar release
-        if: steps.ver.outputs.skip != 'true'
+        if: steps.ver.outputs.skip != 'true' && steps.yt.outputs.skip != 'true'
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
           $exe = "build\installer\Blyatt-Setup-$v.exe"
-          $notes = "Instalador: descarga **Blyatt-Setup-$v.exe** y ábrelo. Si ya tienes Wave (antes Blyatt), se actualiza solo.`n`nyt-dlp ${{ steps.ver.outputs.ytdlp }}"
+          $notes = "Instalador: descarga **Blyatt-Setup-$v.exe** y ábrelo. Si ya tienes Wave (antes Blyatt), se actualiza solo.`n`nyt-dlp ${{ steps.yt.outputs.ytdlp }}"
           if ("${{ github.ref_type }}" -eq "tag") {
             gh release create "v$v" $exe --title "Wave $v" --notes "$notes" --generate-notes --verify-tag
           } else {

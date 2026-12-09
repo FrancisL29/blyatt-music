@@ -2385,23 +2385,54 @@ import queue as _queue
 _ydl_pool = _queue.LifoQueue()
 
 
+# perfiles de extraccion por orden de rapidez (todos android: sin PO token ni JS). Si una version de yt-dlp rompe el
+# rapido (2026.12.6: con player_skip=configs TODA extraccion fallaba con un error interno, "cannot access local
+# variable 'new_player_ytcfg'") se prueba el siguiente y el que funciona se queda para el resto de la sesion
+_YDL_PROFILES = [
+    {"player_client": ["android"], "player_skip": ["webpage", "configs", "js"]},
+    {"player_client": ["android"], "player_skip": ["webpage", "js"]},
+    {"player_client": ["android"], "player_skip": ["js"]},
+    {"player_client": ["android"]},
+]
+_ydl_prof = [0]
+_NET_ERR = ("timed out", "timeout", "getaddrinfo", "connection", "network is unreachable", "unable to download api",
+            "temporary failure", "ssl")
+
+
+def _ydl_use_profile(i):
+    _ydl_prof[0] = i
+    _YDL_OPTS["extractor_args"] = {"youtube": dict(_YDL_PROFILES[i])}
+    while True:   # las instancias del pool tienen las opciones del perfil anterior
+        try:
+            _ydl_pool.get_nowait()
+        except _queue.Empty:
+            break
+
+
 def _extract_with(video_id, cookies_browser=None, clients=None, cookiefile=None):
+    if clients or cookies_browser or cookiefile:
+        return _extract_once(video_id, cookies_browser, clients, cookiefile)
+    cur = _ydl_prof[0]
     try:
-        return _extract_once(video_id, cookies_browser, clients, cookiefile)
+        return _extract_once(video_id)
     except Exception as e:
-        # yt-dlp 2026.12.6: con player_skip=configs el extractor usa una variable sin asignar
-        # ("cannot access local variable 'new_player_ytcfg'") y TODA extraccion falla. Sin saltar los configs
-        # funciona (una peticion mas): se quita para el resto de la sesion y se reintenta
-        yt = _YDL_OPTS["extractor_args"]["youtube"]
-        if "new_player_ytcfg" not in str(e) or "configs" not in yt.get("player_skip", []):
+        m = str(e).lower()
+        # tema restringido o sin red: otro perfil no lo arregla
+        if any(x in m for x in _RESTRICTED) or any(x in m for x in _NET_ERR):
             raise
-        yt["player_skip"] = [x for x in yt["player_skip"] if x != "configs"]
-        while True:   # las instancias del pool tienen las opciones viejas
-            try:
-                _ydl_pool.get_nowait()
-            except _queue.Empty:
-                break
-        return _extract_once(video_id, cookies_browser, clients, cookiefile)
+        first = e
+    for i in range(len(_YDL_PROFILES)):
+        if i == cur:
+            continue
+        _ydl_use_profile(i)
+        try:
+            u = _extract_once(video_id)
+            print("[yt-dlp] perfil %d en uso (el %d fallo: %s)" % (i, cur, str(first)[:120]), flush=True)
+            return u
+        except Exception:
+            pass
+    _ydl_use_profile(cur)
+    raise first
 
 
 def _extract_once(video_id, cookies_browser=None, clients=None, cookiefile=None):

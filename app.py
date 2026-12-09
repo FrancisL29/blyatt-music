@@ -2386,6 +2386,25 @@ _ydl_pool = _queue.LifoQueue()
 
 
 def _extract_with(video_id, cookies_browser=None, clients=None, cookiefile=None):
+    try:
+        return _extract_once(video_id, cookies_browser, clients, cookiefile)
+    except Exception as e:
+        # yt-dlp 2026.12.6: con player_skip=configs el extractor usa una variable sin asignar
+        # ("cannot access local variable 'new_player_ytcfg'") y TODA extraccion falla. Sin saltar los configs
+        # funciona (una peticion mas): se quita para el resto de la sesion y se reintenta
+        yt = _YDL_OPTS["extractor_args"]["youtube"]
+        if "new_player_ytcfg" not in str(e) or "configs" not in yt.get("player_skip", []):
+            raise
+        yt["player_skip"] = [x for x in yt["player_skip"] if x != "configs"]
+        while True:   # las instancias del pool tienen las opciones viejas
+            try:
+                _ydl_pool.get_nowait()
+            except _queue.Empty:
+                break
+        return _extract_once(video_id, cookies_browser, clients, cookiefile)
+
+
+def _extract_once(video_id, cookies_browser=None, clients=None, cookiefile=None):
     url = "https://music.youtube.com/watch?v=" + video_id
     if clients or cookies_browser or cookiefile:   # variantes raras (fallback/age-gate): instancia propia
         opts = dict(_YDL_OPTS)

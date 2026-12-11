@@ -7,6 +7,8 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest es lentisimo con la barra de progreso
+# en GitHub Actions el motivo del fallo queda como anotacion (se lee sin abrir el log)
+trap { Write-Host "::error::build.ps1: $($_.Exception.Message) ($($_.InvocationInfo.PositionMessage -replace "`r?`n", " "))"; break }
 $root = Split-Path $PSScriptRoot -Parent
 $bin = Join-Path $PSScriptRoot "bin"
 New-Item -ItemType Directory -Force $bin | Out-Null
@@ -15,13 +17,41 @@ function Get-Checked($url, $out, $sha) {
     Invoke-WebRequest $url -OutFile $out -UseBasicParsing
     if ($sha -and (Get-FileHash $out -Algorithm SHA256).Hash -ne $sha.ToUpper()) { throw "checksum incorrecto: $url" }
 }
+# texto de una URL (algunos servidores lo mandan como octet-stream y Content llega en bytes)
+function Get-Text($url) {
+    $c = (Invoke-WebRequest $url -UseBasicParsing).Content
+    if ($c -is [byte[]]) { $c = [System.Text.Encoding]::UTF8.GetString($c) }
+    return $c
+}
+# las descargas fallaban a veces desde los servidores de GitHub (dic-2026: v1.6.103 y v1.6.104 sin instalador):
+# 3 intentos y, si no, el error a la vista
+function Invoke-Retry([scriptblock]$fn, [string]$what) {
+    for ($i = 1; $i -le 3; $i++) {
+        try { return & $fn } catch {
+            Write-Host "::warning::$what (intento $i): $($_.Exception.Message)"
+            if ($i -eq 3) { throw }
+            Start-Sleep -Seconds (10 * $i)
+        }
+    }
+}
 
 # ffmpeg (remux del audio HLS de canciones explicitas/restringidas)
 if (-not (Test-Path "$bin\ffmpeg.exe")) {
-    $u = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
-    $sha = (Invoke-WebRequest "$u.sha256" -UseBasicParsing).Content.Trim().Split()[0]
     $zip = Join-Path $env:TEMP "blyatt-ffmpeg.zip"
-    Get-Checked $u $zip $sha
+    try {
+        Invoke-Retry {
+            $u = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+            $sha = (Get-Text "$u.sha256").Trim().Split()[0]
+            Get-Checked $u $zip $sha
+        } "ffmpeg (gyan.dev)"
+    } catch {   # respaldo: las builds de BtbN (en GitHub, siempre accesibles desde Actions), con su checksum
+        Invoke-Retry {
+            $b = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
+            $sums = Get-Text "$b/checksums.sha256"
+            $sha = ($sums -split "`n" | Where-Object { $_ -match "  ffmpeg-master-latest-win64-gpl\.zip$" }).Split(" ")[0]
+            Get-Checked "$b/ffmpeg-master-latest-win64-gpl.zip" $zip $sha
+        } "ffmpeg (BtbN)"
+    }
     $x = Join-Path $env:TEMP "blyatt-ffmpeg"
     Remove-Item -Recurse -Force $x -ErrorAction SilentlyContinue
     Expand-Archive $zip $x
@@ -29,15 +59,17 @@ if (-not (Test-Path "$bin\ffmpeg.exe")) {
 }
 # node LTS (resuelve el reto JS de YouTube con yt-dlp-ejs)
 if (-not (Test-Path "$bin\node.exe")) {
-    $idx = Invoke-RestMethod "https://nodejs.org/dist/index.json"   # PS 5.1 no desenrolla el array en el pipe
-    $v = ($idx | ForEach-Object { $_ } | Where-Object { $_.lts } | Select-Object -First 1).version
-    $sums = (Invoke-WebRequest "https://nodejs.org/dist/$v/SHASUMS256.txt" -UseBasicParsing).Content
-    $sha = ($sums -split "`n" | Where-Object { $_ -match "  win-x64/node.exe$" }).Split(" ")[0]
-    Get-Checked "https://nodejs.org/dist/$v/win-x64/node.exe" "$bin\node.exe" $sha
+    Invoke-Retry {
+        $idx = Invoke-RestMethod "https://nodejs.org/dist/index.json"   # PS 5.1 no desenrolla el array en el pipe
+        $v = ($idx | ForEach-Object { $_ } | Where-Object { $_.lts } | Select-Object -First 1).version
+        $sums = Get-Text "https://nodejs.org/dist/$v/SHASUMS256.txt"
+        $sha = ($sums -split "`n" | Where-Object { $_ -match "  win-x64/node.exe$" }).Split(" ")[0]
+        Get-Checked "https://nodejs.org/dist/$v/win-x64/node.exe" "$bin\node.exe" $sha
+    } "node"
 }
 # instalador de WebView2 (solo se ejecuta en PCs que no lo tienen)
 if (-not (Test-Path "$bin\MicrosoftEdgeWebview2Setup.exe")) {
-    Get-Checked "https://go.microsoft.com/fwlink/p/?LinkId=2124703" "$bin\MicrosoftEdgeWebview2Setup.exe" $null
+    Invoke-Retry { Get-Checked "https://go.microsoft.com/fwlink/p/?LinkId=2124703" "$bin\MicrosoftEdgeWebview2Setup.exe" $null } "WebView2"
 }
 
 Push-Location $root

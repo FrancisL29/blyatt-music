@@ -749,6 +749,110 @@ def _artist(browse_id):
     return {"name": name, "image": image, "subtitle": subtitle, "description": description, "sections": sections}
 
 
+def _fold(s):
+    s = unicodedata.normalize("NFD", str(s or "").lower())
+    return "".join(c for c in s if unicodedata.category(c) != "Mn").strip()
+
+
+def artist_features(browse_id, name):
+    """canciones de OTROS artistas en las que sale este (colaboraciones): el artista va de segundo (o mas) en la
+    lista de artistas, o en el titulo ("(con X)", "feat. X"). Varias busquedas en paralelo; cache un dia."""
+    name = (name or "").strip()
+    if not name:
+        return []
+    def go():
+        n = _fold(name)
+        pat = re.compile(r"[(\[](?:con|feat\.?|ft\.?|with|featuring)\s[^)\]]*" + re.escape(n))
+        qs = [name, name + " feat", "ft " + name, "feat. " + name, "con " + name, name + " remix", name + " colaboracion"]
+        def one(q):
+            try:
+                r = search(q, "songs")
+                return r if isinstance(r, list) else []
+            except Exception:
+                return []
+        with concurrent.futures.ThreadPoolExecutor(len(qs)) as ex:
+            res = list(ex.map(one, qs))
+        out, seen_id, seen_t = [], set(), set()
+        for lst in res:
+            for x in lst:
+                vid = x.get("id")
+                arts = x.get("artists") or []
+                if not vid or vid in seen_id or not arts:
+                    continue
+                a0 = arts[0]
+                if a0.get("id") == browse_id or _fold(a0.get("name")) == n:
+                    continue   # suya: no es una colaboracion
+                rest = arts[1:]
+                if not (any(a.get("id") == browse_id or _fold(a.get("name")) == n for a in rest)
+                        or pat.search(_fold(x.get("title")))):
+                    continue
+                tk = (re.sub(r"\s*[(\[].*$", "", _fold(x.get("title"))), _fold(a0.get("name")))
+                if tk in seen_t:
+                    continue
+                seen_id.add(vid); seen_t.add(tk)
+                out.append(x)
+        return out
+    key = "feat:" + browse_id
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < 86400:
+        return hit[1]
+    val = go()
+    if val:
+        _CACHE[key] = (time.time(), val)
+    return val
+
+
+_TR_URL = "https://translate.googleapis.com/translate_a/single"
+
+
+def _tr_chunk(text, to):
+    body = urlencode({"q": text}).encode()
+    url = _TR_URL + "?" + urlencode({"client": "gtx", "sl": "auto", "tl": to, "dt": "t", "dj": "1"})
+    req = urllib.request.Request(url, data=body, headers={"User-Agent": "Mozilla/5.0",
+                                                          "Content-Type": "application/x-www-form-urlencoded;charset=utf-8"})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        d = json.loads(r.read().decode("utf-8", "replace"))
+    out = "".join((s.get("trans") or "") for s in d.get("sentences") or [])
+    return out, d.get("src") or ""
+
+
+def translate_lines(lines, to):
+    """traduce la letra (lineas) a `to`: {src, same, lines}. same = la cancion ya esta en ese idioma (no se traduce).
+    Por trozos de ~1800 letras unidos por saltos de linea; si un trozo vuelve con otro numero de lineas, linea a linea."""
+    to = re.sub(r"[^a-zA-Z-]", "", str(to or ""))[:10] or "es"
+    lines = [str(x or "")[:500] for x in (lines or [])][:400]
+    key = "tr:" + to + ":" + hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest()
+    hit = _CACHE.get(key)
+    if hit:
+        return hit[1]
+    idx = [i for i, l in enumerate(lines) if l.strip()]
+    chunks, cur, size = [], [], 0
+    for i in idx:
+        if cur and size + len(lines[i]) > 1800:
+            chunks.append(cur); cur, size = [], 0
+        cur.append(i); size += len(lines[i]) + 1
+    if cur:
+        chunks.append(cur)
+    res = [""] * len(lines)
+    srcs = {}
+    def do(ch):
+        txt, src = _tr_chunk("\n".join(lines[i].replace("\n", " ") for i in ch), to)
+        parts = txt.split("\n")
+        if len(parts) != len(ch):
+            parts = [_tr_chunk(lines[i], to)[0].replace("\n", " ") for i in ch]
+        return ch, parts, src
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        for ch, parts, src in ex.map(do, chunks):
+            srcs[src] = srcs.get(src, 0) + len(ch)
+            for i, p in zip(ch, parts):
+                res[i] = p.strip()
+    src = max(srcs, key=srcs.get) if srcs else ""
+    same = bool(src) and src.split("-")[0].lower() == to.split("-")[0].lower()
+    val = {"src": src, "same": same, "lines": [] if same else res}
+    _CACHE[key] = (time.time(), val)
+    return val
+
+
 def home_artists(items):
     """Inicio (escritorio): foto grande (cabecera) de los artistas escuchados hace poco. items = [[id, nombre]];
     sin id (historial viejo) se resuelve con la busqueda de artistas."""
@@ -5683,6 +5787,12 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(502); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers(); self.wfile.write(payload); return
+        elif u.path == "/artist/features":
+            qs = parse_qs(u.query)
+            try:
+                return self._json(artist_features(qs.get("id", [""])[0], qs.get("name", [""])[0]))
+            except Exception as e:
+                return self._json({"error": str(e)}, 502)
         elif u.path == "/artistcatalog":
             try:
                 return self._json(artist_catalog(parse_qs(u.query).get("id", [""])[0]))
@@ -5986,6 +6096,13 @@ class H(BaseHTTPRequestHandler):
                 except OSError as e:
                     return self._json({"error": "No se pudo cambiar: %s" % e})
             return self._json(WINCTL(u.path[5:]))
+        if u.path == "/translate":
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                d = json.loads(self.rfile.read(min(n, 400000)).decode("utf-8", "replace") or "{}")
+                return self._json(translate_lines(d.get("lines") or [], d.get("to") or "es"))
+            except Exception as e:
+                return self._json({"error": str(e)}, 502)
         if u.path.startswith("/party/"):
             return self._party(u, "POST")
         if u.path.startswith("/dj/"):

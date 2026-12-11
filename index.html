@@ -1233,6 +1233,14 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
          transition: scale .6s cubic-bezier(.22, .9, .25, 1), filter .6s, --la .9s ease, --ld .4s;
          animation: lfloat 3.4s linear infinite paused; }
   .lline.active .lin { scale: 1; filter: none; --la: 1; animation-play-state: running; }
+  /* traduccion debajo de cada linea */
+  .ltr { font-size: .52em; font-weight: 600; letter-spacing: 0; line-height: 1.3; margin-top: .3em; color: rgb(255 255 255 / .45);
+    transition: color .6s; animation: ltrin .4s ease-out; }
+  .lline.active .ltr { color: rgb(255 255 255 / .8); }
+  .lline.plain .ltr { color: rgb(255 255 255 / .5); }
+  @keyframes ltrin { from { opacity: 0; } }
+  body.kara-on .ltr { display: none; }
+  #lyrTrB.on { color: var(--accent); }
   .lline.lfar .lin { filter: none; transition: none; }
   #lyricsPanel.lyr-paused .lin { animation-play-state: paused; }
   /* flotacion: UNA variable animada por linea (solo corre en la activa); cada palabra/letra calcula su
@@ -2901,6 +2909,27 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   /* dos columnas: canciones mas escuchadas | ultimo lanzamiento */
   .a-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 0 44px; align-items: start; }
   .a-grid.one { grid-template-columns: minmax(0, 1fr); }
+  /* canciones que te gustan de este artista (como Spotify): fila con su foto y un corazon */
+  .alike-row { display: flex; align-items: center; gap: 14px; width: calc(100% + 24px); margin: 0 -12px; padding: 8px 12px; border: none;
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle; }
+  .alike-row:hover { background: rgb(255 255 255 / .06); }
+  .alike-av { position: relative; flex: none; width: 58px; height: 58px; }
+  .alike-av img { width: 100%; height: 100% !important; aspect-ratio: 1 !important; border-radius: 50%; object-fit: cover; display: block; }
+  .alike-av i, .al-cov > i { position: absolute; right: -2px; bottom: -2px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: #fff; font-size: 12px; box-shadow: 0 0 0 2.5px var(--bg); }
+  .alike-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .alike-m b { font-weight: 700; }
+  .alike-m span { color: var(--muted); font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alike-row > .ph-caret-right { opacity: .5; }
+  body:not([data-mv="artliked"]) #alHead { display: none; }
+  #alHead .al-cov { position: relative; overflow: visible; }
+  #alHead .al-cov img { width: 100%; height: 100% !important; aspect-ratio: 1 !important; object-fit: cover; border-radius: 50%; }
+  #alHead .al-cov > i { width: 34px; height: 34px; font-size: 17px; right: 4%; bottom: 4%; }
+  /* buscador de la biblioteca: canciones de dentro de Me gusta, albumes, playlists y descargas */
+  .mlib-songs { margin: 22px 0 8px; }
+  .mlib-sh { font-weight: 800; font-size: 1.15rem; margin: 0 0 6px; }
+  .mlib-songs .ctracks { margin: 0 -12px; }
+  .mlib-songs .msrc { color: var(--muted); }
   #artistView .ctracks { margin: 0 -12px; }
   #artistView .ashelf h3 .chev { opacity: .55; }
   #artistView .ashelf h3:not(.static):hover .chev { opacity: 1; }
@@ -3098,6 +3127,10 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
     <div class="cov liked-bigcov"><i class="ph-fill ph-heart"></i><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div>
     <div><div class="ct" data-i18n>Playlist</div><h1 data-i18n>Me gusta</h1><div class="cmeta" id="likedCount"></div><div class="col-actions" id="likedActs"></div></div>
   </div>
+  <div id="alHead" class="col-hero">
+    <div class="cov al-cov"><img alt=""><i class="ph-fill ph-heart"></i><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div>
+    <div><div class="ct" data-i18n>Playlist</div><h1 data-i18n>Canciones que te gustan</h1><div class="cmeta"></div></div>
+  </div>
   <div id="dlHead" hidden>
     <div class="col-hero dl-hero">
       <div class="cov dl-bigcov"><i class="ph-fill ph-arrow-circle-down"></i><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div>
@@ -3150,6 +3183,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
     </div>
     <div class="lmeta"><img id="lthumb" alt=""><div><div class="lt" id="ltit" data-i18n>Letra</div><div class="ls" id="lsong"></div></div></div>
     <div class="lbtns">
+      <button id="lyrTrB" aria-label="Traducción" data-i18n-al><i class="ph ph-translate"></i></button>
       <button id="lyricsFull" aria-label="Pantalla completa"><i class="ph ph-arrows-out-simple"></i></button>
       <button id="lyricsClose" aria-label="Cerrar"><i class="ph ph-x"></i></button>
     </div>
@@ -3371,6 +3405,16 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
       <div class="srow"><i class="ph ph-translate"></i>
         <div class="stx"><div class="stt" data-i18n>Idioma</div></div>
         <div class="sseg" id="setLang"><button data-l="es">Español</button><button data-l="en">English</button></div>
+      </div>
+      <div class="srow"><i class="ph ph-subtitles"></i>
+        <div class="stx"><div class="stt" data-i18n>Traducir letras</div>
+          <div class="sds" data-i18n>Muestra la traducción debajo de cada línea. No aparece si la canción ya está en ese idioma.</div></div>
+        <select class="ssel" id="setLyrTr" aria-label="Traducir letras" data-i18n-al>
+          <option value="" data-i18n>Desactivado</option><option value="es">Español</option><option value="en">English</option>
+          <option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option>
+          <option value="de">Deutsch</option><option value="ja">日本語</option><option value="ko">한국어</option>
+          <option value="zh-CN">中文</option><option value="ru">Русский</option>
+        </select>
       </div>
     </div>
     <div class="sgrp" id="setPlay">
@@ -3656,6 +3700,9 @@ const EN = {
   "No hay DJ sets para esta búsqueda.": "No DJ sets for this search.", "Cola": "Queue", "En cola": "Queue",
   "Reproduciendo ahora": "Now playing", "A continuación": "Up next", "Recomendaciones": "Recommendations",
   "Letra": "Lyrics", "Nueva playlist": "New playlist", "Configuración": "Settings",
+  "Canciones que te gustan": "Liked songs", "Colaboraciones": "Featuring", "Traducir letras": "Translate lyrics",
+  "Muestra la traducción debajo de cada línea. No aparece si la canción ya está en ese idioma.": "Shows the translation under each line. It doesn't appear if the song is already in that language.",
+  "Traducción": "Translation", "Traducción activada": "Translation on", "Traducción desactivada": "Translation off", "de": "by",
   "Idioma": "Language", "Español": "Spanish", "Inglés": "English", "Más información": "More info",
   "Nueva versión de Wave": "New version of Wave", "Reiniciar ahora": "Restart now",
   "No se encontró letra.": "No lyrics found.",
@@ -6399,10 +6446,70 @@ function mlibMatch(kind, id, title, sub) {
   const h = nz(txt + " " + sb);
   return nz(MLIB.q).split(/\s+/).filter(Boolean).every(w => h.includes(w));
 }
+/* el buscador de la biblioteca tambien encuentra CANCIONES: las de Me gusta, descargas y las de dentro de cada album
+   y playlist guardado (se piden una vez por sesion, de 3 en 3, la primera vez que se busca; las que abres se apuntan solas) */
+const LIBS = { cols: new Map(), done: new Set(), busy: false };
+function libSongsNote(id, title, songs) { if (id && songs && songs.length && inLibrary(id)) LIBS.cols.set(id, { title, songs }); }
+function libSongsFill() {
+  if (LIBS.busy || offActive()) return;
+  const todo = getLibrary().filter(e => (e.kind === "albums" || e.kind === "playlists") && !LIBS.cols.has(e.id) && !LIBS.done.has(e.id));
+  if (!todo.length) return;
+  LIBS.busy = true;
+  let i = 0, n = 0;
+  const work = async () => {
+    while (i < todo.length) {
+      const e = todo[i++]; LIBS.done.add(e.id);
+      try {
+        const d = await jget("/collection?id=" + encodeURIComponent(e.id));
+        if (d && Array.isArray(d.tracks)) {
+          libSongsNote(e.id, e.title || d.title, d.tracks.filter(x => x && x.id).map(x => ({ id: x.id, title: x.title, artist: x.artist || d.creator,
+            cover: x.cover || d.cover, duration: x.duration, explicit: x.explicit, artists: x.artists, type: x.type, album: x.album })));
+          if (++n % 4 === 0 && MLIB.q.trim()) mlibSongsPaint();
+        }
+      } catch (err) {}
+    }
+  };
+  Promise.all([work(), work(), work()]).then(() => { LIBS.busy = false; if (MLIB.q.trim()) mlibSongsPaint(); });
+}
+function libSongMatches(q) {
+  const ws = _fnz(q).split(/\s+/).filter(Boolean); if (!ws.length) return [];
+  const out = [], seen = new Set();
+  const add = (s, src) => {
+    if (!s || !s.id || seen.has(s.id)) return;
+    const h = _fnz(s.title + " " + (s.artist || "") + " " + ((s.album && s.album.name) || ""));
+    if (ws.every(w => h.includes(w))) { seen.add(s.id); out.push(Object.assign({}, s, { _src: src })); }
+  };
+  getLiked().forEach(s => add(s, t("Me gusta")));
+  LIBS.cols.forEach(c => c.songs.forEach(s => add(s, c.title)));
+  const m = offMeta(); Object.values(m.songs || {}).forEach(s => add(s, t("Descargas")));
+  return out;
+}
+function mlibSongsPaint() {
+  if (document.body.dataset.mv !== "lib") return;
+  const gv = $("gridView"), grid = gv.querySelector(".cardgrid"); if (!grid) return;
+  let box = gv.querySelector(".mlib-songs");
+  const q = MLIB.q.trim();
+  let list = q && (!MLIB.f || MLIB.f === "song" || MLIB.f === "dl") ? libSongMatches(q) : [];
+  if (MLIB.f === "dl") list = list.filter(s => dlSongState(s.id) === "done");
+  list = list.slice(0, 80);
+  if (!list.length) { if (box) box.remove(); mlibEmpty(); return; }
+  if (!box) { box = document.createElement("div"); box.className = "mlib-songs"; }
+  if (box.previousElementSibling !== grid) grid.after(box);
+  const sh = document.createElement("div"); sh.className = "mlib-sh"; sh.textContent = t("Canciones");
+  const ul = document.createElement("ul"); ul.className = "ctracks withpic" + (box.firstChild ? " noanim" : "");   // al escribir no se reanima
+  list.forEach((s, i) => {
+    const li = colTrackRow({ title: s.title, duration: s.duration || "", extra: "" }, list, i, true);
+    const ca = li.querySelector(".ca");
+    if (ca && s._src) { const sp = document.createElement("span"); sp.className = "msrc"; sp.textContent = " • " + s._src; ca.appendChild(sp); }
+    ul.appendChild(li);
+  });
+  box.replaceChildren(sh, ul);
+  mlibEmpty();
+}
 function mlibEmpty() {
   const gv = $("gridView"), grid = gv.querySelector(".cardgrid"); if (!grid) return;
   let em = gv.querySelector(".mlib-empty");
-  if (!grid.children.length && (MLIB.f || MLIB.q.trim())) {
+  if (!grid.children.length && !gv.querySelector(".mlib-songs") && (MLIB.f || MLIB.q.trim())) {
     if (!em) { em = document.createElement("div"); em.className = "mlib-empty"; grid.after(em); }
     em.textContent = t(MLIB.q.trim() ? "Nada en tu biblioteca coincide con la búsqueda." : "No hay nada de este tipo en tu biblioteca.");
   } else if (em) em.remove();
@@ -6412,7 +6519,8 @@ function mlibEmpty() {
 function mlibPaint() {
   if (document.body.dataset.mv !== "lib") return;
   const grid = $("gridView").querySelector(".cardgrid"); if (!grid) return;
-  _mlibKey = mlibKey(); grid.replaceChildren(...mlibCards()); mlibEmpty();
+  _mlibKey = mlibKey(); grid.replaceChildren(...mlibCards()); mlibSongsPaint(); mlibEmpty();
+  if (MLIB.q.trim()) libSongsFill();
 }
 $("mlibSortB").onclick = (e) => { e.stopPropagation(); libSortMenu($("mlibSortB")); };
 $("mlibFiltB").onclick = (e) => {
@@ -6434,7 +6542,7 @@ function mlibRefresh() {
     const key = mlibKey(); if (key === _mlibKey) return;   // nada cambio: no se repinta
     const grid = $("gridView").querySelector(".cardgrid"); if (!grid) return;
     const st = _main.scrollTop;
-    _mlibKey = key; grid.replaceChildren(...mlibCards()); mlibEmpty();
+    _mlibKey = key; grid.replaceChildren(...mlibCards()); mlibSongsPaint(); mlibEmpty();
     _main.scrollTop = st;
   }, 120);
 }
@@ -7728,6 +7836,73 @@ function artRow(s, list, i) {
   li.querySelector(".cextra").textContent = s.plays || "";
   return li;
 }
+/* canciones con "me gusta" de este artista: suyas o en las que sale (lista de artistas, o "(con X)" / "feat. X") */
+const _fnz = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+function likedOfArtist(id, name) {
+  const n = _fnz(name); if (!id && !n) return [];
+  const reT = n ? new RegExp("[(\\[](?:con|feat\\.?|ft\\.?|with|featuring)\\s[^)\\]]*" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) : null;
+  return getLiked().filter(s => (s.artists || []).some(a => (id && a.id === id) || (n && _fnz(a.name) === n))
+    || (n && _fnz(s.artist).split(/\s*(?:,|&|\s+y\s+|\s+x\s+|\s+feat\.?\s+|\s+ft\.?\s+)\s*/).includes(n))
+    || (reT && reT.test(_fnz(s.title))));
+}
+function artLikedEntry(aid, name, cover, body, grid) {
+  const l = likedOfArtist(aid, name); if (!l.length) return;
+  const el = document.createElement("section"); el.className = "ashelf alike";
+  const b = document.createElement("button"); b.className = "alike-row";
+  b.innerHTML = '<span class="alike-av"><img alt=""><i class="ph-fill ph-heart"></i></span><span class="alike-m"><b></b><span></span></span><i class="ph ph-caret-right"></i>';
+  if (cover) b.querySelector("img").src = cover;
+  b.querySelector("b").textContent = t("Canciones que te gustan");
+  b.querySelector(".alike-m span").textContent = l.length + " " + t(l.length === 1 ? "canción" : "canciones") + " • " + t("de") + " " + name;
+  b.onclick = () => openArtLiked(aid, name, cover);
+  el.appendChild(b);
+  if (grid && grid.isConnected) grid.after(el); else body.prepend(el);
+}
+let _alList = [];
+function openArtLiked(id, name, cover, push = true) {
+  const snap = push ? navSnap() : null;
+  _main.scrollTop = 0;
+  if (push) pushHist({ t: "artliked", id, name, cover });
+  const list = _alList = likedOfArtist(id, name);
+  view = "artliked"; syncMnav(view);
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+  ["artistView", "collectionView", "gridView", "homeView"].forEach(k => { $(k).style.display = "none"; });
+  $("tabs").style.display = "none"; $("heading").style.display = "none";
+  $("likedHero").hidden = true; $("dlHead").hidden = true;
+  clearArtistBg(); bg.classList.remove("on"); $("backBtn").classList.add("show");
+  if (cover) { setBgCover(cover); bg.classList.add("on"); }
+  const h = $("alHead"), im = h.querySelector("img");
+  if (cover) im.src = cover; else im.removeAttribute("src");
+  h.querySelector(".ct").textContent = name || "";
+  h.querySelector(".cmeta").textContent = list.length + " " + t(list.length === 1 ? "canción" : "canciones");
+  $("r").style.display = "";
+  render(list, "artliked");
+  navAnim(snap, 1);
+}
+$("alHead").querySelector(".covplay").onclick = (e) => {
+  e.stopPropagation();
+  const l = offActive() ? _alList.filter(x => isDl(x.id)) : _alList; if (!l.length) return;
+  playFromList(l, shuffle ? Math.floor(Math.random() * l.length) : 0);
+};
+/* colaboraciones: canciones de OTROS artistas en las que sale este (el servidor las busca; tarda ~2 s la primera vez) */
+function artFeatures(aid, name, body) {
+  jget("/artist/features?id=" + encodeURIComponent(aid) + "&name=" + encodeURIComponent(name)).then(r => {
+    if (!Array.isArray(r) || !r.length || _artistId !== aid || view !== "artist" || !body.isConnected || body.querySelector(".afeat")) return;
+    const items = r.map(x => ({ id: x.id, title: x.title, cover: x.cover, artist: x.artist, artists: x.artists, duration: x.duration,
+                                explicit: x.explicit, album: x.album, subtitle: x.artist }));
+    const songs = items.map(itemSong);
+    const el = document.createElement("section"); el.className = "ashelf afeat";
+    const h = document.createElement("h3"); h.innerHTML = '<span></span><i class="ph ph-caret-right chev"></i>';
+    h.firstChild.textContent = t("Colaboraciones");
+    h.onclick = () => showGrid(t("Colaboraciones") + " · " + name, items);
+    const car = document.createElement("div"); car.className = "arow";
+    items.forEach((it, i) => { const c = itemCard(it); c.onclick = () => playFromList(songs, i); car.appendChild(c); });
+    el.append(h, car);
+    const shelves = [...body.querySelectorAll(":scope > .ashelf")], tt = x => (x.querySelector("h3") || {}).textContent || "";
+    const after = shelves.find(x => /singles|sencillos/i.test(tt(x))) || shelves.find(x => /^(álbumes|albumes|albums)/i.test(tt(x)));
+    if (after) after.after(el); else body.appendChild(el);
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+  }).catch(() => {});
+}
 function artLatest(secs) {   // el lanzamiento mas reciente: el primero de Albumes o de Singles (el de ano mayor)
   const yr = (it) => Math.max(0, ...(String((it && it.subtitle) || "").match(/\b(?:19|20)\d{2}\b/g) || []).map(Number));
   const pick = (re) => { const s = secs.find(x => x.kind === "items" && !x.promo && re.test(x.title || "")); return s && s.items[0] && s.items[0].browseId ? s.items[0] : null; };
@@ -7944,6 +8119,10 @@ function renderArtist(d) {
     }
     body.appendChild(el);
   });
+  if (!(_artistSeed && _artistSeed.kind === "profiles")) {
+    artLikedEntry(_artistId, d.name || A.name, seedCover || d.image || "", body, grid);
+    if (d.name) artFeatures(_artistId, d.name, body);
+  }
   // lo que sustituye a un esqueleto (filas, estanterias, oyentes, descripcion) entra con un fundido corto EN SU SITIO
   // y sin espera (si empezaba invisible no se veia ni el esqueleto ni el contenido)
   if (_navFresh && Date.now() - _navFresh < 6000) {
@@ -9182,6 +9361,7 @@ function renderCollection(d) {
   const hasPic = d.kind === "playlist";
   const fallbackArtists = d.creator && d.creatorId ? [{ name: d.creator, id: d.creatorId }] : null;
   const songs = d.tracks.map(t => ({ id: t.id, title: t.title, artist: t.artist || d.creator, cover: t.cover || d.cover, type: t.type, duration: t.duration, explicit: t.explicit, artists: (t.artists && t.artists.length) ? t.artists : fallbackArtists, album: d.kind === "album" ? null : t.album }));
+  libSongsNote(_colId, d.title, songs);   // el buscador de la biblioteca encuentra sus canciones
   if (!d._off && _colId && offMeta().cols[_colId]) {   // descargada: se pone al dia (canciones y portada)
     dlColSync(_colId, songs);
     const dc = offMeta().cols[_colId];
@@ -10073,6 +10253,7 @@ const _mb = (mb) => mb >= 1024 ? (mb / 1024).toFixed(mb % 1024 ? 1 : 0).replace(
 let _devCache = null;   // canciones guardadas en el dispositivo (app movil / web remota)
 function paintSettings() {
   $("setLang").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  $("setLyrTr").value = lyrTrLang();
   // reproduccion: solo con el motor Web Audio (en iPhone suena por <audio>)
   $("setPlay").hidden = IOS_WEB;
   $("setXf").value = PLAY.xf; setFill($("setXf"), PLAY.xf / 12 * 100);
@@ -10133,6 +10314,15 @@ async function setDesk(body, okMsg) {
   } catch (err) { toast(t("No se pudo cambiar el ajuste")); }
   paintSettings();
 }
+$("setLyrTr").onchange = () => lyrTrSet($("setLyrTr").value);
+$("lyrTrB").onclick = (e) => {
+  e.stopPropagation();
+  const on = !!lyrTrLang();
+  let last = ""; try { last = localStorage.getItem("wave.lyrTrLast") || ""; } catch (err) {}
+  lyrTrSet(on ? "" : (last || lang || "es"));
+  toast(on ? "Traducción desactivada" : "Traducción activada");
+};
+lyrTrBtn();
 $("setLang").onclick = (e) => { const b = e.target.closest("button[data-l]"); if (b) { setLang(b.dataset.l); paintSettings(); } };
 $("setXf").oninput = () => { const v = +$("setXf").value; setFill($("setXf"), v / 12 * 100); $("setXfV").textContent = v ? v + " s" : t("Desactivado"); };
 $("setXf").onchange = () => setXfade($("setXf").value);
@@ -11007,6 +11197,7 @@ function applyHist(s) {
   else if (s.t === "artist") openArtist(s.id, false);
   else if (s.t === "collection") openCollection(s.id, false);
   else if (s.t === "grid") showGrid(s.title, s.items, false, s.meta);
+  else if (s.t === "artliked") openArtLiked(s.id, s.name, s.cover, false);
   else if (s.t === "mlib") openMobileLibrary(false);
   else if (s.t === "folder") openFolder(s.id, false);
 }
@@ -11844,8 +12035,44 @@ function LYR_ALT(a) {
   if (!m || +m[1] >= 1000) return null;
   return +m[1] % 2 === 0;
 }
+/* traduccion de la letra: debajo de cada linea, al idioma elegido en Ajustes (por defecto el de la app). Si la cancion
+   ya esta en ese idioma no aparece (el servidor detecta el idioma); las lineas que no cambian al traducir tampoco */
+const LTR = { cache: new Map() };
+function lyrTrLang() { try { const v = localStorage.getItem("wave.lyrTr"); return v === null ? (lang || "es") : v; } catch (e) { return ""; } }
+function lyrTrSet(v) {
+  try { localStorage.setItem("wave.lyrTr", v || ""); if (v) localStorage.setItem("wave.lyrTrLast", v); } catch (e) {}
+  lyrTrBtn(); lyrTrApply();
+}
+function lyrTrBtn() { const b = $("lyrTrB"); if (b) { const on = !!lyrTrLang(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } }
+function lyrTrApply() {
+  const T = LYR.tr; if (!T) return;
+  let had = false;
+  T.boxes.forEach(b => { const o = b.querySelector(":scope > .ltr"); if (o) { o.remove(); had = true; } });
+  if (had) lyrMeasure();
+  const to = lyrTrLang();
+  if (!to || !T.texts.some(x => x.trim())) return;
+  const k = to + "\n" + T.texts.join("\n");
+  const paint = (r) => {
+    if (LYR.tr !== T || lyrTrLang() !== to || !r || r.same || !Array.isArray(r.lines)) return;
+    let any = false;
+    T.boxes.forEach((b, i) => {
+      const tx = String(r.lines[i] || "").trim();
+      if (!tx || _fnz(tx) === _fnz(T.texts[i]) || b.querySelector(":scope > .ltr")) return;
+      const el = document.createElement("div"); el.className = "ltr"; el.textContent = tx; b.appendChild(el); any = true;
+    });
+    if (any) lyrMeasure();
+  };
+  const got = LTR.cache.get(k);
+  if (got) { paint(got); return; }
+  apost("/translate", { to, lines: T.texts }).then(r => {
+    if (!r || r.error) return;
+    LTR.cache.set(k, r); if (LTR.cache.size > 40) LTR.cache.delete(LTR.cache.keys().next().value);
+    paint(r);
+  }).catch(() => {});
+}
 function lyrBuild(d) {
   const lb = $("lbody"); lb.innerHTML = ""; lb.className = "";
+  LYR.tr = null;
   clearTimeout(LYR.freeT);
   LYR.items = []; LYR.ai = -1; LYR.free = false; LYR.off = 0; LYR.src = null; LYR.fading = null;
   const body = document.createElement("div"); body.id = "ltrack"; lb.appendChild(body);
@@ -11863,7 +12090,10 @@ function lyrBuild(d) {
       n.innerHTML = '<i class="ph ph-circle-notch"></i>' + esc(t("Sincronizando la letra con la canción…"));
       body.appendChild(n);
     }
-    lines.forEach(l => { const el = document.createElement("div"); el.className = "lline plain"; el.textContent = l.text || " "; body.appendChild(el); });
+    const tr = { texts: [], boxes: [] };
+    lines.forEach(l => { const el = document.createElement("div"); el.className = "lline plain"; el.textContent = l.text || " "; body.appendChild(el);
+      if ((l.text || "").trim()) { tr.texts.push(l.text); tr.boxes.push(el); } });
+    LYR.tr = tr; lyrTrApply();
     return;
   }
   const total = ((LYR.clock ? LYR.clock.dur() : audio.duration) || 0) * 1000 || (lines[lines.length - 1].time + 5000);
@@ -11876,9 +12106,11 @@ function lyrBuild(d) {
   };
   gap(0, lines[0].time);
   const duet = new Set(lines.map(l => l.agent).filter(a => LYR_ALT(a) !== null)).size > 1;
+  const tr = { texts: [], boxes: [] };
   lines.forEach((l, i) => {
     const el = document.createElement("div"); el.className = "lline";
     const lin = document.createElement("div"); lin.className = "lin"; el.appendChild(lin);
+    tr.texts.push(l.text || (l.syllabus || []).map(x => x.text).join("")); tr.boxes.push(lin);
     if (duet && LYR_ALT(l.agent)) el.classList.add("alt");   // segunda voz del dueto: a la derecha (como Apple Music)
     const words = [];
     let wi = 0;
@@ -11933,6 +12165,7 @@ function lyrBuild(d) {
     body.appendChild(f); LYR.src = f;
   }
   lyrMeasure();
+  LYR.tr = tr; lyrTrApply();
 }
 function lyrMeasure() {   // posiciones de cada item (solo al construir / redimensionar: nada de layout por frame)
   const body = $("lbody");

@@ -83,6 +83,7 @@ jobs:
             python -m pip install -q "yt-dlp[default]==$c"
             python packaging/ytdlp_check.py
             $code = $LASTEXITCODE
+            if ($code -ne 0) { Start-Sleep 20; python packaging/ytdlp_check.py; $code = $LASTEXITCODE }   # YouTube a ratos falla desde la IP de GitHub
             Write-Host "yt-dlp $c -> $code"
             if ($code -eq 0) { $use = $c; break }
             if ($code -eq 2 -and -not $unk) { $unk = $c }
@@ -90,6 +91,10 @@ jobs:
           # release con tag y YouTube bloqueando la IP de GitHub: el primero no concluyente (NUNCA uno roto). La app
           # ademas cambia de perfil de extraccion sola si el rapido falla
           if (-not $use -and $unk -and "${{ github.event_name }}" -ne "schedule") { Write-Host "::warning::yt-dlp $unk sin verificar (IP bloqueada)"; $use = $unk }
+          # nada paso, ni siquiera el de la ultima release (que ya funciona en los equipos de la gente): el problema es
+          # YouTube con la IP de GitHub, no la version. Release con tag: se queda con ese (nunca uno vetado)
+          $known = @($prev | Where-Object { $bad -notcontains $_ })[0]
+          if (-not $use -and $known -and "${{ github.event_name }}" -ne "schedule") { Write-Host "::warning::ningun yt-dlp paso la prueba en GitHub: se usa $known (el de la ultima release)"; $use = $known }
           if (-not $use) {
             if ("${{ github.event_name }}" -eq "schedule") { Write-Host "::warning::yt-dlp $latest no paso la prueba: sin release"; "skip=true" >> $env:GITHUB_OUTPUT; exit 0 }
             throw "ningun yt-dlp paso la prueba ($($cands -join ', '))"

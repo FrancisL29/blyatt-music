@@ -532,8 +532,8 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   li img { width: 44px; height: 44px; border-radius: calc(7px * var(--sq, 1)); corner-shape: squircle; object-fit: cover; background: #1a1a20; display: block; }
   .play-hint { position: absolute; inset: 0; display: grid; place-items: center; border-radius: calc(7px * var(--sq, 1)); corner-shape: squircle;
                background: rgb(0 0 0 / .5); color: #fff; font-size: 1.3rem; opacity: 0; transition: opacity .15s; }
-  li:not(.stop):hover .play-hint { opacity: 1; }   /* la tarjeta de mejor resultado (un li) no enciende sus canciones */
-  li.playing .play-hint { opacity: 0; }   /* en reproduccion: borde brillante en vez de icono play */
+  li:not(.stop):hover > .cover-wrap .play-hint { opacity: 1; }   /* solo la fila bajo el raton: el li que agrupa canciones (seccion, mejor resultado) no las enciende todas */
+  li.playing > .cover-wrap .play-hint { opacity: 0; }   /* en reproduccion: borde brillante en vez de icono play */
   /* caratula de la cancion actual: borde de acento que late */
   li.playing img { outline: 2px solid var(--accent); outline-offset: 0; box-shadow: 0 0 0 0 var(--accent); animation: coverPulse 1.8s ease-in-out infinite; }
   @keyframes coverPulse {
@@ -553,7 +553,7 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .row-like { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 1.15rem;
               padding: 4px; opacity: 0; transition: opacity .15s, color .15s; }
   .row-like:hover { color: #fff; }
-  li:not(.stop):hover .row-like { opacity: 1; }
+  li:not(.stop):hover > .row-like { opacity: 1; }
   .row-like.on { opacity: 1; color: #fff; }
   /* tabs de categoria: botones glass flotantes */
   .tabs { display: flex; gap: 8px; margin: 14px 0 2px; flex-wrap: wrap; }
@@ -693,9 +693,15 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   @media (max-width: 560px) {   /* movil: los controles anchos bajan bajo el texto; los interruptores siguen a la derecha */
     .srow:has(.srng, .sinp, .ssel) { flex-wrap: wrap; row-gap: 10px; }
     .srow:has(.srng, .sinp, .ssel) .stx { flex-basis: calc(100% - 50px); }
+    .stx { min-width: 0; overflow-wrap: break-word; }
     .srng, .sinp, .ssel { margin-left: 34px; }
     .srng, #setmodal .srow .sinp { flex: 1; width: auto; } .srng input { flex: 1; width: auto; }
+    .srow .sseg { margin-left: 34px; }
   }
+  /* idioma: si titulo + selector no caben (pantalla estrecha o letra grande), el selector baja de linea en vez de
+     aplastar el titulo letra a letra */
+  .srow:has(.sseg) { flex-wrap: wrap; row-gap: 10px; }
+  .srow:has(.sseg) .stx { flex: 1 0 auto; max-width: 100%; }
   /* DJ: la clave de la API va en su propia linea bajo el texto */
   .srow:has(.sdjai:not([hidden])) { flex-wrap: wrap; row-gap: 10px; }
   .sdjai { display: flex; gap: 8px; flex: 1 1 100%; min-width: 0; padding-left: 34px; }
@@ -1156,11 +1162,11 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
      momento (clase .tap: la pone el JS al tocar y la quita a los ~1.5 s) */
   @media (hover: none) {
     /* html delante: mas prioridad que las reglas :hover originales, que van despues en este CSS */
-    html .cov:hover .covplay, html li:hover .play-hint, html li:not(.ctrack):hover .row-like, html li:hover > .cdots,
+    html .cov:hover .covplay, html li:hover > .cover-wrap .play-hint, html li:not(.ctrack):hover > .row-like, html li:hover > .cdots,
     html .qitem:hover .qbtn, html .brand:hover .blt-toggle { opacity: 0; }
-    html .cov.tap .covplay, html li.tap:not(.stop) .play-hint, html li.tap:not(.ctrack):not(.stop) .row-like, html li.tap > .cdots,
+    html .cov.tap .covplay, html li.tap:not(.stop) > .cover-wrap .play-hint, html li.tap:not(.ctrack):not(.stop) > .row-like, html li.tap > .cdots,
     html .qitem.tap .qbtn { opacity: 1; }
-    html li.playing.tap .play-hint { opacity: 0; }
+    html li.playing.tap > .cover-wrap .play-hint { opacity: 0; }
     .ccard:hover { background: none; }
   }
   /* teclado abierto en el movil: solo sube la barra de reproduccion; la de navegacion se queda bajo el teclado */
@@ -1922,7 +1928,9 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   /* barras del sistema: en iPhone/navegador salen de env(); la app Android (pantalla completa, barra de estado
      transparente) inyecta --sat/--sab con la altura real de sus barras (MainActivity) */
   :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
-  html.ios-pwa { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* la letra del sistema mas grande (Android: Ajustes > Tamano de fuente) agrandaba SOLO el texto en la WebView / Chrome
+     (autoajuste de texto) y descuadraba botones y filas: la app ya tiene su propia escala */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* velo bajo la barra de estado: la hora e iconos siguen legibles sobre portadas claras al hacer scroll */
   body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(var(--sat) * 1.5); z-index: 12;   /* 0 en escritorio */
                  pointer-events: none; background: linear-gradient(180deg, rgb(0 0 0 / .42), rgb(0 0 0 / 0)); }
@@ -2630,6 +2638,28 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
     #player .meta, input#q { text-shadow: 0 1px 3px rgb(0 0 0 / .45); }   /* se lee sobre cualquier fondo */
     input#q::placeholder { color: rgb(255 255 255 / .62); }
   }
+  /* ===== MODO LIGERO (body.lite, ver window.LITE): sin desenfoque de lo de detras (lo mas caro: cada frame de scroll
+     re-difumina lo que pasa por debajo), sin filtros de desenfoque ni grano, sin sombras animadas. Lo que flota
+     sobre listas que se mueven pasa a casi opaco; lo que esta sobre un fondo quieto queda translucido igual ===== */
+  body.lite *, body.lite *::before, body.lite *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  body.lite { --grain: none; }
+  body.lite #player, body.lite .topbar form, body.lite #sugg, body.lite #ctxmenu, body.lite #ctxsub, body.lite #ctxpv, body.lite #plgrid,
+  body.lite .gbox, body.lite .bs-panel, body.lite #djcap, body.lite #srvbar, body.lite #devBubble, body.lite #devmixPanel, body.lite .kglass,
+  body.lite #mlibTools, body.lite .nav-warm .wp, body.lite .back-fab, body.lite .nav-pill, body.lite #vermodal, body.lite .versions, body.lite .vcur {
+    background-color: rgb(24 24 30 / .96) !important; }
+  body.lite #player { background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent) !important; }
+  body.lite .tab:not(.active) { background-color: rgb(40 40 48 / .96); }
+  body.lite #ctxbk, body.lite #plmodal, body.lite #askmodal, body.lite #impmodal, body.lite #gmodal, body.lite .bsheet.open { background-color: rgb(0 0 0 / .6) !important; }
+  body.lite .col-top .cb-back, body.lite .col-top .cb-tools, body.lite .col-top .cb-qbox.mob, body.lite .hero-back, body.lite #iosBack.on,
+  body.lite #mUser, body.lite #mAdd, body.lite .ah-bar .ah-share { background-color: rgb(22 22 28 / .8) !important; }
+  /* letra: la distancia se marca con la opacidad (ya lo hace) y no con un desenfoque por linea */
+  body.lite .lin, body.lite .lc, body.lite #abg .lo, body.lite #djScope, body.lite .np-bgimg { filter: none !important; }
+  body.lite .lin { animation: none !important; }
+  body.lite .lline .lin { transition: scale .6s cubic-bezier(.22, .9, .25, 1), --la .9s ease, --ld .4s; }
+  body.lite .lc { translate: none; transition: transform .8s ease; }
+  body.lite #abg .lo { transform: none; }
+  body.lite .lbg, body.lite li.playing img, body.lite .lgap.active .lgi, body.lite.mixing #devBubble { animation: none !important; }
+  body.lite #boot.out canvas { filter: none; }
 
   /* ---------- MODO KARAOKE (app de escritorio) ----------
      Escenario a pantalla completa: el panel de letra (mismo motor) ocupa todo y encima va esta capa con el
@@ -3014,6 +3044,32 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
 </style>
 </head>
 <body>
+<script>
+/* MODO LIGERO (moviles de gama media/baja): mismo aspecto y animaciones, sin lo que la GPU tiene que recalcular en
+   cada fotograma (desenfoques de lo que hay detras, filtros, sombras animadas, fondos WebGL a muchos fps).
+   Automatico: poca RAM (deviceMemory <= 4 GB), pocos nucleos, una GPU modesta (Mali-G52/G57, Adreno 5xx...) o, si
+   nada de eso lo delata, tirones medidos al hacer scroll. En Ajustes se puede forzar (calidad maxima / ligero) */
+window.LITE = (() => {
+  const L = { on: false, auto: false, why: "", mode: "auto" };
+  try { L.mode = localStorage.getItem("wave.gfx") || "auto"; } catch (e) {}
+  if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+    const mem = navigator.deviceMemory || 0, cores = navigator.hardwareConcurrency || 0;
+    if (mem && mem <= 4) L.why = "ram " + mem + " GB";
+    else if (cores && cores <= 4) L.why = "cpu " + cores;
+    else try {
+      const gl = document.createElement("canvas").getContext("webgl"), ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+      const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+      if (/Mali-(G31|G51|G52|G57|T\d|4\d\d)|Mali-G68 M[PC][12]\b|Adreno \(TM\) ([1-5]\d\d|60\d|61[0-2])\b|PowerVR|Vivante|VideoCore/i.test(r)) L.why = r;
+      const lc = gl && gl.getExtension("WEBGL_lose_context"); if (lc) lc.loseContext();
+    } catch (e) {}
+    try { if (!L.why && localStorage.getItem("wave.liteAuto") === "1") L.why = "fps"; } catch (e) {}
+  }
+  L.auto = !!L.why;
+  L.on = L.mode === "lite" || (L.mode === "auto" && L.auto);
+  if (L.on) document.body.classList.add("lite");
+  return L;
+})();
+</script>
 <!-- pantalla de carga: el logo de Wave en movimiento (la onda que se abre desde la gota), igual que en el
      laboratorio del logo. Se dibuja en cuanto llega el HTML y se va al estar la app lista (carga + sesion) -->
 <div id="boot" aria-hidden="true"><canvas></canvas></div>
@@ -3440,6 +3496,13 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
         <div class="stx"><div class="stt" data-i18n>Idioma</div></div>
         <div class="sseg" id="setLang"><button data-l="es">Español</button><button data-l="en">English</button></div>
       </div>
+      <div class="srow"><i class="ph ph-gauge"></i>
+        <div class="stx"><div class="stt" data-i18n>Gráficos</div>
+          <div class="sds" id="setGfxD"></div></div>
+        <select class="ssel" id="setGfx" aria-label="Gráficos" data-i18n-al>
+          <option value="auto" data-i18n>Automático</option><option value="high" data-i18n>Máxima calidad</option><option value="lite" data-i18n>Ligero</option>
+        </select>
+      </div>
       <div class="srow"><i class="ph ph-subtitles"></i>
         <div class="stx"><div class="stt" data-i18n>Traducir letras</div>
           <div class="sds" data-i18n>Muestra la traducción debajo de cada línea. No aparece si la canción ya está en ese idioma.</div></div>
@@ -3737,6 +3800,11 @@ const EN = {
   "Letra": "Lyrics", "Nueva playlist": "New playlist", "Configuración": "Settings",
   "Canciones que te gustan": "Liked songs", "Colaboraciones": "Featuring", "Traducir letras": "Translate lyrics",
   "Muestra la traducción debajo de cada línea. No aparece si la canción ya está en ese idioma.": "Shows the translation under each line. It doesn't appear if the song is already in that language.",
+  "Gráficos": "Graphics", "Automático": "Automatic", "Máxima calidad": "Best quality", "Ligero": "Light",
+  "Ligero en este dispositivo: sin desenfoques ni efectos pesados para que vaya fluido.": "Light on this device: no blurs or heavy effects so it runs smoothly.",
+  "Todos los efectos (cristal, desenfoques, fondos animados).": "All effects (glass, blurs, animated backgrounds).",
+  "Sin desenfoques ni efectos pesados: va fluido en móviles sencillos.": "No blurs or heavy effects: smooth on simpler phones.",
+  "Modo ligero activado para que vaya más fluido": "Light mode on so it runs smoother",
   "Traducción": "Translation", "Buscar en tus me gusta": "Search your likes", "Ninguna canción coincide.": "No songs match.", "Traducción activada": "Translation on", "Traducción desactivada": "Translation off", "de": "by",
   "Idioma": "Language", "Español": "Spanish", "Inglés": "English", "Más información": "More info",
   "Nueva versión de Wave": "New version of Wave", "Reiniciar ahora": "Restart now",
@@ -8562,8 +8630,8 @@ function navFly(src) {
   let an;
   if (art) {   // cuadrada -> foto ancha del artista: se anima la caja (la imagen se recorta como la de fondo)
     an = f.animate([{ left: src.left + "px", top: src.top + "px", width: src.width + "px", height: src.height + "px", borderRadius: src.round ? "50%" : "12px", filter: "blur(0px)" },
-                    { filter: "blur(10px)", offset: .3 },
-                    { left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px", borderRadius: "0px", filter: "blur(16px)" }],
+                    LITE.on ? { offset: .3 } : { filter: "blur(10px)", offset: .3 },
+                    Object.assign({ left: tr.left + "px", top: tr.top + "px", width: tr.width + "px", height: tr.height + "px", borderRadius: "0px" }, LITE.on ? {} : { filter: "blur(16px)" })],
                    { duration: NAV_MS, easing: NAV_EASE, fill: "forwards" });
   } else {
     const k = src.width / tr.width, r0 = (src.round ? src.width / 2 : 10) / k;   // esquinas de la tarjeta, a escala
@@ -10334,6 +10402,7 @@ let _devCache = null;   // canciones guardadas en el dispositivo (app movil / we
 function paintSettings() {
   $("setLang").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
   $("setLyrTr").value = lyrTrLang();
+  gfxPaint();
   // reproduccion: solo con el motor Web Audio (en iPhone suena por <audio>)
   $("setPlay").hidden = IOS_WEB;
   $("setXf").value = PLAY.xf; setFill($("setXf"), PLAY.xf / 12 * 100);
@@ -10395,6 +10464,47 @@ async function setDesk(body, okMsg) {
   paintSettings();
 }
 $("setLyrTr").onchange = () => lyrTrSet($("setLyrTr").value);
+/* graficos: automatico (segun el dispositivo), maxima calidad o ligero. Se aplica al momento */
+function setLite(on) {
+  LITE.on = !!on; document.body.classList.toggle("lite", LITE.on);
+  FLUIDS.forEach(f => { if (f.ok) f.draw(performance.now(), true); });
+}
+function gfxPaint() {
+  $("setGfx").value = LITE.mode;
+  $("setGfxD").textContent = t(LITE.mode === "high" ? "Todos los efectos (cristal, desenfoques, fondos animados)."
+    : LITE.on ? (LITE.mode === "lite" ? "Sin desenfoques ni efectos pesados: va fluido en móviles sencillos." : "Ligero en este dispositivo: sin desenfoques ni efectos pesados para que vaya fluido.")
+    : "Todos los efectos (cristal, desenfoques, fondos animados).");
+}
+$("setGfx").onchange = () => {
+  LITE.mode = $("setGfx").value;
+  try { localStorage.setItem("wave.gfx", LITE.mode); if (LITE.mode === "high") localStorage.removeItem("wave.liteAuto"); } catch (e) {}
+  if (LITE.mode === "high") LITE.auto = LITE.auto && LITE.why !== "fps";
+  setLite(LITE.mode === "lite" || (LITE.mode === "auto" && LITE.auto));
+  gfxPaint();
+};
+/* automatico sin pistas (RAM/CPU/GPU no lo delatan): se mide el scroll. Si mas de un tercio de los fotogramas
+   llega tarde (>30 ms) en ~6 s de desplazamiento, pasa a ligero y lo recuerda */
+(() => {
+  if (LITE.on || LITE.mode !== "auto" || !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return;
+  let n = 0, slow = 0, last = 0, until = 0, raf = 0, done = false;
+  const step = (now) => {
+    raf = 0;
+    if (done || document.hidden) { last = 0; return; }
+    if (last) { const d = now - last; if (d < 250) { n++; if (d > 30) slow++; } }
+    last = now;
+    if (n >= 360) {
+      if (slow / n > .33 && LITE.mode === "auto" && !LITE.on) {
+        done = true; LITE.auto = true; LITE.why = "fps";
+        try { localStorage.setItem("wave.liteAuto", "1"); } catch (e) {}
+        setLite(true); toast("Modo ligero activado para que vaya más fluido");
+        return;
+      }
+      n = slow = 0;
+    }
+    if (performance.now() < until) raf = requestAnimationFrame(step); else last = 0;
+  };
+  addEventListener("touchmove", () => { until = performance.now() + 450; if (!raf && !done) raf = requestAnimationFrame(step); }, { passive: true });
+})();
 $("lyrTrB").onclick = $("npTr").onclick = (e) => {
   e.stopPropagation();
   const on = !!lyrTrLang();
@@ -12363,7 +12473,7 @@ function startLyricLoop() {
   let last = 0;
   const step = (now) => {
     if (!$("lyricsPanel").classList.contains("show")) { LYR.raf = 0; return; }
-    if (!PERF.on || now - last >= 100) { last = now; tickLyrics(); }
+    if (PERF.on ? now - last >= 100 : !LITE.on || now - last >= 30) { last = now; tickLyrics(); }
     LYR.raf = requestAnimationFrame(step);
   };
   LYR.raf = requestAnimationFrame(step);
@@ -12574,7 +12684,8 @@ class FluidBg {
   }
   draw(now, force) {
     // el movimiento es lento: ~24 fps sonando y ~10 en pausa (cada frame recompone toda la vista en la GPU)
-    const iv = this.fade >= 0 || this.back || (this.pk && this.pk.go) || (typeof audio !== "undefined" && !audio.paused) ? 42 : 100;
+    const busy = this.fade >= 0 || this.back || (this.pk && this.pk.go);
+    const iv = busy ? (LITE.on ? 50 : 42) : (typeof audio !== "undefined" && !audio.paused) ? (LITE.on ? 90 : 42) : (LITE.on ? 400 : 100);
     if (!this.ok || (!force && now - this.last < iv)) return;
     const dt = Math.min(100, Math.max(0, now - (this.last || now)));   // tapado un rato: no da un salto al volver
     this.last = now;
@@ -13325,7 +13436,7 @@ function mdkStart(pair) {
     e.d.classList.remove("fan", "settle", "enter"); e.d.style.setProperty("--mp", "0");
     mdkPlace(e);
     e.d.classList.add("on"); e.img.parentElement.classList.add("mdk-on");
-    if (e.big && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (e.big && !LITE.on && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       if (!e.liq) { e.liq = new LiquidMix(); if (e.liq.ok) { e.d.appendChild(e.liq.cv); e.liq.onlost = () => e.d.classList.remove("liq"); } }
       e.d.classList.remove("liq"); e.liq.p = 0; e.liq.settle = 0;
       if (e.liq.ok) e.liq.load(hiCover(pair.a.cover), hiCover(pair.b.cover)).then(ok => {
@@ -13399,7 +13510,7 @@ const NP_SPRING = CSS.supports("transition-timing-function", "linear(0, 1)")
   ? "linear(0, .22 8%, .62 20%, .9 32%, 1.035 45%, 1.05 52%, 1.02 66%, .997 82%, 1)" : "cubic-bezier(.34,1.36,.64,1)";
 // la cover del feed suele venir a 60-120px: pide una version grande (googleusercontent/ggpht admiten =wN-hN / =sN)
 // tamano que de verdad necesita la pantalla (cover ~ min(ancho-44, 48vh) css px x dpr), tope 900
-const NP_PX = Math.min(900, Math.ceil(Math.min(innerWidth - 44, innerHeight * .48) * (devicePixelRatio || 1) / 60) * 60) || 900;
+const NP_PX = Math.min(LITE.on ? 640 : 900, Math.ceil(Math.min(innerWidth - 44, innerHeight * .48) * (devicePixelRatio || 1) / 60) * 60) || 900;
 const hiCover = u => String(u || "").replace(/=w\d+-h\d+/, `=w${NP_PX}-h${NP_PX}`).replace(/=s\d+(?=-|$)/, `=s${NP_PX}`);
 // precarga de covers en alta (vecinas en la cola): cambiar/peek de pista las encuentra ya decodificadas.
 // Map con referencias vivas (un Image suelto se recolecta) acotado a 8

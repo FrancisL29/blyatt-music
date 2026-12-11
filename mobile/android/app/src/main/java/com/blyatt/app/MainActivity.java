@@ -34,6 +34,9 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
 
         WebView wv = getBridge().getWebView();
+        // la letra grande del sistema (Ajustes > Tamano de fuente) agrandaba solo el texto y descuadraba la app:
+        // la pagina ya escala con la pantalla
+        wv.getSettings().setTextZoom(100);
         View host = (View) wv.getParent();
         ViewCompat.setOnApplyWindowInsetsListener(host, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());

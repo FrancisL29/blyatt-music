@@ -2581,7 +2581,7 @@ _YDL_OPTS = {
     # latencia (yt-dlp los consulta en serie: ~3.2s vs ~1.5s). Fallback a web en _extract.
     # player_skip: android no necesita la pagina web, los configs ni el JS del player (no firma).
     # Medido en el Tecno: 1.5s -> ~1s por extraccion (y sin la pagina web, una peticion menos)
-    "extractor_args": {"youtube": {"player_client": ["android"], "player_skip": ["webpage", "configs", "js"]}},
+    "extractor_args": {"youtube": {"player_client": ["visionos"], "player_skip": ["js"]}},
     "noplaylist": True,
 }
 # FORMATO (sep-2026): YouTube sirve el audio-solo (140/251) del cliente android SOLO por SABR ->
@@ -2597,7 +2597,13 @@ _ydl_pool = _queue.LifoQueue()
 # perfiles de extraccion por orden de rapidez (todos android: sin PO token ni JS). Si una version de yt-dlp rompe el
 # rapido (2026.12.6: con player_skip=configs TODA extraccion fallaba con un error interno, "cannot access local
 # variable 'new_player_ytcfg'") se prueba el siguiente y el que funciona se queda para el resto de la sesion
+# dic-2026: android ya no lista NINGUN formato ("Requested format is not available": no sonaba nada). visionos (el que
+# usa yt-dlp por defecto) da el m4a de audio (itag 140) sin PO token ni JS; necesita la pagina (con player_skip=webpage
+# YouTube pide "confirmar que no eres un bot"). Sus links van lentisimos de una tirada (~32 KB/s): se bajan por trozos
+# con Range (ver _audio_fetch1)
 _YDL_PROFILES = [
+    {"player_client": ["visionos"], "player_skip": ["js"]},
+    {"player_client": ["visionos"]},
     {"player_client": ["android"], "player_skip": ["webpage", "configs", "js"]},
     {"player_client": ["android"], "player_skip": ["webpage", "js"]},
     {"player_client": ["android"], "player_skip": ["js"]},
@@ -2820,7 +2826,7 @@ def _extract(video_id):
         return _extract_with(video_id)
     except Exception as e:
         if not any(s in str(e).lower() for s in _RESTRICTED):
-            return _extract_with(video_id, clients=["web", "android"])   # raro: android fallo sin age-gate
+            return _extract_with(video_id, clients=["default"])   # raro: los perfiles fallaron sin age-gate
         if "not a bot" in str(e).lower():
             _BOT["until"] = time.time() + _BOT_COOL
             raise _Restricted(str(e))
@@ -3307,6 +3313,9 @@ class _Partial(IOError):
     pass
 
 
+_AUDIO_CHUNK = 2 * 1024 * 1024
+
+
 def audio_fetch(vid, on_start=None, on_chunk=None):
     """Ver _audio_fetch1. Si googlevideo solo entrega el principio (el itag 18 de algunos temas trae la cabecera y
     nada mas, sin que el link lo delate como _is_stub), el tema queda marcado y se baja por la via alternativa (HLS con
@@ -3344,7 +3353,10 @@ def _audio_fetch1(vid, on_start=None, on_chunk=None):
                             on_chunk(chunk)
                 return fp
         try:
-            up = urllib.request.urlopen(urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
+            # por trozos: de una tirada googlevideo estrangula algunos links (visionos: ~32 KB/s); con Range cada
+            # trozo llega en ~0,2 s
+            up = urllib.request.urlopen(urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0",
+                                                                             "Range": "bytes=0-%d" % (_AUDIO_CHUNK - 1)}), timeout=30)
             break
         except urllib.error.HTTPError as e:
             if e.code not in (403, 410) or attempt:
@@ -3352,6 +3364,9 @@ def _audio_fetch1(vid, on_start=None, on_chunk=None):
     with up:
         ctype = up.headers.get("Content-Type", "audio/mp4")
         clen = up.headers.get("Content-Length")
+        cr = up.headers.get("Content-Range") or ""   # "bytes 0-2097151/3264188": el tamano real va tras la barra
+        if up.status == 206 and re.fullmatch(r"bytes \d+-\d+/\d+", cr.strip()):
+            clen = cr.strip().rsplit("/", 1)[1]
         if clen and int(clen) > AUDIO_MAX_MB * 1024 * 1024:
             raise IOError("demasiado grande")
         client_ok = True
@@ -3385,11 +3400,13 @@ def _audio_fetch1(vid, on_start=None, on_chunk=None):
                         raise
                 # googlevideo a veces corta la respuesta a mitad (p. ej. el videoclip de "How Long": SIEMPRE se quedaba
                 # a medias y la cancion no se podia ni descargar ni oir): se retoma desde el ultimo byte con Range
-                for _ in range(10):
-                    if not clen or got >= int(clen):
-                        break
+                # (y el resto por trozos con Range, como el primero)
+                fails = 0
+                while clen and got < int(clen) and fails < 10:
+                    before = got
                     try:
-                        rq = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=%d-" % got})
+                        end = min(got + _AUDIO_CHUNK, int(clen)) - 1
+                        rq = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=%d-%d" % (got, end)})
                         with urllib.request.urlopen(rq, timeout=30) as up2:
                             if up2.status != 206:
                                 break
@@ -3399,6 +3416,7 @@ def _audio_fetch1(vid, on_start=None, on_chunk=None):
                             raise
                     except Exception:
                         pass
+                    fails = 0 if got > before else fails + 1
             if clen and got != int(clen):
                 _CACHE["stub:" + vid] = (time.time(), 1)   # la proxima vez, directo a la via alternativa
                 raise _Partial("descarga incompleta")

@@ -2154,6 +2154,10 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   #npVol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 22px; background: transparent; box-shadow: none; }
   #npVol:hover, #npVol:active { height: 9px; }
   #npMini, #npFull { display: none; }
+  #npTr { display: none; }
+  #npv.lyr #npTr { display: grid; place-items: center; position: absolute; top: 6px; left: 18px; width: 38px; height: 38px; padding: 0; font-size: 1.2rem;
+    pointer-events: auto; animation: ltrin .25s ease-out; }
+  body.npw #npv.lyr #npTr { top: 14px; left: 60px; width: 36px; height: 36px; }
   body.np-snap #npv, body.np-snap #npv * { transition: none !important; }
   body.np-snap #lyricsPanel.show, body.np-snap #queue.show { transition: opacity .24s ease !important; transform: none !important; }
   /* PC: la vista Reproduciendo del movil hecha ventana flotante a la derecha. La barra de abajo se convierte en ella
@@ -2915,16 +2919,39 @@ if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacI
   .alike-row:hover { background: rgb(255 255 255 / .06); }
   .alike-av { position: relative; flex: none; width: 58px; height: 58px; }
   .alike-av img { width: 100%; height: 100% !important; aspect-ratio: 1 !important; border-radius: 50%; object-fit: cover; display: block; }
-  .alike-av i, .al-cov > i { position: absolute; right: -2px; bottom: -2px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--accent); color: #fff; font-size: 12px; box-shadow: 0 0 0 2.5px var(--bg); }
+  .alike-av i { position: absolute; right: -2px; bottom: -2px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink, #fff); font-size: 12px; box-shadow: 0 0 0 2.5px var(--bg); }
   .alike-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .alike-m b { font-weight: 700; }
   .alike-m span { color: var(--muted); font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .alike-row > .ph-caret-right { opacity: .5; }
   body:not([data-mv="artliked"]) #alHead { display: none; }
-  #alHead .al-cov { position: relative; overflow: visible; }
-  #alHead .al-cov img { width: 100%; height: 100% !important; aspect-ratio: 1 !important; object-fit: cover; border-radius: 50%; }
-  #alHead .al-cov > i { width: 34px; height: 34px; font-size: 17px; right: 4%; bottom: 4%; }
+  #alHead .al-cov { display: grid; place-items: center; width: 190px; height: 190px; font-size: 4.6rem; color: var(--accent-ink, #fff);
+    background: linear-gradient(140deg, var(--accent), color-mix(in srgb, var(--accent) 55%, white)); box-shadow: 0 16px 40px rgb(0 0 0 / .45); }
+  #alHead .al-cov > i { filter: drop-shadow(0 2px 6px rgb(0 0 0 / .18)); }
+  .al-bar { display: flex; align-items: center; gap: 10px; margin: 6px 0 16px; }
+  .al-back { display: none; }
+  .al-bar .cb-l, .al-bar .cb-qbox { background: var(--grain), rgb(255 255 255 / .1); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16); }
+  .al-bar .cb-qbox { margin-left: auto; flex: 0 1 260px; }
+  .al-bar .cb-qbox:focus-within { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+    body[data-mv="artliked"] .topbar, body[data-mv="artliked"] #heading { display: none !important; }
+    body[data-mv="artliked"] main { padding-top: var(--sat); }
+    .al-back { display: grid; place-items: center; width: 40px; height: 40px; margin-top: 10px; padding: 0; border: none; border-radius: 50%; corner-shape: round;
+      color: var(--text); font-size: 1.1rem; cursor: pointer; background: var(--grain), rgb(255 255 255 / .1); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .18);
+      transition: transform .15s; }
+    .al-back:active { transform: scale(.92); }
+    #alHead .al-hero { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 16px; padding-top: 10px; }
+    #alHead .al-hero h1 { font-size: 1.7rem; margin: 2px 0 4px; }
+    #alHead .al-cov { width: 104px; height: 104px; font-size: 3rem; border-radius: calc(12px * var(--sq, 1)); corner-shape: squircle; }
+    .al-bar .cb-qbox { flex: 1 1 auto; height: 40px; }
+    .al-bar .cb-qbox input { font-size: 16px; }
+    body[data-mv="artliked"] #r { margin-right: -8px; }
+    body[data-mv="artliked"] #r > li { grid-template-columns: 42px minmax(0, 1fr) auto 18px; gap: 10px; padding: 6px 0; }
+    body[data-mv="artliked"] #r > li > .cplays, body[data-mv="artliked"] #r > li > .row-like { display: none; }
+    body[data-mv="artliked"] #r > li > .cdots { opacity: 1; justify-self: end; padding: 0; }
+    body[data-mv="artliked"] #r .cover-wrap, body[data-mv="artliked"] #r .cover-wrap img { width: 42px; height: 42px; }
+  }
   /* buscador de la biblioteca: canciones de dentro de Me gusta, albumes, playlists y descargas */
   .mlib-songs { margin: 22px 0 8px; }
   .mlib-sh { font-weight: 800; font-size: 1.15rem; margin: 0 0 6px; }
@@ -3127,9 +3154,16 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
     <div class="cov liked-bigcov"><i class="ph-fill ph-heart"></i><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div>
     <div><div class="ct" data-i18n>Playlist</div><h1 data-i18n>Me gusta</h1><div class="cmeta" id="likedCount"></div><div class="col-actions" id="likedActs"></div></div>
   </div>
-  <div id="alHead" class="col-hero">
-    <div class="cov al-cov"><img alt=""><i class="ph-fill ph-heart"></i><button class="covplay" aria-label="Reproducir"><i class="ph-fill ph-play"></i></button></div>
-    <div><div class="ct" data-i18n>Playlist</div><h1 data-i18n>Canciones que te gustan</h1><div class="cmeta"></div></div>
+  <div id="alHead">
+    <button class="al-back" type="button" aria-label="Volver" data-i18n-al><i class="ph ph-caret-left"></i></button>
+    <div class="col-hero al-hero">
+      <div class="cov al-cov"><i class="ph-fill ph-heart"></i></div>
+      <div><div class="ct"></div><h1 data-i18n>Canciones que te gustan</h1><div class="cmeta"></div></div>
+    </div>
+    <div class="al-bar">
+      <div class="cb-l"><button class="cb-play" type="button"><i class="ph-fill ph-play"></i><span data-i18n>Reproducir</span></button><button class="cb-shuf" type="button" aria-label="Aleatorio" data-i18n-al><i class="ph ph-shuffle"></i></button></div>
+      <label class="cb-qbox al-q"><i class="ph ph-magnifying-glass"></i><input type="search" autocomplete="off" enterkeyhint="search"><button class="cb-qx ph-fill ph-x-circle" type="button" aria-label="Borrar" data-i18n-al></button></label>
+    </div>
   </div>
   <div id="dlHead" hidden>
     <div class="col-hero dl-hero">
@@ -3619,6 +3653,7 @@ var MOBQ = "(max-width: 820px), (max-height: 500px) and (pointer: coarse)";   //
     <button id="npMini" class="np-circ" aria-label="Minirreproductor" data-i18n-al><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.2"/><path d="M3.6 14.6h16.8" stroke-linecap="round"/><rect x="3" y="14.6" width="18" height="4.9" rx="0" fill="currentColor" stroke="none" opacity=".28" clip-path="inset(0 round 0 0 3.2px 3.2px)"/></svg></button>
     <button id="npFull" class="np-circ" aria-label="Pantalla completa" data-i18n-al><i class="ph ph-arrows-out-simple"></i></button>
     <div class="np-src" data-i18n>Reproduciendo</div>
+    <button id="npTr" class="np-circ" aria-label="Traducción" data-i18n-al><i class="ph ph-translate"></i></button>
   </div>
   <div class="np-art"><img id="npCover" decoding="sync" alt=""><img id="npPeek" alt="" hidden></div>
   <div class="np-info">
@@ -3702,7 +3737,7 @@ const EN = {
   "Letra": "Lyrics", "Nueva playlist": "New playlist", "Configuración": "Settings",
   "Canciones que te gustan": "Liked songs", "Colaboraciones": "Featuring", "Traducir letras": "Translate lyrics",
   "Muestra la traducción debajo de cada línea. No aparece si la canción ya está en ese idioma.": "Shows the translation under each line. It doesn't appear if the song is already in that language.",
-  "Traducción": "Translation", "Traducción activada": "Translation on", "Traducción desactivada": "Translation off", "de": "by",
+  "Traducción": "Translation", "Buscar en tus me gusta": "Search your likes", "Ninguna canción coincide.": "No songs match.", "Traducción activada": "Translation on", "Traducción desactivada": "Translation off", "de": "by",
   "Idioma": "Language", "Español": "Spanish", "Inglés": "English", "Más información": "More info",
   "Nueva versión de Wave": "New version of Wave", "Reiniciar ahora": "Restart now",
   "No se encontró letra.": "No lyrics found.",
@@ -7857,51 +7892,95 @@ function artLikedEntry(aid, name, cover, body, grid) {
   el.appendChild(b);
   if (grid && grid.isConnected) grid.after(el); else body.prepend(el);
 }
-let _alList = [];
+let _alList = [], _alName = "";
+function alFilter(v) {   // buscador de la cabecera: solo en sus canciones que te gustan
+  if (view !== "artliked") return;
+  const box = $("alHead").querySelector(".al-q"); box.classList.toggle("has", !!v);
+  const toks = _fnz(v).split(/\s+/).filter(Boolean);
+  const l = toks.length ? _alList.filter(s => { const h = _fnz([s.title, s.artist, s.album && s.album.name].filter(Boolean).join(" "));
+    return toks.every(k => h.includes(k)); }) : _alList;
+  render(l, "artliked");
+  if (!l.length && toks.length) $("empty").innerHTML = '<i class="ph ph-magnifying-glass"></i>' + esc(t("Ninguna canción coincide."));
+}
 function openArtLiked(id, name, cover, push = true) {
   const snap = push ? navSnap() : null;
   _main.scrollTop = 0;
   if (push) pushHist({ t: "artliked", id, name, cover });
-  const list = _alList = likedOfArtist(id, name);
+  const list = _alList = likedOfArtist(id, name); _alName = name || "";
   view = "artliked"; syncMnav(view);
   document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
   ["artistView", "collectionView", "gridView", "homeView"].forEach(k => { $(k).style.display = "none"; });
   $("tabs").style.display = "none"; $("heading").style.display = "none";
   $("likedHero").hidden = true; $("dlHead").hidden = true;
   clearArtistBg(); bg.classList.remove("on"); $("backBtn").classList.add("show");
-  if (cover) { setBgCover(cover); bg.classList.add("on"); }
-  const h = $("alHead"), im = h.querySelector("img");
-  if (cover) im.src = cover; else im.removeAttribute("src");
+  const h = $("alHead"), qi = h.querySelector(".al-q input");
   h.querySelector(".ct").textContent = name || "";
   h.querySelector(".cmeta").textContent = list.length + " " + t(list.length === 1 ? "canción" : "canciones");
+  qi.value = ""; qi.placeholder = t("Buscar en tus me gusta");
   $("r").style.display = "";
-  render(list, "artliked");
+  alFilter("");
   navAnim(snap, 1);
 }
-$("alHead").querySelector(".covplay").onclick = (e) => {
-  e.stopPropagation();
-  const l = offActive() ? _alList.filter(x => isDl(x.id)) : _alList; if (!l.length) return;
-  playFromList(l, shuffle ? Math.floor(Math.random() * l.length) : 0);
-};
+(() => {
+  const h = $("alHead"), qb = h.querySelector(".al-q"), qi = qb.querySelector("input");
+  const pl = () => offActive() ? _alList.filter(x => isDl(x.id)) : _alList;
+  h.querySelector(".al-back").onclick = () => history.back();
+  h.querySelector(".cb-play").onclick = () => { const l = pl(); if (l.length) { setShuffle(false); playFromList(l, 0); } };
+  h.querySelector(".cb-shuf").onclick = () => { const l = pl(); if (l.length) { setShuffle(true); playFromList(l, Math.floor(Math.random() * l.length)); } };
+  let tm = 0;
+  qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => alFilter(qi.value), 90); };
+  qi.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); qi.blur(); }
+    else if (e.key === "Escape" && qi.value) { e.preventDefault(); e.stopPropagation(); qi.value = ""; alFilter(""); }
+  };
+  const x = qb.querySelector(".cb-qx");
+  x.onpointerdown = x.onmousedown = (e) => e.preventDefault();
+  x.onclick = (e) => { e.preventDefault(); e.stopPropagation(); qi.value = ""; alFilter(""); };
+})();
 /* colaboraciones: canciones de OTROS artistas en las que sale este (el servidor las busca; tarda ~2 s la primera vez) */
+/* lo rapido (~2 s: sus populares + busquedas) se pinta ya; luego la lista completa (Genius verificada en YT Music)
+   anade las que falten al final sin mover lo que ya se ve */
+function artFeatGet(A) {
+  if (!A.featP) {
+    const u = "/artist/features?id=" + encodeURIComponent(A.id) + "&name=" + encodeURIComponent(A.name);
+    const map = (r) => (Array.isArray(r) ? r : []).map(x => ({ id: x.id, title: x.title, cover: x.cover, artist: x.artist, artists: x.artists,
+      duration: x.duration, explicit: x.explicit, album: x.album, subtitle: x.artist, song: true }));
+    A.featFast = jget(u + "&fast=1").then(r => (A.feat = map(r))).catch(() => (A.feat = A.feat || []));
+    A.featP = jget(u).then(r => { const l = map(r); if (l.length) A.feat = l; return A.feat || []; }).catch(() => A.featFast);
+  }
+  return A.featP;
+}
 function artFeatures(aid, name, body) {
-  jget("/artist/features?id=" + encodeURIComponent(aid) + "&name=" + encodeURIComponent(name)).then(r => {
-    if (!Array.isArray(r) || !r.length || _artistId !== aid || view !== "artist" || !body.isConnected || body.querySelector(".afeat")) return;
-    const items = r.map(x => ({ id: x.id, title: x.title, cover: x.cover, artist: x.artist, artists: x.artists, duration: x.duration,
-                                explicit: x.explicit, album: x.album, subtitle: x.artist }));
-    const songs = items.map(itemSong);
-    const el = document.createElement("section"); el.className = "ashelf afeat";
-    const h = document.createElement("h3"); h.innerHTML = '<span></span><i class="ph ph-caret-right chev"></i>';
-    h.firstChild.textContent = t("Colaboraciones");
-    h.onclick = () => showGrid(t("Colaboraciones") + " · " + name, items);
-    const car = document.createElement("div"); car.className = "arow";
-    items.forEach((it, i) => { const c = itemCard(it); c.onclick = () => playFromList(songs, i); car.appendChild(c); });
-    el.append(h, car);
-    const shelves = [...body.querySelectorAll(":scope > .ashelf")], tt = x => (x.querySelector("h3") || {}).textContent || "";
-    const after = shelves.find(x => /singles|sencillos/i.test(tt(x))) || shelves.find(x => /^(álbumes|albumes|albums)/i.test(tt(x)));
-    if (after) after.after(el); else body.appendChild(el);
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
-  }).catch(() => {});
+  const A = _A; if (!A || A.id !== aid) return;
+  A.name = A.name || name;
+  let el = null, car = null, all = [];
+  const have = new Set();
+  const paint = (items) => {
+    if (!items || !items.length || _artistId !== aid || view !== "artist" || !body.isConnected) return;
+    all = items;
+    if (!el) {
+      el = document.createElement("section"); el.className = "ashelf afeat";
+      const h = document.createElement("h3"); h.innerHTML = '<span></span><i class="ph ph-caret-right chev"></i>';
+      h.firstChild.textContent = t("Colaboraciones");
+      h.onclick = () => showGrid(t("Colaboraciones") + " · " + name, all);
+      car = document.createElement("div"); car.className = "arow";
+      el.append(h, car);
+      const shelves = [...body.querySelectorAll(":scope > .ashelf")], tt = x => (x.querySelector("h3") || {}).textContent || "";
+      const after = shelves.find(x => /singles|sencillos/i.test(tt(x))) || shelves.find(x => /^(álbumes|albumes|albums)/i.test(tt(x)));
+      if (after) after.after(el); else body.appendChild(el);
+      el.animate([{ opacity: 0, transform: "translate3d(0, 8px, 0)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2, .8, .2, 1)" });
+    }
+    const songs = all.map(itemSong);
+    items.forEach((it, i) => {
+      if (have.has(it.id) || have.size >= 40) return;
+      have.add(it.id);
+      const c = itemCard(it); c.onclick = () => { const k = all.findIndex(x => x.id === it.id); playFromList(songs, Math.max(0, k)); };
+      car.appendChild(c);
+    });
+  };
+  artFeatGet(A);
+  A.featFast.then(paint);
+  A.featP.then(paint);
 }
 function artLatest(secs) {   // el lanzamiento mas reciente: el primero de Albumes o de Singles (el de ano mayor)
   const yr = (it) => Math.max(0, ...(String((it && it.subtitle) || "").match(/\b(?:19|20)\d{2}\b/g) || []).map(Number));
@@ -7963,7 +8042,7 @@ function artSearch(v) {
   // que encuentre la busqueda de canciones (colaboraciones en discos de otros)
   const paint = () => {
     const ids = new Set(), tt = new Set(), out = [];
-    [(A.cat || A.top).filter(hit), (A.full || []).filter(hit), (rem || []).filter(s => s && hit(s) && mine(s))].forEach(l => l.forEach(s => {
+    [(A.cat || A.top).filter(hit), (A.full || []).filter(hit), (A.feat || []).filter(hit).map(itemSong), (rem || []).filter(s => s && hit(s) && mine(s))].forEach(l => l.forEach(s => {
       const k = _normQ(s.title); if (!s.id || ids.has(s.id) || tt.has(k)) return;
       ids.add(s.id); tt.add(k); out.push(s); }));
     artPaint(out, !A.full || rem === null);
@@ -7971,6 +8050,7 @@ function artSearch(v) {
   paint();
   _aqT = setTimeout(async () => {
     artFull(A).then(() => { if (n === _aqN) paint(); });
+    if (A.loaded && A.name) artFeatGet(A).then(() => { if (n === _aqN) paint(); });
     await artCat(A); if (n !== _aqN) return;
     paint();
     try { rem = await jget("/search?filter=songs&q=" + encodeURIComponent((A.name + " " + q).trim())); } catch (e) {}
@@ -8190,7 +8270,7 @@ async function unresGet(it, card) {
 }
 function itemCard(it, allowVersions) {
   const isArtist = it.browseId && it.browseId.startsWith("UC");
-  const c = document.createElement("div"); c.className = "ccard" + (isArtist ? " artist" : it.id ? " video" : "");
+  const c = document.createElement("div"); c.className = "ccard" + (isArtist ? " artist" : it.id && !it.song ? " video" : "");
   c._it = it;
   c.innerHTML = '<img alt=""><div class="t"></div><div class="a"></div>';
   c.querySelector("img").src = it.cover;
@@ -10315,7 +10395,7 @@ async function setDesk(body, okMsg) {
   paintSettings();
 }
 $("setLyrTr").onchange = () => lyrTrSet($("setLyrTr").value);
-$("lyrTrB").onclick = (e) => {
+$("lyrTrB").onclick = $("npTr").onclick = (e) => {
   e.stopPropagation();
   const on = !!lyrTrLang();
   let last = ""; try { last = localStorage.getItem("wave.lyrTrLast") || ""; } catch (err) {}
@@ -12043,7 +12123,7 @@ function lyrTrSet(v) {
   try { localStorage.setItem("wave.lyrTr", v || ""); if (v) localStorage.setItem("wave.lyrTrLast", v); } catch (e) {}
   lyrTrBtn(); lyrTrApply();
 }
-function lyrTrBtn() { const b = $("lyrTrB"); if (b) { const on = !!lyrTrLang(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } }
+function lyrTrBtn() { const on = !!lyrTrLang(); ["lyrTrB", "npTr"].forEach(k => { const b = $(k); if (b) { b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } }); }
 function lyrTrApply() {
   const T = LYR.tr; if (!T) return;
   let had = false;

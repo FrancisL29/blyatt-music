@@ -754,49 +754,134 @@ def _fold(s):
     return "".join(c for c in s if unicodedata.category(c) != "Mn").strip()
 
 
-def artist_features(browse_id, name):
-    """canciones de OTROS artistas en las que sale este (colaboraciones): el artista va de segundo (o mas) en la
-    lista de artistas, o en el titulo ("(con X)", "feat. X"). Varias busquedas en paralelo; cache un dia."""
-    name = (name or "").strip()
-    if not name:
-        return []
-    def go():
-        n = _fold(name)
-        pat = re.compile(r"[(\[](?:con|feat\.?|ft\.?|with|featuring)\s[^)\]]*" + re.escape(n))
-        qs = [name, name + " feat", "ft " + name, "feat. " + name, "con " + name, name + " remix", name + " colaboracion"]
-        def one(q):
-            try:
-                r = search(q, "songs")
-                return r if isinstance(r, list) else []
-            except Exception:
-                return []
-        with concurrent.futures.ThreadPoolExecutor(len(qs)) as ex:
-            res = list(ex.map(one, qs))
-        out, seen_id, seen_t = [], set(), set()
-        for lst in res:
-            for x in lst:
-                vid = x.get("id")
-                arts = x.get("artists") or []
-                if not vid or vid in seen_id or not arts:
-                    continue
-                a0 = arts[0]
-                if a0.get("id") == browse_id or _fold(a0.get("name")) == n:
-                    continue   # suya: no es una colaboracion
-                rest = arts[1:]
-                if not (any(a.get("id") == browse_id or _fold(a.get("name")) == n for a in rest)
-                        or pat.search(_fold(x.get("title")))):
-                    continue
-                tk = (re.sub(r"\s*[(\[].*$", "", _fold(x.get("title"))), _fold(a0.get("name")))
-                if tk in seen_t:
-                    continue
-                seen_id.add(vid); seen_t.add(tk)
+def _feat_mine(a, browse_id, n):
+    return a.get("id") == browse_id or _fold(a.get("name")) == n
+
+
+def _feat_cover(x):
+    """portada cuadrada y nitida: la del album si la de la cancion es la miniatura 16:9 de un video"""
+    c = x.get("cover") or ""
+    al = (x.get("album") or {}).get("id") or ""
+    if ("i.ytimg.com" in c or not c) and al.startswith("MPRE"):
+        c = _safe(lambda: collection(al).get("cover"), "") or c
+    x["cover"] = re.sub(r"=w\d+-h\d+", "=w400-h400", c)
+    x.pop("wide", None)
+    return x
+
+
+def _feat_fast(browse_id, name):
+    """colaboraciones rapidas (~2 s): las de su playlist de populares de YT Music + varias busquedas de canciones"""
+    n = _fold(name)
+    pat = re.compile(r"[(\[](?:con|feat\.?|ft\.?|with|featuring)\s[^)\]]*" + re.escape(n))
+    def pl():
+        a = artist(browse_id)
+        sec = next((x for x in a.get("sections") or [] if x.get("kind") == "songs" and x.get("more")), None)
+        return collection(sec["more"]["id"]).get("tracks") or [] if sec else []
+    qs = [name, name + " feat", "ft " + name, "feat. " + name, "con " + name, name + " remix", name + " colaboracion"]
+    jobs = [pl] + [(lambda q=q: search(q, "songs")) for q in qs]
+    with concurrent.futures.ThreadPoolExecutor(len(jobs)) as ex:
+        res = list(ex.map(lambda f: _safe(f, []), jobs))
+    out = []
+    for lst in res:
+        for x in lst if isinstance(lst, list) else []:
+            arts = x.get("artists") or []
+            if not x.get("id") or not arts or _feat_mine(arts[0], browse_id, n):
+                continue   # suya: no es una colaboracion
+            if any(_feat_mine(a, browse_id, n) for a in arts[1:]) or pat.search(_fold(x.get("title"))):
                 out.append(x)
-        return out
+    return out
+
+
+def _genius_feats(name):
+    """canciones PUBLICADAS de otros en las que el artista va acreditado (principal junto a otro, o invitado) segun
+    Genius, por visitas. Genius tambien lista lo que solo compuso o produjo: eso no cuenta"""
+    res = _genius("search/multi", per_page=5, q=name)
+    arts = [h["result"] for sec in res.get("sections", []) if sec.get("type") == "artist" for h in sec.get("hits", [])]
+    nn = _norm(name)
+    art = next((a for a in arts if _norm(a.get("name")) == nn), None)
+    if not art:
+        return []
+    aid, songs, page = art["id"], {}, 1
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        while page <= 40:   # tope 2000 canciones
+            got = list(ex.map(lambda p: _safe(lambda: _genius("artists/%d/songs" % aid, sort="popularity", per_page=50, page=p), {}),
+                              range(page, page + 10)))
+            for o in got:
+                for x in o.get("songs") or []:
+                    ids = [a.get("id") for a in (x.get("featured_artists") or []) + (x.get("primary_artists") or [])]
+                    if (x.get("primary_artist") or {}).get("id") == aid or aid not in ids:
+                        continue
+                    if not x.get("release_date_for_display") or x.get("instrumental"):
+                        continue
+                    songs[x["id"]] = x
+            if not got or not got[-1].get("next_page"):
+                break
+            page += 10
+    lst = sorted(songs.values(), key=lambda x: -((x.get("stats") or {}).get("pageviews") or 0))
+    return [{"gid": x["id"], "title": x.get("title") or "", "artist": (x.get("primary_artist") or {}).get("name") or ""}
+            for x in lst[:250]]
+
+
+def _feat_resolve(g, browse_id, name):
+    """la cancion de Genius en YT Music: mismo titulo, de otro artista y con este acreditado (si no, no se pone)"""
+    n = _fold(name)
+    core = _core(g["title"])
+    if len(core) < 2:
+        return None
+    base = re.sub(r"\s*[(\[][^)\]]*[)\]]", "", g["title"]).strip() or g["title"]
+    second = None
+    for it in (search(g["artist"] + " " + base, "songs") or [])[:6]:
+        arts = it.get("artists") or []
+        c2 = _core(it.get("title"))
+        if not it.get("id") or not arts or not c2 or not (core == c2 or core in c2 or c2 in core):
+            continue
+        if _feat_mine(arts[0], browse_id, n):
+            continue
+        if any(_feat_mine(a, browse_id, n) for a in arts[1:]) or n in _fold(it.get("title")):
+            return it
+        # YT no acredita al invitado (pasa a menudo): vale si es el mismo titulo y el mismo artista principal que en Genius
+        if not second and c2 == core and _norm(arts[0].get("name")) == _norm(g["artist"]):
+            second = it
+    return second
+
+
+def artist_features(browse_id, name, fast=False):
+    """canciones de OTROS artistas en las que sale este (colaboraciones). fast: solo lo rapido (~2 s); si no, ademas
+    todas las de Genius verificadas en YT Music (la primera vez ~15-25 s; cache 3 dias)"""
+    name = (name or "").strip()
+    if not name or not browse_id:
+        return []
+    def merge(*lists):
+        out, ids, keys = [], set(), set()
+        for lst in lists:
+            for x in lst:
+                if not x:
+                    continue
+                k = (_core(x.get("title")), _fold(((x.get("artists") or [{}])[0]).get("name")))
+                if x["id"] in ids or k in keys:
+                    continue
+                ids.add(x["id"]); keys.add(k); out.append(dict(x))
+        with concurrent.futures.ThreadPoolExecutor(8) as ex:
+            return list(ex.map(_feat_cover, out))
+    fk = "featf:" + browse_id
+    hit = _CACHE.get(fk)
+    if hit and time.time() - hit[0] < 86400:
+        quick = hit[1]
+    else:
+        quick = merge(_feat_fast(browse_id, name))
+        if quick:
+            _CACHE[fk] = (time.time(), quick)
+    if fast:
+        return quick
     key = "feat:" + browse_id
     hit = _CACHE.get(key)
-    if hit and time.time() - hit[0] < 86400:
+    if hit and time.time() - hit[0] < 3 * 86400:
         return hit[1]
-    val = go()
+    gl = _safe(lambda: _genius_feats(name), [])
+    with concurrent.futures.ThreadPoolExecutor(10) as ex:
+        got = list(ex.map(lambda g: _safe(lambda: cached("fres:%s:%s" % (browse_id, g["gid"]), 3 * 86400,
+                                                          lambda: _feat_resolve(g, browse_id, name)), None), gl))
+    val = merge([x for x in got if x], quick)
     if val:
         _CACHE[key] = (time.time(), val)
     return val
@@ -5810,7 +5895,7 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/artist/features":
             qs = parse_qs(u.query)
             try:
-                return self._json(artist_features(qs.get("id", [""])[0], qs.get("name", [""])[0]))
+                return self._json(artist_features(qs.get("id", [""])[0], qs.get("name", [""])[0], qs.get("fast", [""])[0] == "1"))
             except Exception as e:
                 return self._json({"error": str(e)}, 502)
         elif u.path == "/artistcatalog":

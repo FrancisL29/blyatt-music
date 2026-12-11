@@ -803,24 +803,44 @@ def artist_features(browse_id, name):
 
 
 _TR_URL = "https://translate.googleapis.com/translate_a/single"
+_TR5_URL = "https://clients5.google.com/translate_a/t"   # el de la extension de Chrome: una linea por q, idioma por linea
 
 
-def _tr_chunk(text, to):
-    body = urlencode({"q": text}).encode()
-    url = _TR_URL + "?" + urlencode({"client": "gtx", "sl": "auto", "tl": to, "dt": "t", "dj": "1"})
-    req = urllib.request.Request(url, data=body, headers={"User-Agent": "Mozilla/5.0",
-                                                          "Content-Type": "application/x-www-form-urlencoded;charset=utf-8"})
+def _tr_post(url, params, body):
+    req = urllib.request.Request(url + "?" + urlencode(params), data=urlencode(body).encode(),
+                                 headers={"User-Agent": "Mozilla/5.0",
+                                          "Content-Type": "application/x-www-form-urlencoded;charset=utf-8"})
     with urllib.request.urlopen(req, timeout=12) as r:
-        d = json.loads(r.read().decode("utf-8", "replace"))
-    out = "".join((s.get("trans") or "") for s in d.get("sentences") or [])
-    return out, d.get("src") or ""
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def _tr_lines5(ls, to):
+    """[(traduccion, idioma)] por linea, en una peticion"""
+    d = _tr_post(_TR5_URL, {"client": "dict-chrome-ex", "sl": "auto", "tl": to}, [("q", l) for l in ls])
+    if ls and isinstance(d, list) and d and isinstance(d[0], str):
+        d = [d]   # una sola linea: viene sin envolver
+    if not isinstance(d, list) or len(d) != len(ls):
+        raise ValueError("respuesta inesperada")
+    return [(x[0], x[1]) if isinstance(x, list) else (str(x), "") for x in d]
+
+
+def _tr_lines_gtx(ls, to):
+    """respaldo: todo junto con saltos de linea (un idioma para el trozo); si no cuadra, linea a linea"""
+    def one(text):
+        d = _tr_post(_TR_URL, {"client": "gtx", "sl": "auto", "tl": to, "dt": "t", "dj": "1"}, {"q": text})
+        return "".join((x.get("trans") or "") for x in d.get("sentences") or []), d.get("src") or ""
+    txt, src = one("\n".join(ls))
+    parts = txt.split("\n")
+    if len(parts) != len(ls):
+        parts = [one(l)[0].replace("\n", " ") for l in ls]
+    return [(p, src) for p in parts]
 
 
 def translate_lines(lines, to):
     """traduce la letra (lineas) a `to`: {src, same, lines}. same = la cancion ya esta en ese idioma (no se traduce).
-    Por trozos de ~1800 letras unidos por saltos de linea; si un trozo vuelve con otro numero de lineas, linea a linea."""
+    Por trozos (~3500 letras); idioma de la cancion = el de la mayoria del texto."""
     to = re.sub(r"[^a-zA-Z-]", "", str(to or ""))[:10] or "es"
-    lines = [str(x or "")[:500] for x in (lines or [])][:400]
+    lines = [str(x or "").replace("\n", " ")[:500] for x in (lines or [])][:400]
     key = "tr:" + to + ":" + hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest()
     hit = _CACHE.get(key)
     if hit:
@@ -828,25 +848,25 @@ def translate_lines(lines, to):
     idx = [i for i, l in enumerate(lines) if l.strip()]
     chunks, cur, size = [], [], 0
     for i in idx:
-        if cur and size + len(lines[i]) > 1800:
+        if cur and (size + len(lines[i]) > 3500 or len(cur) >= 120):
             chunks.append(cur); cur, size = [], 0
         cur.append(i); size += len(lines[i]) + 1
     if cur:
         chunks.append(cur)
-    res = [""] * len(lines)
-    srcs = {}
     def do(ch):
-        txt, src = _tr_chunk("\n".join(lines[i].replace("\n", " ") for i in ch), to)
-        parts = txt.split("\n")
-        if len(parts) != len(ch):
-            parts = [_tr_chunk(lines[i], to)[0].replace("\n", " ") for i in ch]
-        return ch, parts, src
+        ls = [lines[i] for i in ch]
+        try:
+            return ch, _tr_lines5(ls, to)
+        except Exception:
+            return ch, _tr_lines_gtx(ls, to)
+    res, votes = [""] * len(lines), {}
     with concurrent.futures.ThreadPoolExecutor(4) as ex:
-        for ch, parts, src in ex.map(do, chunks):
-            srcs[src] = srcs.get(src, 0) + len(ch)
-            for i, p in zip(ch, parts):
-                res[i] = p.strip()
-    src = max(srcs, key=srcs.get) if srcs else ""
+        for ch, out in ex.map(do, chunks):
+            for i, (tr, src) in zip(ch, out):
+                res[i] = (tr or "").strip()
+                if src:
+                    votes[src] = votes.get(src, 0) + len(lines[i])
+    src = max(votes, key=votes.get) if votes else ""
     same = bool(src) and src.split("-")[0].lower() == to.split("-")[0].lower()
     val = {"src": src, "same": same, "lines": [] if same else res}
     _CACHE[key] = (time.time(), val)

@@ -1610,8 +1610,9 @@ def _new_releases():
     return out
 
 
-# huella del certificado con el que se firma el APK (publica: es lo que comprueba Android en assetlinks.json)
-ANDROID_CERT = "95:72:14:AE:42:DC:0A:C4:8C:F4:F5:E9:B5:FA:36:00:54:2A:0F:1E:5F:4D:6F:B1:5F:6C:23:31:37:B4:32:86"
+# huella del certificado con el que se firma el APK (publica: es lo que comprueba Android en assetlinks.json).
+# Keystore de release propio desde Wave 2.4 (antes se firmaba con la clave debug)
+ANDROID_CERT = "6A:3B:2C:FF:E7:93:44:40:BE:E8:DF:A3:D8:9A:21:62:52:84:63:A4:F7:AA:F7:B8:E8:29:FE:F1:DB:F3:65:41"
 
 
 # ---------- enlaces compartidos (/s/<tipo>/<id>) ----------

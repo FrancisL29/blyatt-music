@@ -1,5 +1,6 @@
 package com.blyatt.app;
 
+import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -34,6 +35,8 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
 
         WebView wv = getBridge().getWebView();
+        // depuracion remota de la WebView (chrome://inspect) solo en builds debug; en release, apagada siempre
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) WebView.setWebContentsDebuggingEnabled(false);
         // la letra grande del sistema (Ajustes > Tamano de fuente) agrandaba solo el texto y descuadraba la app:
         // la pagina ya escala con la pantalla
         wv.getSettings().setTextZoom(100);

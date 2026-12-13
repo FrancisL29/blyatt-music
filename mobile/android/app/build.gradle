@@ -7,8 +7,8 @@ android {
         applicationId "com.blyatt.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
-        versionName "2.3"
+        versionCode 6
+        versionName "2.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +16,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Firma de release: keystore propio FUERA del repo (sin el no se puede actualizar la app instalada).
+    // Ruta: WAVE_SIGNING (variable de entorno) o ~/.wave-signing/keystore.properties
+    def signProps = new Properties()
+    def signFile = file(System.getenv("WAVE_SIGNING") ?: "${System.getProperty('user.home')}/.wave-signing/keystore.properties")
+    if (signFile.exists()) signFile.withInputStream { signProps.load(it) }
+    signingConfigs {
+        release {
+            if (signProps.storeFile) {
+                storeFile file(signProps.storeFile)
+                storePassword signProps.storePassword
+                keyAlias signProps.keyAlias
+                keyPassword signProps.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            // la app que se instala en el telefono: nada de depuracion (una app debuggable instalada es una
+            // senal de riesgo para los SDK anti-fraude de las apps de banco)
+            debuggable false
+            signingConfig signProps.storeFile ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
